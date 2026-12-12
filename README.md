@@ -7,7 +7,10 @@ Desktop app (Tauri) for an individual, AI-assisted personal health record.
 
 ## Status
 
-Design phase. Nothing implemented yet.
+Design approved; implementation not started.
+
+- Design: [`docs/specs/2026-12-12-desktop-app-design.md`](docs/specs/2026-12-12-desktop-app-design.md)
+- Plan and execution state: [`docs/plans/2026-12-12-desktop-app-plan.md`](docs/plans/2026-12-12-desktop-app-plan.md)
 
 ## `prototype/`
 
@@ -21,4 +24,8 @@ Generic "method" copied from the working personal prototype (a private repositor
 
 ## Privacy
 
-Local-only git repository. Never add a remote or push without an explicit request. Never read or copy files from the private prototype repository's `people/` folder.
+Public repository (MIT). It contains no personal health data: `prototype/` holds only the generic method and fictitious fixtures. Never read or copy files from the private prototype repository's `people/` folder.
+
+## License
+
+[MIT](LICENSE)
