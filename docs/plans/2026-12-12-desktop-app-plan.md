@@ -10,10 +10,10 @@
 | Spec approval | Approved by the user, 2026-12-12 |
 | Plan approval | Approved by the user, 2026-12-12 |
 | Authorized phase | Phase 1 (authorized 2026-12-12) |
-| Completed phases | Phase 1 implemented 2026-12-12; awaiting CI on both OSes and user validation |
-| Verification status | Windows, local: `cargo test -p hr-core` green (14 unit + 5 ported Go tests); parity harness green (63 tree cases + 17 CLI cases + default-root case, byte-identical stdout and exit codes); `go test ./...` green; `cargo fmt --check` and `cargo clippy -D warnings` clean. Linux and CI: not run yet (needs a user-approved commit and push). |
+| Completed phases | Phase 1 implemented and verified 2026-12-12 (commit 9d659b0); awaiting user validation |
+| Verification status | Windows, local: `cargo test -p hr-core` green (14 unit + 5 ported Go tests); parity harness green (63 tree cases + 17 CLI cases + default-root case, byte-identical stdout and exit codes); `go test ./...` green; `cargo fmt --check` and `cargo clippy -D warnings` clean. CI run 49003024771 green on windows-latest and ubuntu-latest, including the parity harness. |
 | Blockers | Phase 7 needs the user's updater key pair and an explicit request to create a release. |
-| Next action | User reviews Phase 1, approves the commit and push so CI runs on Windows and Linux; then, after testing, explicitly authorizes Phase 2. |
+| Next action | User tests Phase 1 and explicitly authorizes Phase 2. |
 
 The implementing agent updates this block at the end of every phase.
 
