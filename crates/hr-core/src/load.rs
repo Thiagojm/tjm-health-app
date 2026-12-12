@@ -254,7 +254,8 @@ struct MethodVersion {
 }
 
 /// `schema_version` from `.health/method.toml`; 0 when the file is absent.
-fn read_schema_version(root: &str) -> Result<u32, Error> {
+/// `schema_version` from `.health/method.toml` (0 when absent).
+pub fn read_schema_version(root: &str) -> Result<u32, Error> {
     let rel = ".health/method.toml";
     let text = match fs::read_to_string(fs_path(root, rel)) {
         Ok(t) => t,

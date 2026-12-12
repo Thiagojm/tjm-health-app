@@ -8,33 +8,10 @@ use std::env;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
-use hr_core::method::{Config, Profile, VALIDATOR_NAME, write_new_record};
+use hr_core::method::{Config, Profile, VALIDATOR_NAME, person_id_from_name, write_new_record};
 
 const USAGE: &str =
     "usage: scaffold <dir> --name <name> [--id <id>] [--profile lay|health-professional] [--git]";
-
-/// Derives a kebab-case id from a display name ("João Pedro" → "joao-pedro").
-fn id_from_name(name: &str) -> String {
-    let mut id = String::new();
-    for c in name.to_lowercase().chars() {
-        let c = match c {
-            'á' | 'à' | 'â' | 'ã' | 'ä' => 'a',
-            'é' | 'è' | 'ê' | 'ë' => 'e',
-            'í' | 'ì' | 'î' | 'ï' => 'i',
-            'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
-            'ú' | 'ù' | 'û' | 'ü' => 'u',
-            'ç' => 'c',
-            'ñ' => 'n',
-            c => c,
-        };
-        if c.is_ascii_alphanumeric() {
-            id.push(c);
-        } else if !id.is_empty() && !id.ends_with('-') {
-            id.push('-');
-        }
-    }
-    id.trim_end_matches('-').to_string()
-}
 
 /// Builds `hr-validate` with the same profile as this example and returns it.
 fn build_validator() -> Result<PathBuf, String> {
@@ -93,7 +70,7 @@ fn run() -> Result<(), String> {
     let (Some(root), Some(name)) = (dir, name) else {
         return Err(USAGE.into());
     };
-    let id = id.unwrap_or_else(|| id_from_name(&name));
+    let id = id.unwrap_or_else(|| person_id_from_name(&name));
     let config = Config::new(&id, &name, profile, use_git);
 
     let validator = build_validator()?;

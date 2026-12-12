@@ -1,0 +1,137 @@
+// Typed wrappers around the Rust commands (app/src-tauri/src/commands.rs).
+import { invoke } from "@tauri-apps/api/core";
+
+export type Profile = "lay" | "health-professional";
+export type Choice = "apply" | "keep-mine" | "take-new" | "keep-deleted";
+export type Action =
+  | "unchanged"
+  | "create"
+  | "replace"
+  | "keep-user"
+  | "merge"
+  | "conflict"
+  | "restore"
+  | "append-rows";
+
+export interface Recent {
+  path: string;
+  exists: boolean;
+}
+
+export interface AppStateView {
+  notices_accepted: boolean;
+  recent: Recent[];
+  git_available: boolean;
+  app_version: string;
+}
+
+export type FolderInfo = { path: string; sync_warning: boolean } & (
+  | { kind: "missing" }
+  | { kind: "empty" }
+  | { kind: "other" }
+  | { kind: "record"; schema_version: number; read_only: boolean }
+  | { kind: "adoptable"; people: string[]; git_repo: boolean }
+);
+
+export interface Identity {
+  name: string;
+  email: string;
+}
+
+export interface Report {
+  steps: string[];
+  violations: string[];
+  warnings: string[];
+  new_files: string[];
+  backup: string | null;
+}
+
+export interface ItemView {
+  path: string;
+  action: Action;
+  choice: Choice;
+  needs_review: boolean;
+  writes: boolean;
+  diff_apply: string;
+  diff_new: string;
+}
+
+export interface PlanView {
+  kind: "adopt" | "config";
+  items: ItemView[];
+  create_if_absent: string[];
+  automatic: boolean;
+  noop: boolean;
+}
+
+export interface Config {
+  record: {
+    language: string;
+    country: string;
+    number_format: string;
+    profile: Profile;
+    git: boolean;
+  };
+  people: Record<string, { name: string }>;
+}
+
+export interface RecordInfo {
+  root: string;
+  read_only: boolean;
+  read_only_reason: string | null;
+  schema_version: number;
+  method_version: string | null;
+  config: Config | null;
+  people: { id: string; name: string }[];
+  inbox_count: number;
+  violations: string[];
+  git_available: boolean;
+}
+
+export interface Prompt {
+  key: string;
+  label: string;
+  text: string;
+}
+
+export interface CopyResult {
+  source: string;
+  name: string | null;
+  error: string | null;
+}
+
+export const api = {
+  appState: () => invoke<AppStateView>("app_state"),
+  acceptNotices: () => invoke<void>("accept_notices"),
+  inspectFolder: (path: string) => invoke<FolderInfo>("inspect_folder", { path }),
+  suggestId: (name: string) => invoke<string>("suggest_id", { name }),
+  gitIdentityMissing: (path: string) => invoke<boolean>("git_identity_missing", { path }),
+  installRecord: (a: {
+    path: string;
+    personId: string;
+    personName: string;
+    profile: Profile;
+    git: boolean;
+    identity: Identity | null;
+  }) => invoke<Report>("install_record", a),
+  planAdopt: (a: { path: string; people: Record<string, string>; profile: Profile; git: boolean }) =>
+    invoke<PlanView>("plan_adopt", a),
+  planAddPerson: (id: string, name: string) => invoke<PlanView>("plan_add_person", { id, name }),
+  planSettings: (profile: Profile, git: boolean) =>
+    invoke<PlanView>("plan_settings", { profile, git }),
+  applyPlan: (choices: Record<string, Choice>, identity: Identity | null) =>
+    invoke<Report>("apply_plan", { choices, identity }),
+  cancelPlan: () => invoke<void>("cancel_plan"),
+  openRecord: (path: string) => invoke<RecordInfo>("open_record", { path }),
+  recordInfo: () => invoke<RecordInfo>("record_info"),
+  closeRecord: () => invoke<void>("close_record"),
+  copyToInbox: (paths: string[]) => invoke<CopyResult[]>("copy_to_inbox", { paths }),
+  prompts: (person: string) => invoke<Prompt[]>("prompts", { person }),
+  openFolder: () => invoke<void>("open_folder"),
+  openLogDir: () => invoke<void>("open_log_dir"),
+};
+
+/** Error text from a rejected command. */
+export function errorText(e: unknown): string {
+  return typeof e === "string" ? e : e instanceof Error ? e.message : JSON.stringify(e);
+}

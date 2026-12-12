@@ -9,11 +9,22 @@
 |-------|-------|
 | Spec approval | Approved by the user, 2026-12-12 |
 | Plan approval | Approved by the user, 2026-12-12 |
-| Authorized phase | Phase 3 (authorized 2026-12-12) |
-| Completed phases | Phase 1 implemented and verified 2026-12-12 (commit 9d659b0). Phase 2 implemented and verified locally 2026-12-12 (committed with this plan update); user validation with a real agent skipped by the user, who authorized Phase 3 |
-| Verification status | Phase 1: CI run 49003024771 green on windows-latest and ubuntu-latest, including the parity harness. Phase 2, Windows, local: `cargo test --workspace` green (17 unit, 5 ported Go tests, 8 schema-v1 tests, 8 method tests); parity harness still green after the loader refactor (63 tree cases + 17 CLI cases + default-root case); `go test ./...` green; `cargo fmt --check` and `cargo clippy -D warnings` clean; `examples/scaffold` run for lay+git and health-professional+no-git (0 violations from the copied binary, initial git commit created). Not yet run: CI for Phase 2; the user's test with a real agent. |
+| Authorized phase | Phase 4 (authorized 2026-12-12) |
+| Completed phases | Phase 1 implemented and verified 2026-12-12 (commit 9d659b0). Phase 2 implemented and verified locally 2026-12-12 (commit 0dd0a88). Phase 3 implemented 2026-12-12 and validated by the user in `npm run tauri dev` (committed with this plan update) |
+| Verification status | Phase 1: CI run 49003024771 green on windows-latest and ubuntu-latest. Phase 2 and 3, Windows, local: `cargo test --workspace` green (hr-core: 19 unit, 5 ported Go, 11 method, 8 schema-v1, 8 plan; app: 4 unit, 7 ops integration tests including git); parity harness green; `go test ./...` green; `cargo fmt` and `cargo clippy --workspace --all-targets -D warnings` clean; `npm run check` (svelte-check) 0 errors; `npm run tauri dev` starts the window (the IPC custom protocol falls back to postMessage in dev, a console warning only). Not yet run: CI for Phases 2-3 (CI does not build the app yet); manual walk-through of the wizard, adoption, inbox and settings in the window. |
 | Blockers | Phase 7 needs the user's updater key pair and an explicit request to create a release. |
-| Next action | Implement Phase 3. |
+| Next action | Implement Phase 4. |
+
+Phase 3 notes (choices where the plan was silent):
+- The §4.6 three-way/adoption planner lives in `hr-core::plan`, so it is tested without Tauri; the app's `ops` module adds git, the inbox copy and the read-only guard.
+- A folder is adoptable when `people/` exists and `.health/config.toml` does not.
+- App commits stage only the paths the app wrote (plus `.health/base`, `config.toml`, `method.toml`); `.new` files and unrelated user changes stay unstaged.
+- The validator is resolved next to the app executable; `externalBin` bundling is deferred to Phase 6.
+- `prompts.toml` placeholders are `{{name}}` and `{{person}}`.
+- The app crate is rlib-only (no cdylib) and the template's release profile was dropped; revisit in Phase 6.
+- CSP keeps `style-src 'unsafe-inline'` because Svelte/Vite inject style tags in dev.
+- The plan preview shows unified diffs, not side-by-side.
+- `app_state.app_version` is the app's package version.
 
 The implementing agent updates this block at the end of every phase.
 

@@ -297,14 +297,79 @@ pub fn generate(config: &Config) -> Result<Files, Error> {
     Ok(files)
 }
 
+/// A copy-prompt button of the first-steps screen (`prompts.toml`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Prompt {
+    pub key: String,
+    pub label: String,
+    /// Text with `{{name}}` and `{{person}}` filled in.
+    pub text: String,
+}
+
+/// The copy prompts for `language`, in display order, filled in for a person.
+pub fn prompts(language: &str, person_id: &str, name: &str) -> Result<Vec<Prompt>, Error> {
+    #[derive(Deserialize)]
+    struct Entry {
+        label: String,
+        text: String,
+    }
+    let path = format!("locales/{language}/prompts.toml");
+    let bytes = assets()
+        .get(&path)
+        .copied()
+        .ok_or_else(|| Error::UnsupportedLanguage(language.into()))?;
+    let table: BTreeMap<String, Entry> = toml::from_str(std::str::from_utf8(bytes).expect("UTF-8"))
+        .expect("embedded prompts.toml parses");
+    Ok(["interview", "import_inbox", "analysis"]
+        .iter()
+        .filter_map(|k| {
+            table.get(*k).map(|e| Prompt {
+                key: (*k).into(),
+                label: e.label.clone(),
+                text: e
+                    .text
+                    .replace("{{name}}", name)
+                    .replace("{{person}}", person_id),
+            })
+        })
+        .collect())
+}
+
+/// Derives a person id from a display name ("João Pedro" → "joao-pedro").
+pub fn person_id_from_name(name: &str) -> String {
+    let mut id = String::new();
+    for c in name.to_lowercase().chars() {
+        let c = match c {
+            'á' | 'à' | 'â' | 'ã' | 'ä' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'ç' => 'c',
+            'ñ' => 'n',
+            c => c,
+        };
+        if c.is_ascii_alphanumeric() {
+            id.push(c);
+        } else if !id.is_empty() && !id.ends_with('-') {
+            id.push('-');
+        }
+    }
+    id.trim_end_matches('-').to_string()
+}
+
+/// Whether `id` is a valid person id (lowercase ASCII kebab-case).
+pub fn is_person_id(id: &str) -> bool {
+    !id.is_empty()
+        && id
+            .bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+}
+
 /// The skeleton of a new person, under `people/<id>/` (not managed: it is
 /// the person's data from then on).
 pub fn scaffold_person(config: &Config, id: &str) -> Result<Files, Error> {
-    let valid = !id.is_empty()
-        && id
-            .bytes()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-');
-    if !valid {
+    if !is_person_id(id) {
         return Err(Error::InvalidPersonId(id.into()));
     }
     check_language(config)?;

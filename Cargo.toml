@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/hr-core"]
+members = ["crates/hr-core", "app/src-tauri"]
 
 [workspace.package]
 edition = "2024"

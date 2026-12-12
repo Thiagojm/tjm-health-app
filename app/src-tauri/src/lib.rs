@@ -1,0 +1,58 @@
+//! Personal health record desktop app (spec docs/specs/2026-12-12-desktop-app-design.md).
+
+pub mod appstate;
+mod commands;
+pub mod confine;
+pub mod ops;
+
+use tauri::Manager;
+use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        // Must be first: a second launch focuses the existing window.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.set_focus();
+            }
+        }))
+        .plugin(
+            // Local log only: app events and relative paths, never clinical content.
+            tauri_plugin_log::Builder::new()
+                .clear_targets()
+                .target(Target::new(TargetKind::LogDir { file_name: None }))
+                .target(Target::new(TargetKind::Stdout))
+                .level(tauri_plugin_log::log::LevelFilter::Info)
+                .max_file_size(1_000_000)
+                .rotation_strategy(RotationStrategy::KeepSome(3))
+                .build(),
+        )
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(commands::SessionState::default())
+        .invoke_handler(tauri::generate_handler![
+            commands::app_state,
+            commands::accept_notices,
+            commands::inspect_folder,
+            commands::suggest_id,
+            commands::git_identity_missing,
+            commands::install_record,
+            commands::plan_adopt,
+            commands::plan_add_person,
+            commands::plan_settings,
+            commands::apply_plan,
+            commands::cancel_plan,
+            commands::open_record,
+            commands::record_info,
+            commands::close_record,
+            commands::copy_to_inbox,
+            commands::prompts,
+            commands::open_folder,
+            commands::open_log_dir,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

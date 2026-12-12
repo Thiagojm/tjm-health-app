@@ -8,6 +8,7 @@ pub mod load;
 pub mod method;
 pub mod model;
 pub mod paths;
+pub mod plan;
 pub mod primitives;
 pub mod validate;
 pub mod violation;

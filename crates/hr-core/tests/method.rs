@@ -244,3 +244,27 @@ fn gitignore_excludes_local_only_paths() {
         assert!(gi.lines().any(|l| l == line), "missing {line}");
     }
 }
+
+#[test]
+fn prompts_are_filled_in() {
+    let ps = hr_core::method::prompts("pt-BR", "joao", "João").unwrap();
+    let keys: Vec<&str> = ps.iter().map(|p| p.key.as_str()).collect();
+    assert_eq!(keys, ["interview", "import_inbox", "analysis"]);
+    for p in &ps {
+        assert!(
+            p.text.contains("João (people/joao/)") && !p.text.contains("{{"),
+            "{}",
+            p.key
+        );
+        assert!(!p.label.is_empty());
+    }
+    assert!(hr_core::method::prompts("xx", "a", "A").is_err());
+}
+
+#[test]
+fn person_ids() {
+    use hr_core::method::{is_person_id, person_id_from_name};
+    assert_eq!(person_id_from_name("João Pedro"), "joao-pedro");
+    assert_eq!(person_id_from_name("  Ana  Maria! "), "ana-maria");
+    assert!(is_person_id("ana-2") && !is_person_id("Ana") && !is_person_id("a_b"));
+}

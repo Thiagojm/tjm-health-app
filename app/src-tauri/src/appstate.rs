@@ -1,0 +1,86 @@
+//! App-level state kept in the OS config directory (not in any record).
+
+use std::fs;
+use std::io;
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+
+const FILE: &str = "state.json";
+const MAX_RECENT: usize = 10;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AppState {
+    /// The notices of spec §4.9 were accepted.
+    pub notices_accepted: bool,
+    /// Recently opened record folders, most recent first.
+    pub recent: Vec<String>,
+    /// Reserved for the updater (Phase 7): check GitHub at startup.
+    pub update_check: bool,
+    /// Reserved for the updater: Unix time of the last check.
+    pub last_update_check: Option<u64>,
+}
+
+impl Default for AppState {
+    fn default() -> Self {
+        AppState {
+            notices_accepted: false,
+            recent: vec![],
+            update_check: true,
+            last_update_check: None,
+        }
+    }
+}
+
+impl AppState {
+    /// Reads the state from `dir`; a missing or unreadable file gives defaults.
+    pub fn load(dir: &Path) -> AppState {
+        fs::read_to_string(dir.join(FILE))
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self, dir: &Path) -> io::Result<()> {
+        fs::create_dir_all(dir)?;
+        let tmp = dir.join(format!("{FILE}.tmp"));
+        fs::write(
+            &tmp,
+            serde_json::to_string_pretty(self).expect("serializes"),
+        )?;
+        fs::rename(tmp, dir.join(FILE))
+    }
+
+    pub fn add_recent(&mut self, path: &str) {
+        self.recent.retain(|p| p != path);
+        self.recent.insert(0, path.to_string());
+        self.recent.truncate(MAX_RECENT);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn round_trip_and_recent() {
+        let dir = std::env::temp_dir().join(format!("hr-state-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        assert_eq!(AppState::load(&dir), AppState::default());
+        let mut s = AppState::default();
+        for i in 0..12 {
+            s.add_recent(&format!("p{i}"));
+        }
+        s.add_recent("p5");
+        assert_eq!(s.recent.len(), MAX_RECENT);
+        assert_eq!(s.recent[0], "p5");
+        assert_eq!(s.recent.iter().filter(|p| *p == "p5").count(), 1);
+        s.notices_accepted = true;
+        s.save(&dir).unwrap();
+        assert_eq!(AppState::load(&dir), s);
+        fs::write(dir.join(FILE), "not json").unwrap();
+        assert_eq!(AppState::load(&dir), AppState::default());
+        fs::remove_dir_all(dir).unwrap();
+    }
+}
