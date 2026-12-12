@@ -17,7 +17,7 @@ Phases 1-5 of the plan are implemented: the Rust validator (ported from the prot
 Installers come from the `Build` GitHub Actions workflow (workflow artifacts, not releases): `gh run download <run-id>`.
 
 - **Windows 11:** run `tjm-health-app_<version>_x64-setup.exe`. It installs for the current user, without admin rights. The installer is not code-signed, so Windows SmartScreen shows "Windows protected your PC": click **More info**, then **Run anyway**. If WebView2 is missing, the installer downloads it from Microsoft. Uninstall from Settings > Apps.
-- **Linux:** either `chmod +x tjm-health-app_<version>_amd64.AppImage` and run it, or install the `.deb` (`sudo apt install ./tjm-health-app_<version>_amd64.deb`). On Wayland with an NVIDIA GPU, a blank or flickering window is a known WebKitGTK issue; start the app with `WEBKIT_DISABLE_DMABUF_RENDERER=1`.
+- **Linux:** either `chmod +x tjm-health-app_<version>_amd64.AppImage` and run it, or install the `.deb` (`sudo apt install ./tjm-health-app_<version>_amd64.deb`). On Wayland with an NVIDIA GPU, a blank or flickering window is a known WebKitGTK issue; start the app with `WEBKIT_DISABLE_DMABUF_RENDERER=1`. The AppImage needs FUSE 2 (`fuse2` on Arch); without it, start it with `APPIMAGE_EXTRACT_AND_RUN=1`.
 
 ## Build from source
 
