@@ -4,8 +4,9 @@
 //! the current file (C, on disk), and the newly generated file (N), and says
 //! what applying would write. Nothing is written until [`apply`].
 //!
-//! Phase 3 covers adoption (no base) and config changes (add person, profile);
-//! version upgrades and the row merge of reference CSVs come in Phase 5.
+//! Three kinds of plan share this: adoption (no base), config changes (add
+//! person, profile, git) and method upgrades between app versions
+//! ([`crate::upgrade`]).
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -15,6 +16,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::csv::{Read, Reader};
+use crate::load::{SCHEMA_VERSION, read_schema_version};
 use crate::method::{
     self, Config, Files, MethodManifest, VALIDATOR_NAME, generate, scaffold_person, sha256_hex,
 };
@@ -24,6 +26,7 @@ use crate::method::{
 pub enum PlanKind {
     Adopt,
     Config,
+    Upgrade,
 }
 
 /// What the plan proposes for one managed file.
@@ -46,6 +49,12 @@ pub enum Action {
     Restore,
     /// Adoption of a reference CSV: append the ids missing from C.
     AppendRows,
+    /// Reference CSV merged by id: rows the user left unchanged take the
+    /// new row, new ids are appended, user rows are kept, none removed.
+    MergeRows,
+    /// C is missing and the user chose to keep it deleted earlier (recorded
+    /// in the manifest): not offered again.
+    Deleted,
 }
 
 /// The user's decision for one item.
@@ -81,7 +90,7 @@ impl Item {
     /// Whether applying this item writes anything, with its current choice.
     pub fn writes(&self) -> bool {
         match self.action {
-            Action::Unchanged | Action::KeepUser => false,
+            Action::Unchanged | Action::KeepUser | Action::Deleted => false,
             Action::Restore => self.choice != Choice::KeepDeleted,
             _ => true,
         }
@@ -115,8 +124,14 @@ pub struct Plan {
     /// Data files created only if absent: a new person's skeleton and the
     /// schema 0→1 migration files.
     pub create_if_absent: Vec<String>,
+    /// Managed files the user deleted and chose to keep deleted, carried
+    /// over from the manifest (those restored by hand drop out).
+    pub deleted: Vec<String>,
     #[serde(skip)]
     data: Files,
+    /// N: the managed files this plan installs (and writes as the new base).
+    #[serde(skip)]
+    managed: Files,
 }
 
 impl Plan {
@@ -256,14 +271,14 @@ fn item(path: &str, action: Action, current: Option<&[u8]>, proposed: String, ne
 /// Files of the schema 0→1 migration (spec §4.6) that are absent, plus the
 /// skeleton of every configured person whose folder does not exist.
 fn data_files(root: &Path, config: &Config) -> Result<Files, Error> {
+    let from =
+        read_schema_version(&root.to_string_lossy()).map_err(|e| Error::Config(e.to_string()))?;
     let mut out = Files::new();
     for id in config.people.keys() {
         let skel = scaffold_person(config, id)?;
         let exists = root.join("people").join(id).is_dir();
         for (path, bytes) in skel {
-            let migration = ["/problems.csv", "/actions.csv", "/analyses/.gitkeep"]
-                .iter()
-                .any(|s| path.ends_with(s));
+            let migration = migrates(from, &path);
             if (!exists || migration) && !root.join(&path).exists() {
                 out.insert(path, bytes);
             }
@@ -272,14 +287,86 @@ fn data_files(root: &Path, config: &Config) -> Result<Files, Error> {
     Ok(out)
 }
 
-fn finish(kind: PlanKind, config: Config, items: Vec<Item>, data: Files) -> Plan {
+/// Data migrations, one step per `schema_version` increase (spec §4.6).
+/// Each step only creates files that are absent: `from` is the folder's
+/// version, and `path` a file of a person's skeleton.
+fn migrates(from: u32, path: &str) -> bool {
+    const STEPS: &[(u32, &[&str])] = &[
+        // 0 → 1: adopted prototype folders get the v1 per-person files.
+        (0, &["/problems.csv", "/actions.csv", "/analyses/.gitkeep"]),
+    ];
+    STEPS
+        .iter()
+        .filter(|(step_from, _)| *step_from >= from && *step_from < SCHEMA_VERSION)
+        .any(|(_, files)| files.iter().any(|s| path.ends_with(s)))
+}
+
+fn finish(
+    kind: PlanKind,
+    config: Config,
+    items: Vec<Item>,
+    data: Files,
+    managed: Files,
+    deleted: Vec<String>,
+) -> Plan {
     Plan {
         kind,
         config,
         items,
         create_if_absent: data.keys().cloned().collect(),
+        deleted,
         data,
+        managed,
     }
+}
+
+/// The ids and lines of a reference CSV (no quoted newlines there).
+fn csv_rows(text: &str) -> (Option<&str>, Vec<(&str, &str)>) {
+    let mut lines = text.lines().map(|l| l.trim_end_matches('\r'));
+    let header = lines.next();
+    let rows = lines
+        .filter(|l| !l.is_empty())
+        .map(|l| (l.split(',').next().unwrap_or(""), l))
+        .collect();
+    (header, rows)
+}
+
+/// Merges a reference CSV by id (spec §4.6): rows of C equal to B take the
+/// row of N; user-modified rows and user-added ids are kept; ids new in N
+/// are appended; nothing is removed. The header follows N unless the user
+/// changed it.
+pub fn merge_rows(base: &str, current: &str, new: &str) -> String {
+    let (bh, b) = csv_rows(base);
+    let (ch, c) = csv_rows(current);
+    let (nh, n) = csv_rows(new);
+    let find = |rows: &[(&str, &str)], id: &str| -> Option<String> {
+        rows.iter().find(|r| r.0 == id).map(|r| r.1.to_string())
+    };
+    let header = if ch == bh { nh.or(ch) } else { ch };
+    let mut out = String::new();
+    if let Some(h) = header {
+        out.push_str(h);
+        out.push('\n');
+    }
+    for (id, line) in &c {
+        let taken = match find(&b, id) {
+            Some(bl) if bl == *line => find(&n, id).unwrap_or_else(|| line.to_string()),
+            _ => line.to_string(),
+        };
+        out.push_str(&taken);
+        out.push('\n');
+    }
+    for (id, line) in &n {
+        if !c.iter().any(|r| r.0 == *id) {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    out
+}
+
+fn is_reference_csv(path: &str) -> bool {
+    path.starts_with("reference/") && path.ends_with(".csv")
 }
 
 /// Plan for adopting a folder that has no `.health/` (spec §4.6 "Adoption").
@@ -305,26 +392,71 @@ pub fn plan_adoption(root: &Path, config: &Config) -> Result<Plan, Error> {
         items.push(it);
     }
     let data = data_files(root, config)?;
-    Ok(finish(PlanKind::Adopt, config.clone(), items, data))
+    Ok(finish(
+        PlanKind::Adopt,
+        config.clone(),
+        items,
+        data,
+        new,
+        vec![],
+    ))
 }
 
 /// Plan for a changed `config.toml` (add person, profile, git) in an
 /// installed folder: three-way comparison against `.health/base/`.
 pub fn plan_config_change(root: &Path, config: &Config) -> Result<Plan, Error> {
-    let new = generate(config)?;
+    three_way(root, config, generate(config)?, PlanKind::Config)
+}
+
+/// Paths the manifest records as deleted by the user.
+pub fn manifest_deleted(root: &Path) -> Vec<String> {
+    fs::read_to_string(root.join(".health/method.toml"))
+        .ok()
+        .and_then(|s| toml::from_str::<MethodManifest>(&s).ok())
+        .map(|m| m.deleted)
+        .unwrap_or_default()
+}
+
+/// The §4.6 table: compares base (B), current (C) and new (N) for every
+/// managed file of `new`.
+pub(crate) fn three_way(
+    root: &Path,
+    config: &Config,
+    new: Files,
+    kind: PlanKind,
+) -> Result<Plan, Error> {
+    let was_deleted = manifest_deleted(root);
+    let mut deleted = vec![];
     let mut items = vec![];
     for (path, n) in &new {
         let c = read_opt(&root.join(path))?;
         let b = read_opt(&root.join(".health/base").join(path))?;
         let it = match (c.as_deref(), b.as_deref()) {
             (Some(c), _) if c == n.as_slice() => item(path, Action::Unchanged, Some(c), text(n), n),
+            (None, _) if was_deleted.contains(path) => {
+                deleted.push(path.clone());
+                item(path, Action::Deleted, None, String::new(), n)
+            }
             (None, None) => item(path, Action::Create, None, text(n), n),
             (None, Some(_)) => item(path, Action::Restore, None, text(n), n),
             (Some(c), Some(b)) if c == b => item(path, Action::Replace, Some(c), text(n), n),
             (Some(c), Some(b)) if b == n.as_slice() => {
                 item(path, Action::KeepUser, Some(c), text(c), n)
             }
+            (Some(c), b) if is_reference_csv(path) => {
+                let merged = merge_rows(&b.map(text).unwrap_or_default(), &text(c), &text(n));
+                if merged.as_bytes() == c {
+                    item(path, Action::KeepUser, Some(c), merged, n)
+                } else {
+                    item(path, Action::MergeRows, Some(c), merged, n)
+                }
+            }
             (Some(c), Some(b)) => match diffy::merge(&text(b), &text(c), &text(n)) {
+                // C already holds N's change (for example, after an apply
+                // interrupted before the manifest): nothing to write.
+                Ok(merged) if merged.as_bytes() == c => {
+                    item(path, Action::KeepUser, Some(c), merged, n)
+                }
                 Ok(merged) => item(path, Action::Merge, Some(c), merged, n),
                 Err(_) => item(path, Action::Conflict, Some(c), text(n), n),
             },
@@ -333,7 +465,7 @@ pub fn plan_config_change(root: &Path, config: &Config) -> Result<Plan, Error> {
         items.push(it);
     }
     let data = data_files(root, config)?;
-    Ok(finish(PlanKind::Config, config.clone(), items, data))
+    Ok(finish(kind, config.clone(), items, data, new, deleted))
 }
 
 /// What [`apply`] wrote, relative to the root, for the caller's git commit.
@@ -433,8 +565,8 @@ pub fn apply(root: &Path, plan: &Plan, validator: Option<&Path>) -> Result<Appli
             applied.written.push(rel.clone());
         }
     }
-    let managed = generate(&plan.config)?;
-    for (rel, bytes) in &managed {
+    let managed = &plan.managed;
+    for (rel, bytes) in managed {
         write(root, &format!(".health/base/{rel}"), bytes)?;
     }
     if let Some(bin) = validator {
@@ -448,10 +580,24 @@ pub fn apply(root: &Path, plan: &Plan, validator: Option<&Path>) -> Result<Appli
     write(
         root,
         ".health/method.toml",
-        MethodManifest::new(&managed).to_toml().as_bytes(),
+        manifest(plan).to_toml().as_bytes(),
     )?;
     applied.written.sort();
     Ok(applied)
+}
+
+/// The new `method.toml`: N's hashes plus the deleted files, including the
+/// ones the user chose to keep deleted in this plan.
+fn manifest(plan: &Plan) -> MethodManifest {
+    let mut m = MethodManifest::new(&plan.managed);
+    let mut deleted: BTreeSet<String> = plan.deleted.iter().cloned().collect();
+    for it in &plan.items {
+        if it.action == Action::Restore && it.choice == Choice::KeepDeleted {
+            deleted.insert(it.path.clone());
+        }
+    }
+    m.deleted = deleted.into_iter().collect();
+    m
 }
 
 /// Path of the validator binary inside a record folder.
@@ -483,6 +629,35 @@ mod tests {
         let (out, added) = append_missing_rows(c, n);
         assert_eq!(out, "id,label\na,A\nb,B\nc,C\nd,D\n");
         assert_eq!(added, 2);
+    }
+
+    #[test]
+    fn row_merge() {
+        let b = "id,label\na,A\nb,B\nc,C\n";
+        // User edited b, added u; method changed a and b, added d.
+        let c = "id,label\na,A\nb,Mine\nc,C\nu,User\n";
+        let n = "id,label\na,A2\nb,B2\nd,D\n";
+        // c dropped from N stays (never removed).
+        assert_eq!(
+            merge_rows(b, c, n),
+            "id,label\na,A2\nb,Mine\nc,C\nu,User\nd,D\n"
+        );
+        // Header change in N is taken when the user kept the header.
+        let n2 = "id,label,unit\na,A,x\n";
+        assert!(merge_rows(b, b, n2).starts_with("id,label,unit\na,A,x\n"));
+        // CRLF in C still matches B rows.
+        let crlf = "id,label\r\na,A\r\n";
+        assert_eq!(
+            merge_rows("id,label\na,A\n", crlf, "id,label\na,A3\n"),
+            "id,label\na,A3\n"
+        );
+    }
+
+    #[test]
+    fn migration_steps() {
+        assert!(migrates(0, "people/x/problems.csv"));
+        assert!(!migrates(1, "people/x/problems.csv"));
+        assert!(!migrates(0, "people/x/timeline.md"));
     }
 
     #[test]

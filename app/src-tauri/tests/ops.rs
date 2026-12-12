@@ -1,4 +1,4 @@
-//! Phase 3 operations: install, adoption, inbox copy, read-only guard.
+//! Operations: install, adoption, inbox copy, read-only guard, upgrade.
 
 use std::collections::HashMap;
 use std::fs;
@@ -320,4 +320,80 @@ fn sync_folders_are_flagged() {
         assert!(ops::is_sync_folder(Path::new(p)), "{p}");
     }
     assert!(!ops::is_sync_folder(Path::new("D:/Saude/rec")));
+}
+
+/// Installs a record, then makes it look written by method 0.0.1 whose
+/// README differed from this build's (C = B ≠ N), with an unrelated
+/// uncommitted edit that the upgrade commit must leave alone.
+fn older_record(t: &Temp, git: bool) -> PathBuf {
+    let root = t.0.join("rec");
+    let id = git.then(identity);
+    ops::install(
+        &root,
+        &Config::new("ana", "Ana", Profile::Lay, git),
+        None,
+        id.as_ref(),
+    )
+    .unwrap();
+    for p in ["README.md", ".health/base/README.md"] {
+        fs::write(root.join(p), "old readme\n").unwrap();
+    }
+    let m = root.join(".health/method.toml");
+    let text = fs::read_to_string(&m).unwrap().replace(
+        &format!("method_version = \"{}\"", hr_core::method::METHOD_VERSION),
+        "method_version = \"0.0.1\"",
+    );
+    fs::write(&m, text).unwrap();
+    if git {
+        let out = std::process::Command::new("git")
+            .args(["commit", "-qam", "older"])
+            .current_dir(&root)
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+    }
+    fs::write(root.join("people/ana/timeline.md"), "# minha edição\n").unwrap();
+    root
+}
+
+#[test]
+fn upgrade_without_git() {
+    let t = Temp::new("upgrade-nogit");
+    let root = older_record(&t, false);
+    let info = ops::record_info(&root).unwrap();
+    let st = info.upgrade.unwrap();
+    assert!(st.needed && st.from == "0.0.1");
+    let p = ops::plan_upgrade(&root).unwrap();
+    let v = ops::view(&p);
+    assert!(v.automatic && !v.noop);
+    let report = ops::apply_plan(&root, &p, None, None).unwrap();
+    assert!(
+        report.violations.is_empty() && report.warnings.is_empty(),
+        "{report:?}"
+    );
+    assert!(report.backup.is_some());
+    assert_ne!(
+        fs::read_to_string(root.join("README.md")).unwrap(),
+        "old readme\n"
+    );
+    assert!(!ops::record_info(&root).unwrap().upgrade.unwrap().needed);
+}
+
+#[test]
+fn upgrade_with_git_commits_only_changed_paths() {
+    if !ops::git_available() {
+        eprintln!("git not installed; skipped");
+        return;
+    }
+    let t = Temp::new("upgrade-git");
+    let root = older_record(&t, true);
+    let p = ops::plan_upgrade(&root).unwrap();
+    let report = ops::apply_plan(&root, &p, None, Some(&identity())).unwrap();
+    assert!(report.warnings.is_empty(), "{report:?}");
+    assert_eq!(
+        git_log(&root).lines().next().unwrap(),
+        format!("chore: method 0.0.1 -> {}", hr_core::method::METHOD_VERSION)
+    );
+    // Only the user's own edit is left uncommitted.
+    assert_eq!(git_status(&root).trim(), "M people/ana/timeline.md");
 }

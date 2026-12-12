@@ -22,8 +22,10 @@
   let open: Record<string, boolean> = $state({});
   let showUnchanged = $state(false);
 
+  /** Items that need nothing from the user and write nothing. */
+  const quiet = (i: ItemView) => i.action === "unchanged" || i.action === "keep-user" || i.action === "deleted";
   const visible = $derived(
-    plan.items.filter((i) => showUnchanged || (i.action !== "unchanged" && i.action !== "keep-user")),
+    plan.items.filter((i) => showUnchanged || !quiet(i)),
   );
   const hidden = $derived(plan.items.length - plan.items.filter((i) => i.action !== "unchanged" && i.action !== "keep-user").length);
 

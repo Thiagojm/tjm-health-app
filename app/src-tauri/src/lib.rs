@@ -45,6 +45,7 @@ pub fn run() {
             commands::plan_adopt,
             commands::plan_add_person,
             commands::plan_settings,
+            commands::plan_upgrade,
             commands::apply_plan,
             commands::cancel_plan,
             commands::open_record,

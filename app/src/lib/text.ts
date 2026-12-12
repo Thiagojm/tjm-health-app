@@ -25,6 +25,8 @@ export const ACTION_LABEL: Record<string, string> = {
   conflict: "conflito",
   restore: "apagado por você",
   "append-rows": "acrescentar linhas",
+  "merge-rows": "mesclar linhas",
+  deleted: "apagado (mantido)",
 };
 
 export const SYNC_WARNING =

@@ -9,11 +9,11 @@
 |-------|-------|
 | Spec approval | Approved by the user, 2026-12-12 |
 | Plan approval | Approved by the user, 2026-12-12 |
-| Authorized phase | Phase 4 (authorized 2026-12-12); Phase 5 not authorized |
-| Completed phases | Phase 1 implemented and verified 2026-12-12 (commit 9d659b0). Phase 2 implemented and verified locally 2026-12-12 (commit 0dd0a88). Phase 3 implemented and validated by the user 2026-12-12 (commit 4f7776a). Phase 4 implemented 2026-12-12; the user approved the commit (committed with this plan update) |
-| Verification status | Phase 1: CI run 49003024771 green on windows-latest and ubuntu-latest. Phases 2-4, Windows, local: `cargo test --workspace` green (hr-core: 19 unit, 5 ported Go, 11 method, 8 schema-v1, 8 plan; app: 10 unit, 7 ops, 3 dashboard including the watcher event within 2 s); parity harness green (last run in Phase 3; hr-core unchanged in Phase 4); `cargo fmt` and `cargo clippy --workspace --all-targets -D warnings` clean; `npm run check` 0 errors; `npm run build` succeeds (ECharts chunk over 500 kB, expected); reload timing test (release, 500 extra lab rows + 100 events): 36 ms average, limit 200 ms. Not yet run: CI for Phases 2-4; the user's manual dashboard checklist. |
+| Authorized phase | Phase 5 (authorized 2026-12-12); Phase 6 not authorized |
+| Completed phases | Phase 1 implemented and verified 2026-12-12 (commit 9d659b0). Phase 2 implemented and verified locally 2026-12-12 (commit 0dd0a88). Phase 3 implemented and validated by the user 2026-12-12 (commit 4f7776a). Phase 4 committed (c34f04e). Phase 5 implemented 2026-12-12; the user approved the commit (committed with this plan update) |
+| Verification status | Phase 1: CI run 49003024771 green on windows-latest and ubuntu-latest. Phases 2-5, Windows, local: `cargo test --workspace` green (hr-core: 22 unit, 5 ported Go, 11 method, 8 schema-v1, 8 plan, 12 upgrade; app: 10 unit, 9 ops including upgrade with and without git, 3 dashboard); parity harness green; `cargo fmt` and `cargo clippy --workspace --all-targets -D warnings` clean; `npm run check` 0 errors; `npm run build` succeeds; Phase 4 reload timing 36 ms (limit 200 ms). `scripts/upgrade-test.ps1` ran: both debug builds produced and the edited sources restored byte for byte. Not yet run: CI for Phases 2-5; the user's two-build upgrade test. |
 | Blockers | Phase 7 needs the user's updater key pair and an explicit request to create a release. |
-| Next action | Wait for the user's explicit authorization of Phase 5. |
+| Next action | Wait for the user's explicit authorization of Phase 6. |
 
 Phase 3 notes (choices where the plan was silent):
 - The §4.6 three-way/adoption planner lives in `hr-core::plan`, so it is tested without Tauri; the app's `ops` module adds git, the inbox copy and the read-only guard.
@@ -36,6 +36,17 @@ Phase 4 notes (choices where the plan was silent):
 - The Markdown viewer strips images, styles and embeds (no remote resources); external links go through an `open_external` command limited to http, https and mailto.
 - The separate Validação tab was folded into the overview's validation panel.
 - The record opens on the overview, or on Primeiros passos when it has no data yet.
+
+Phase 5 notes (choices where the plan was silent):
+- The three-way logic lives in `plan.rs` (shared by config changes and upgrades); `upgrade.rs` adds version comparison, the open-time status, and `plan_upgrade`. Apply writes the plan's own N as the new base, so tests can simulate a later build.
+- An upgrade is offered when `method_version` is older than this build's, or when `.health/base/` no longer matches what `config.toml` generates (config edited outside the app). A folder from a newer app gets a notice and no plan.
+- Nothing is applied on open: the banner leads to the preview, where unedited files are marked automatic. Cancel keeps the banner.
+- A clean merge whose result equals C is treated as "kept" (no write, no review). This makes a re-plan after an interrupted apply converge without asking again; conflicts with `.new` files are offered again.
+- Reference CSV merge applies whenever C differs from both B and N (no review needed; shown as a diff). The header follows N unless the user changed it. Rows compare after stripping `\r`.
+- Deleted files kept deleted are stored as `deleted = [...]` in `method.toml` (before `files`), shown as "apagado (mantido)" and not offered again; a file restored by hand drops out of the list.
+- Migrations are a table of steps keyed by `schema_version` in `plan.rs`; only 0 → 1 exists. A v1 folder no longer gets missing `problems.csv`/`actions.csv` recreated by config changes.
+- The diff view has a side-by-side mode (default) and the unified mode.
+- Commit message: `chore: method <old> -> <new>`, paths as in config changes.
 
 The implementing agent updates this block at the end of every phase.
 

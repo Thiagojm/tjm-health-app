@@ -13,6 +13,7 @@
   import Measurements from "./Measurements.svelte";
   import Timeline from "./Timeline.svelte";
   import DocumentView from "./DocumentView.svelte";
+  import Upgrade from "./Upgrade.svelte";
 
   let { initial, version, onclose }: { initial: RecordInfo; version: string; onclose: () => void } = $props();
 
@@ -157,6 +158,21 @@
     Instalação, atualização e cópia para a inbox estão desativadas.
     {#if info.read_only_reason}<div class="muted">{info.read_only_reason}</div>{/if}
   </div>
+{:else if info.upgrade?.needed && tab !== "upgrade"}
+  <div class="info banner row">
+    <span>
+      {#if info.upgrade.from === info.upgrade.to}
+        As configurações deste registro mudaram fora do app; os arquivos do método podem ser regenerados.
+      {:else}
+        Há uma versão nova do método ({info.upgrade.from} → {info.upgrade.to}).
+      {/if}
+    </span>
+    <button class="primary" onclick={() => go("upgrade")}>Revisar atualização</button>
+  </div>
+{:else if info.upgrade?.newer}
+  <div class="warn banner">
+    Este registro foi atualizado por uma versão mais nova do app (método {info.upgrade.from}). Atualize o app; nada é alterado aqui.
+  </div>
 {/if}
 
 <nav>
@@ -174,6 +190,8 @@
       onclose={() => (docs = [])}
       onopen={open}
     />
+  {:else if tab === "upgrade" && info.upgrade}
+    <Upgrade status={info.upgrade} ondone={refresh} oncancel={() => go("overview")} />
   {:else if tab === "start"}
     {#if person}<FirstSteps {person} />{:else}<p>Nenhuma pessoa em <code>people/</code>.</p>{/if}
   {:else if tab === "inbox"}
@@ -207,6 +225,7 @@
   nav button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; }
   nav button.active { border-bottom-color: var(--accent); color: var(--accent); }
   .banner { margin: 0; border-radius: 0; padding: 0.6rem 1.25rem; }
+  .info.banner { background: #eef5f2; border-bottom: 1px solid var(--line); justify-content: space-between; }
   main.wide { max-width: 1100px; }
   .dropzone { position: fixed; inset: 0; background: rgba(47, 111, 94, 0.15); border: 4px dashed var(--accent); display: grid; place-items: center; font-size: 1.4rem; color: var(--accent); pointer-events: none; }
 </style>

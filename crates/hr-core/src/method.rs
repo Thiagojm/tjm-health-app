@@ -96,6 +96,10 @@ pub struct MethodManifest {
     pub schema_version: u32,
     pub method_version: String,
     pub app_version: String,
+    /// Managed files the user deleted and chose to keep deleted (spec §4.6).
+    /// Before `files`: TOML values precede arrays of tables.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub deleted: Vec<String>,
     pub files: Vec<ManifestEntry>,
 }
 
@@ -111,6 +115,7 @@ impl MethodManifest {
             schema_version: SCHEMA_VERSION,
             method_version: METHOD_VERSION.into(),
             app_version: METHOD_VERSION.into(),
+            deleted: vec![],
             files: files
                 .iter()
                 .map(|(path, bytes)| ManifestEntry {

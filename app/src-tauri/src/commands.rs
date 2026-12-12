@@ -219,6 +219,16 @@ pub fn plan_settings(
     Ok(v)
 }
 
+/// Upgrade plan for the open record (spec §4.6), kept as the pending plan.
+#[tauri::command]
+pub fn plan_upgrade(session: State<SessionState>) -> Result<PlanView, String> {
+    let root = root(&session)?;
+    let p = ops::plan_upgrade(&root)?;
+    let v = ops::view(&p);
+    session.lock().unwrap().pending = Some((root, p));
+    Ok(v)
+}
+
 /// Applies the pending plan with the user's choices (path → choice).
 #[tauri::command]
 pub fn apply_plan(

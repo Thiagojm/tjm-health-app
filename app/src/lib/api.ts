@@ -12,7 +12,9 @@ export type Action =
   | "merge"
   | "conflict"
   | "restore"
-  | "append-rows";
+  | "append-rows"
+  | "merge-rows"
+  | "deleted";
 
 export interface Recent {
   path: string;
@@ -58,7 +60,7 @@ export interface ItemView {
 }
 
 export interface PlanView {
-  kind: "adopt" | "config";
+  kind: "adopt" | "config" | "upgrade";
   items: ItemView[];
   create_if_absent: string[];
   automatic: boolean;
@@ -87,6 +89,15 @@ export interface RecordInfo {
   inbox_count: number;
   violations: string[];
   git_available: boolean;
+  /** Method version check (null when not installed or read-only). */
+  upgrade: UpgradeStatus | null;
+}
+
+export interface UpgradeStatus {
+  from: string;
+  to: string;
+  needed: boolean;
+  newer: boolean;
 }
 
 export interface Prompt {
@@ -230,6 +241,7 @@ export const api = {
   planAddPerson: (id: string, name: string) => invoke<PlanView>("plan_add_person", { id, name }),
   planSettings: (profile: Profile, git: boolean) =>
     invoke<PlanView>("plan_settings", { profile, git }),
+  planUpgrade: () => invoke<PlanView>("plan_upgrade"),
   applyPlan: (choices: Record<string, Choice>, identity: Identity | null) =>
     invoke<Report>("apply_plan", { choices, identity }),
   cancelPlan: () => invoke<void>("cancel_plan"),

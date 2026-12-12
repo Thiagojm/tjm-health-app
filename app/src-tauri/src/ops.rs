@@ -11,6 +11,7 @@ use std::process::Command;
 use hr_core::Violation;
 use hr_core::method::{self, Config, Prompt, VALIDATOR_NAME};
 use hr_core::plan::{self, Applied, Choice, Plan};
+use hr_core::upgrade;
 use serde::{Deserialize, Serialize};
 
 use crate::confine;
@@ -355,6 +356,7 @@ pub fn apply_plan(
 ) -> Result<Report, String> {
     ensure_writable(root)?;
     let was_repo = root.join(".git").exists();
+    let old_version = method_version(root).unwrap_or_else(|| "?".into());
     let applied = plan::apply(root, p, validator).map_err(|e| e.to_string())?;
     let mut report = Report {
         new_files: applied.new_files.clone(),
@@ -390,6 +392,12 @@ pub fn apply_plan(
                     &commit_paths(&applied),
                     identity,
                 ),
+                (plan::PlanKind::Upgrade, _) => git_commit_paths(
+                    root,
+                    &format!("chore: method {old_version} -> {}", method::METHOD_VERSION),
+                    &commit_paths(&applied),
+                    identity,
+                ),
             };
             match result {
                 Ok(()) => report.steps.push("git: commit criado".into()),
@@ -398,6 +406,12 @@ pub fn apply_plan(
         }
     }
     Ok(report)
+}
+
+/// Upgrade plan to this build's method (spec §4.6).
+pub fn plan_upgrade(root: &Path) -> Result<Plan, String> {
+    ensure_writable(root)?;
+    upgrade::plan_upgrade(root).map_err(|e| e.to_string())
 }
 
 /// Plan for adding a person (skeleton plus regenerated rules).
@@ -529,6 +543,8 @@ pub struct RecordInfo {
     pub inbox_count: usize,
     pub violations: Vec<String>,
     pub git_available: bool,
+    /// Method version check of an installed, writable folder.
+    pub upgrade: Option<upgrade::Status>,
 }
 
 #[derive(Deserialize)]
@@ -536,12 +552,16 @@ struct Versions {
     method_version: Option<String>,
 }
 
-pub fn record_info(root: &Path) -> Result<RecordInfo, String> {
-    let r = root.to_string_lossy();
-    let method_version = fs::read_to_string(root.join(".health/method.toml"))
+fn method_version(root: &Path) -> Option<String> {
+    fs::read_to_string(root.join(".health/method.toml"))
         .ok()
         .and_then(|s| toml::from_str::<Versions>(&s).ok())
-        .and_then(|v| v.method_version);
+        .and_then(|v| v.method_version)
+}
+
+pub fn record_info(root: &Path) -> Result<RecordInfo, String> {
+    let r = root.to_string_lossy();
+    let method_version = method_version(root);
     let config = plan::read_config(root).ok();
     let mut people: Vec<PersonView> = plan::person_dirs(root)
         .map_err(|e| e.to_string())?
@@ -566,15 +586,23 @@ pub fn record_info(root: &Path) -> Result<RecordInfo, String> {
         inbox_count,
         violations,
         git_available: git_available(),
+        upgrade: None,
     };
     match hr_core::load(&r, None) {
-        Ok(rec) => Ok(info(
-            false,
-            None,
-            rec.schema_version,
-            rec.inbox_count,
-            rec.violations.iter().map(Violation::to_string).collect(),
-        )),
+        Ok(rec) => {
+            let mut i = info(
+                false,
+                None,
+                rec.schema_version,
+                rec.inbox_count,
+                rec.violations.iter().map(Violation::to_string).collect(),
+            );
+            if config.is_some() {
+                // A broken method.toml only hides the banner; loading worked.
+                i.upgrade = upgrade::status(root).ok();
+            }
+            Ok(i)
+        }
         Err(e @ hr_core::Error::SchemaTooNew { found, .. }) => {
             Ok(info(true, Some(e.to_string()), found, 0, vec![]))
         }
