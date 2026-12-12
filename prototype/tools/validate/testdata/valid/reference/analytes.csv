@@ -1,0 +1,3 @@
+id,label_pt,synonyms,default_unit,panel,loinc
+ldl_c,Colesterol LDL,LDL,mg/dL,lipids,
+hemoglobin,Hemoglobina,Hb,g/dL,cbc,

@@ -1,0 +1,15 @@
+id,label_pt,default_unit
+weight,Peso,kg
+height,Altura,cm
+bmi,IMC,kg/m²
+waist,Circunferência abdominal,cm
+bp_systolic,PA sistólica,mmHg
+bp_diastolic,PA diastólica,mmHg
+heart_rate,Frequência cardíaca,bpm
+body_fat_pct,Gordura corporal,%
+lean_mass,Massa magra,kg
+spo2,Saturação de O2,%
+skeletal_muscle_mass,Massa muscular esquelética,kg
+fat_mass,Massa gorda,kg
+body_water,Água corporal total,kg
+bmr,Taxa de metabolismo basal,kcal

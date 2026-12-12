@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.pdf binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.heic binary
+*.tif binary
+*.tiff binary
+*.dcm binary
