@@ -1,0 +1,10 @@
+[package]
+name = "hr-core"
+version = "0.1.0"
+description = "Data model and validator for the Markdown + CSV personal health record"
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "hr-validate"
+path = "src/bin/hr-validate.rs"

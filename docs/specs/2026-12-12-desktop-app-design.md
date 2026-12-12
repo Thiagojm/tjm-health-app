@@ -50,7 +50,7 @@ Confirmed current state of this repository: `README.md`, `.gitignore`, `.gitattr
 | R3 | Agent-agnostic rules | `AGENTS.md` holds the complete rules. `CLAUDE.md` contains `@AGENTS.md` plus one sentence and no other rules. |
 | R4 | Profile | `lay` (default) and `health-professional` profiles generate different tone blocks. Switching the profile in settings goes through the upgrade preview (§4.6). |
 | R5 | Validator CLI in the folder | `.health/bin/hr-validate[.exe]` exists for the OS on which the folder was installed or opened. Run from the folder root, it exits 0/1/2 with the same semantics as the Go validator. |
-| R6 | Parity | For every case in the parity corpus (§4.4.3), `hr-validate` and `go run ./tools/validate` produce identical exit codes and stdout (with the single documented normalization for CSV parse-error detail). Holds on Windows (locally and in CI) and Linux (GitHub Actions `ubuntu-latest`). |
+| R6 | Parity | For every case in the parity corpus (§4.4.3), `hr-validate` and `go run ./tools/validate` produce identical exit codes and stdout, byte for byte (the documented deviations in §4.4.3 item 5 are kept out of the corpus). Holds on Windows (locally and in CI) and Linux (GitHub Actions `ubuntu-latest`). |
 | R7 | Shared parser | The dashboard's data and its validation panel come from `hr-core`. The violation list shown in the app equals the CLI output for the same tree. |
 | R8 | Schema v1 additions | `problems.csv`, `actions.csv`, and `analyses/*.md` (§4.3) are validated by `hr-core`, with one test per rule. |
 | R9 | Versioned method and upgrade | `.health/method.toml` records `schema_version`, `method_version`, and a manifest of managed files with hashes. When a newer app opens the folder, it shows the per-file plan (§4.6) with diffs. It writes only after confirmation, with a backup, and never discards a user edit silently. |
@@ -194,7 +194,7 @@ colonoscopy-2027,2026-12-12,Agendar colonoscopia de rastreamento,screening,mediu
 #### 4.4.3 Parity strategy (Go remains the reference until accepted)
 
 1. **Port the tests:** every Go test (`TestValidTree`, `TestUnresolvedValueAllowedWithNote`, all 25 `TestBrokenCases`, `TestUTF8BOMAccepted`, `TestPersonFilter`) is ported to Rust against the same fixture tree. During parity the fixture is read in place from `prototype/tools/validate/testdata/valid`. It is copied into `crates/hr-core/tests/fixtures/` when the Go code is retired.
-2. **Parity harness:** a Rust integration test, ignored by default and run with `cargo test -p hr-core --test parity -- --ignored`. It requires Go. For each case it builds the mutated tree in a temp dir, runs `go run ./tools/validate -root <dir>` (from `prototype/`) and `hr-validate -root <dir>`, and compares exit code and stdout.
+2. **Parity harness:** a Rust integration test, ignored by default and run with `cargo test -p hr-core --test parity -- --ignored`. It requires Go. For each case it builds the mutated tree in a temp dir, runs the Go validator and `hr-validate -root <dir>`, and compares exit code and stdout. The Go binary is built once with `go build` (from `prototype/`), because `go run` turns every non-zero exit code into 1.
 3. **Corpus:** the Go cases plus extra edge cases that target known semantic traps:
    - CRLF files; a BOM in a CSV and in frontmatter;
    - quoted CSV fields with commas, newlines, and `""`; a bare `"` in an unquoted field (Go rejects it);
@@ -205,7 +205,7 @@ colonoscopy-2027,2026-12-12,Agendar colonoscopia de rastreamento,screening,mediu
    - Unicode digits in file names (Go's RE2 `\d` is ASCII-only, so Rust must use `[0-9]`);
    - a person folder with uppercase letters; the `-person` filter; a missing `people/` directory.
 4. **Semantics mirrored deliberately:** strict RFC 4180 reading as Go's `encoding/csv` does with `LazyQuotes` off and `FieldsPerRecord = -1` (a small hand-written reader, not the lenient `csv` crate defaults); `FieldPos` line numbers for multi-line records; Go `strconv.ParseFloat` acceptance for `isNumber`, including `inf`/`nan`/hex floats; `time.Parse("2006-01-02")` calendar validation; directory iteration in byte-sorted name order.
-5. **Single normalization:** for `CSV parse error: …` lines, only the `path:line: CSV parse error` prefix must match. The detail text comes from Go's library and is not reproduced.
+5. **No normalization; documented deviations.** The CSV reader reproduces Go's parse-error text, so stdout is compared byte for byte. Deviations, kept out of the corpus and documented in `tests/parity.rs`: (a) a CSV parse error in the *first* field of a data row makes the Go validator panic (`FieldPos(0)` on an empty record); `hr-validate` reports `CSV parse error` at the record's line instead; (b) invalid UTF-8 bytes are replaced with U+FFFD before quoting, while Go prints `\xNN`; (c) a CSV path that is a directory or unreadable yields OS-specific error text.
 6. **Exit criterion:** zero diffs across the corpus on Windows and Linux, plus all ported tests green. Then the user decides whether to retire `prototype/tools/validate` and `go.mod` (the fixtures move into the crate). Until then, any behavior difference is fixed on the Rust side.
 7. **After parity:** the schema v1 additions (§4.3) are Rust-only. Number strictness (for example, rejecting `inf`) may be tightened later only through an explicit spec change.
 

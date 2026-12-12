@@ -8,12 +8,12 @@
 | Field | Value |
 |-------|-------|
 | Spec approval | Approved by the user, 2026-12-12 |
-| Plan approval | Pending (amended 2026-12-12: Linux via GitHub Actions, public repo) |
-| Authorized phase | None yet |
-| Completed phases | None |
-| Verification status | Nothing implemented or verified |
+| Plan approval | Approved by the user, 2026-12-12 |
+| Authorized phase | Phase 1 (authorized 2026-12-12) |
+| Completed phases | Phase 1 implemented 2026-12-12; awaiting CI on both OSes and user validation |
+| Verification status | Windows, local: `cargo test -p hr-core` green (14 unit + 5 ported Go tests); parity harness green (63 tree cases + 17 CLI cases + default-root case, byte-identical stdout and exit codes); `go test ./...` green; `cargo fmt --check` and `cargo clippy -D warnings` clean. Linux and CI: not run yet (needs a user-approved commit and push). |
 | Blockers | Phase 7 needs the user's updater key pair and an explicit request to create a release. |
-| Next action | User approves this plan and authorizes Phase 1 (here or via a `tjm-handoff` prompt). |
+| Next action | User reviews Phase 1, approves the commit and push so CI runs on Windows and Linux; then, after testing, explicitly authorizes Phase 2. |
 
 The implementing agent updates this block at the end of every phase.
 
@@ -77,7 +77,7 @@ The next phase starts only after the user tests and explicitly authorizes it. Ap
 **Steps**
 
 1. **Workspace.**
-   - Create root `Cargo.toml` (workspace with `crates/hr-core`) and `crates/hr-core/Cargo.toml` (lib + `[[bin]] hr-validate`); dependencies `regex` only, plus dev-dependencies as needed.
+   - Create root `Cargo.toml` (workspace with `crates/hr-core`) and `crates/hr-core/Cargo.toml` (lib + `[[bin]] hr-validate`); dependencies `regex` only, plus dev-dependencies as needed. (Implemented with no dependencies at all: the three patterns are hand-written matchers.)
    - Update `.gitignore` with `target/`.
    - Acceptance: `cargo build -p hr-core` succeeds.
 2. **Strict CSV reader** (`src/csv.rs`).
@@ -101,7 +101,7 @@ The next phase starts only after the user tests and explicitly authorizes it. Ap
    - Acceptance: `cargo test -p hr-core` is green.
 7. **Parity harness** (`tests/parity.rs`, `#[ignore]`).
    - Case list: the Go cases plus the §4.4.3 extra corpus, defined as mutations of the valid fixture or small standalone trees.
-   - For each case: build a temp tree, run `go run ./tools/validate -root <tmp>` with cwd `prototype/` and the built `hr-validate -root <tmp>`, and compare the exit code and stdout. Lines containing `: CSV parse error` are compared up to and including that marker.
+   - For each case: build a temp tree, run `go run ./tools/validate -root <tmp>` with cwd `prototype/` and the built `hr-validate -root <tmp>`, and compare the exit code and stdout. (Implemented with a `go build` binary instead of `go run`, which rewrites exit codes, and with byte-exact comparison: no normalization was needed. See spec §4.4.3 item 5 for the documented deviations.)
    - Print a unified diff per failing case.
    - Acceptance: `cargo test -p hr-core --test parity -- --ignored` reports zero diffs on Windows.
 
