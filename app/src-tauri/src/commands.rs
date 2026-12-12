@@ -8,18 +8,40 @@ use std::sync::Mutex;
 use hr_core::method::{self, Config, Profile, Prompt};
 use hr_core::plan::{self, Choice, Plan};
 use serde::Serialize;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_log::log;
 use tauri_plugin_opener::OpenerExt;
 
 use crate::appstate::AppState;
+use crate::dashboard::{self, Document, PersonData};
 use crate::ops::{self, CopyResult, FolderInfo, Identity, PlanView, RecordInfo, Report};
+use crate::{confine, watch};
 
 /// The open record and the plan awaiting confirmation.
 #[derive(Default)]
 pub struct Session {
     root: Option<PathBuf>,
     pending: Option<(PathBuf, Plan)>,
+    /// Live-reload watch of `root`; dropping it stops the watch.
+    watcher: Option<watch::Watcher>,
+}
+
+/// Makes `root` the open record and (re)starts its watch, which emits
+/// `record-changed` with a [`watch::Change`].
+fn set_root(app: &AppHandle, session: &State<SessionState>, root: &Path) {
+    let handle = app.clone();
+    let watcher = match watch::watch(root, move |change| {
+        let _ = handle.emit("record-changed", change);
+    }) {
+        Ok(w) => Some(w),
+        Err(e) => {
+            log::warn!("live reload unavailable: {e}");
+            None
+        }
+    };
+    let mut s = session.lock().unwrap();
+    s.root = Some(root.to_path_buf());
+    s.watcher = watcher;
 }
 
 pub type SessionState = Mutex<Session>;
@@ -132,7 +154,7 @@ pub fn install_record(
     log::info!("install: starting");
     let report = ops::install(&root, &config, validator.as_deref(), identity.as_ref())?;
     log::info!("install: done, {} warning(s)", report.warnings.len());
-    session.lock().unwrap().root = Some(root.clone());
+    set_root(&app, &session, &root);
     remember(&app, &root);
     Ok(report)
 }
@@ -215,7 +237,7 @@ pub fn apply_plan(
     let validator = ops::bundled_validator();
     log::info!("apply plan: {:?}", p.kind);
     let report = ops::apply_plan(&root, &p, validator.as_deref(), identity.as_ref())?;
-    session.lock().unwrap().root = Some(root.clone());
+    set_root(&app, &session, &root);
     remember(&app, &root);
     Ok(report)
 }
@@ -245,7 +267,7 @@ pub fn open_record(
         info = ops::record_info(&root)?;
     }
     log::info!("record opened (read_only = {})", info.read_only);
-    session.lock().unwrap().root = Some(root.clone());
+    set_root(&app, &session, &root);
     remember(&app, &root);
     Ok(info)
 }
@@ -260,6 +282,63 @@ pub fn close_record(session: State<SessionState>) {
     let mut s = session.lock().unwrap();
     s.root = None;
     s.pending = None;
+    s.watcher = None;
+}
+
+/// Every dashboard view of one person (spec §4.7).
+#[tauri::command]
+pub fn load_person(session: State<SessionState>, id: String) -> Result<PersonData, String> {
+    dashboard::load_person(&root(&session)?, &id, &dashboard::today())
+}
+
+/// Largest Markdown file the viewer reads.
+const MAX_DOCUMENT: u64 = 5_000_000;
+
+/// A Markdown file of the record, split into frontmatter facts and body.
+#[tauri::command]
+pub fn read_document(session: State<SessionState>, path: String) -> Result<Document, String> {
+    let root = root(&session)?;
+    if !path.ends_with(".md") {
+        return Err("só documentos Markdown (.md) abrem no app".into());
+    }
+    let full = confine::resolve(&root, &path)?;
+    let meta = std::fs::metadata(&full).map_err(|_| format!("arquivo não encontrado: {path}"))?;
+    if !meta.is_file() || meta.len() > MAX_DOCUMENT {
+        return Err(format!("não foi possível abrir {path}"));
+    }
+    let text = std::fs::read_to_string(&full).map_err(|e| e.to_string())?;
+    Ok(dashboard::document(&path, &text))
+}
+
+/// Opens a file of the record (an attachment) in the system's default app.
+#[tauri::command]
+pub fn open_attachment(
+    app: AppHandle,
+    session: State<SessionState>,
+    path: String,
+) -> Result<(), String> {
+    let full = confine::resolve(&root(&session)?, &path)?;
+    if !full.is_file() {
+        return Err(format!("arquivo não encontrado: {path}"));
+    }
+    app.opener()
+        .open_path(full.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+/// Opens a link from a document in the system browser (http, https, mailto).
+#[tauri::command]
+pub fn open_external(app: AppHandle, url: String) -> Result<(), String> {
+    let lower = url.to_ascii_lowercase();
+    if !["https://", "http://", "mailto:"]
+        .iter()
+        .any(|p| lower.starts_with(p))
+    {
+        return Err("link não suportado".into());
+    }
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

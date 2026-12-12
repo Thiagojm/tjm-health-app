@@ -29,3 +29,46 @@ export const ACTION_LABEL: Record<string, string> = {
 
 export const SYNC_WARNING =
   "Esta pasta parece estar numa pasta sincronizada (OneDrive, Dropbox, Google Drive ou iCloud): seus dados sairão deste computador.";
+
+export const ORIGIN_LABEL: Record<string, string> = { ai: "IA", user: "usuário", clinician: "médico" };
+export const PRIORITY_LABEL: Record<string, string> = { high: "alta", medium: "média", low: "baixa" };
+export const CATEGORY_LABEL: Record<string, string> = {
+  screening: "rastreamento",
+  exam: "exame",
+  visit: "consulta",
+  medication: "medicação",
+  lifestyle: "estilo de vida",
+  other: "outro",
+};
+export const STATUS_LABEL: Record<string, string> = { active: "ativo", monitoring: "em acompanhamento" };
+export const KIND_LABEL: Record<string, string> = {
+  lab: "exame laboratorial",
+  imaging: "imagem",
+  visit: "consulta",
+  analysis: "análise (IA)",
+  procedure: "procedimento",
+  other: "outro",
+};
+export const PANEL_LABEL: Record<string, string> = {
+  cbc: "Hemograma",
+  lipids: "Lipídios",
+  metabolic: "Metabólico",
+  renal: "Função renal",
+  liver: "Função hepática",
+  thyroid: "Tireoide",
+  inflammation: "Inflamação",
+  serology: "Sorologias",
+  vitamins: "Vitaminas",
+  hormones: "Hormônios",
+  urine: "Urina",
+  outros: "Outros",
+};
+export const FLAG_LABEL: Record<string, string> = { H: "alto", L: "baixo", A: "alterado" };
+export const AI_BANNER =
+  "Análise gerada por IA: pode conter erros e não substitui avaliação médica. Confira os fatos nas fontes citadas.";
+
+/** `YYYY-MM-DD` → `DD/MM/YYYY` (partial dates keep their parts). */
+export function brDate(d: string): string {
+  const p = d.split("-");
+  return p.reverse().join("/");
+}

@@ -3,7 +3,9 @@
 pub mod appstate;
 mod commands;
 pub mod confine;
+pub mod dashboard;
 pub mod ops;
+pub mod watch;
 
 use tauri::Manager;
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
@@ -52,6 +54,10 @@ pub fn run() {
             commands::prompts,
             commands::open_folder,
             commands::open_log_dir,
+            commands::load_person,
+            commands::read_document,
+            commands::open_attachment,
+            commands::open_external,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -9,11 +9,11 @@
 |-------|-------|
 | Spec approval | Approved by the user, 2026-12-12 |
 | Plan approval | Approved by the user, 2026-12-12 |
-| Authorized phase | Phase 4 (authorized 2026-12-12) |
-| Completed phases | Phase 1 implemented and verified 2026-12-12 (commit 9d659b0). Phase 2 implemented and verified locally 2026-12-12 (commit 0dd0a88). Phase 3 implemented 2026-12-12 and validated by the user in `npm run tauri dev` (committed with this plan update) |
-| Verification status | Phase 1: CI run 49003024771 green on windows-latest and ubuntu-latest. Phase 2 and 3, Windows, local: `cargo test --workspace` green (hr-core: 19 unit, 5 ported Go, 11 method, 8 schema-v1, 8 plan; app: 4 unit, 7 ops integration tests including git); parity harness green; `go test ./...` green; `cargo fmt` and `cargo clippy --workspace --all-targets -D warnings` clean; `npm run check` (svelte-check) 0 errors; `npm run tauri dev` starts the window (the IPC custom protocol falls back to postMessage in dev, a console warning only). Not yet run: CI for Phases 2-3 (CI does not build the app yet); manual walk-through of the wizard, adoption, inbox and settings in the window. |
+| Authorized phase | Phase 4 (authorized 2026-12-12); Phase 5 not authorized |
+| Completed phases | Phase 1 implemented and verified 2026-12-12 (commit 9d659b0). Phase 2 implemented and verified locally 2026-12-12 (commit 0dd0a88). Phase 3 implemented and validated by the user 2026-12-12 (commit 4f7776a). Phase 4 implemented 2026-12-12; the user approved the commit (committed with this plan update) |
+| Verification status | Phase 1: CI run 49003024771 green on windows-latest and ubuntu-latest. Phases 2-4, Windows, local: `cargo test --workspace` green (hr-core: 19 unit, 5 ported Go, 11 method, 8 schema-v1, 8 plan; app: 10 unit, 7 ops, 3 dashboard including the watcher event within 2 s); parity harness green (last run in Phase 3; hr-core unchanged in Phase 4); `cargo fmt` and `cargo clippy --workspace --all-targets -D warnings` clean; `npm run check` 0 errors; `npm run build` succeeds (ECharts chunk over 500 kB, expected); reload timing test (release, 500 extra lab rows + 100 events): 36 ms average, limit 200 ms. Not yet run: CI for Phases 2-4; the user's manual dashboard checklist. |
 | Blockers | Phase 7 needs the user's updater key pair and an explicit request to create a release. |
-| Next action | Implement Phase 4. |
+| Next action | Wait for the user's explicit authorization of Phase 5. |
 
 Phase 3 notes (choices where the plan was silent):
 - The §4.6 three-way/adoption planner lives in `hr-core::plan`, so it is tested without Tauri; the app's `ops` module adds git, the inbox copy and the read-only guard.
@@ -25,6 +25,17 @@ Phase 3 notes (choices where the plan was silent):
 - CSP keeps `style-src 'unsafe-inline'` because Svelte/Vite inject style tags in dev.
 - The plan preview shows unified diffs, not side-by-side.
 - `app_state.app_version` is the app's package version.
+
+Phase 4 notes (choices where the plan was silent):
+- Series building, action sorting, timeline merge and document splitting live in Rust (`app/src-tauri/src/dashboard.rs`) and are unit-tested there, not in TS.
+- Only `notify-debouncer-mini` is a direct dependency; `notify` is used through its re-export, so the two versions cannot drift.
+- The watcher also ignores `.health/bin/`; `inbox/` changes reload everything (the count is shown on the overview).
+- Overdue: a `YYYY-MM` due date is overdue once its month has passed; only `open` actions are listed.
+- Points from `value_converted` are drawn as diamonds and get no reference band (row bounds are in the original unit).
+- The band is drawn per row as stepped rectangles (ECharts markArea), extended by a small margin after the last point; one-sided bounds are dashed threshold segments.
+- The Markdown viewer strips images, styles and embeds (no remote resources); external links go through an `open_external` command limited to http, https and mailto.
+- The separate Validação tab was folded into the overview's validation panel.
+- The record opens on the overview, or on Primeiros passos when it has no data yet.
 
 The implementing agent updates this block at the end of every phase.
 

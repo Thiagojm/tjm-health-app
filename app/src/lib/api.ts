@@ -1,5 +1,6 @@
 // Typed wrappers around the Rust commands (app/src-tauri/src/commands.rs).
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 export type Profile = "lay" | "health-professional";
 export type Choice = "apply" | "keep-mine" | "take-new" | "keep-deleted";
@@ -100,6 +101,116 @@ export interface CopyResult {
   error: string | null;
 }
 
+export interface ActionView {
+  id: string;
+  action: string;
+  category: string;
+  priority: string;
+  due: string;
+  overdue: boolean;
+  origin: string;
+  source: string | null;
+  problem_id: string;
+  notes: string;
+}
+
+export interface ProblemView {
+  id: string;
+  title: string;
+  kind: string;
+  status: string;
+  since: string;
+  source: string | null;
+  notes: string;
+}
+
+export interface TimelineItem {
+  date: string;
+  kind: string;
+  title: string;
+  path: string | null;
+  attachments: string[];
+  from_timeline: boolean;
+}
+
+export interface Point {
+  date: string;
+  value: number;
+  comparator: string | null;
+  flag: string;
+  ref_low: number | null;
+  ref_high: number | null;
+  converted: boolean;
+}
+
+export interface LabRow {
+  date: string;
+  label: string;
+  value: string;
+  unit: string;
+  reference: string;
+  flag: string;
+  lab: string;
+  source: string | null;
+  notes: string;
+  off_chart: string | null;
+}
+
+export interface AnalyteSeries {
+  id: string;
+  label: string;
+  unit: string;
+  points: Point[];
+  rows: LabRow[];
+}
+
+export interface Panel {
+  panel: string;
+  analytes: AnalyteSeries[];
+}
+
+export interface MetricChart {
+  id: string;
+  label: string;
+  unit: string;
+  lines: { metric: string; label: string; points: [string, number][] }[];
+  rows: {
+    date: string;
+    metric: string;
+    value: string;
+    unit: string;
+    context: string;
+    source: string;
+    notes: string;
+  }[];
+}
+
+export interface PersonData {
+  id: string;
+  actions: ActionView[];
+  problems: ProblemView[];
+  analyses: TimelineItem[];
+  timeline: TimelineItem[];
+  labs: Panel[];
+  measurements: MetricChart[];
+  violations: string[];
+  inbox_count: number;
+}
+
+export interface Document {
+  path: string;
+  kind: string | null;
+  title: string | null;
+  date: string | null;
+  attachments: string[];
+  body: string;
+}
+
+export interface Change {
+  all: boolean;
+  people: string[];
+}
+
 export const api = {
   appState: () => invoke<AppStateView>("app_state"),
   acceptNotices: () => invoke<void>("accept_notices"),
@@ -129,6 +240,12 @@ export const api = {
   prompts: (person: string) => invoke<Prompt[]>("prompts", { person }),
   openFolder: () => invoke<void>("open_folder"),
   openLogDir: () => invoke<void>("open_log_dir"),
+  loadPerson: (id: string) => invoke<PersonData>("load_person", { id }),
+  readDocument: (path: string) => invoke<Document>("read_document", { path }),
+  openAttachment: (path: string) => invoke<void>("open_attachment", { path }),
+  openExternal: (url: string) => invoke<void>("open_external", { url }),
+  onRecordChanged: (f: (c: Change) => void): Promise<UnlistenFn> =>
+    listen<Change>("record-changed", (e) => f(e.payload)),
 };
 
 /** Error text from a rejected command. */

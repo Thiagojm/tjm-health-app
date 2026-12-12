@@ -1,0 +1,727 @@
+//! Read-only dashboard data (spec §4.7). Everything is rebuilt from the
+//! files on each call; the series-building rules live here so they are
+//! unit-tested in Rust.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::Path;
+
+use hr_core::model::{self, Event, LabResult, Person};
+use hr_core::plan;
+use serde::Serialize;
+
+// ------------------------------------------------------------------ overview
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ActionView {
+    pub id: String,
+    pub action: String,
+    pub category: String,
+    pub priority: String,
+    pub due: String,
+    pub overdue: bool,
+    pub origin: String,
+    /// Root-relative path of `source`, when set.
+    pub source: Option<String>,
+    pub problem_id: String,
+    pub notes: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ProblemView {
+    pub id: String,
+    pub title: String,
+    pub kind: String,
+    pub status: String,
+    pub since: String,
+    pub source: Option<String>,
+    pub notes: String,
+}
+
+/// An entry of the timeline: an event file, or a `timeline.md` line.
+#[derive(Debug, Clone, Serialize)]
+pub struct TimelineItem {
+    pub date: String,
+    pub kind: String,
+    pub title: String,
+    /// Root-relative Markdown document, when there is one.
+    pub path: Option<String>,
+    /// Root-relative attachments listed in the frontmatter.
+    pub attachments: Vec<String>,
+    /// True for lines read from `timeline.md` only.
+    pub from_timeline: bool,
+}
+
+// ----------------------------------------------------------------------- labs
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Point {
+    pub date: String,
+    pub value: f64,
+    /// `<`, `<=`, `>` or `>=` when the recorded value is a bound.
+    pub comparator: Option<String>,
+    pub flag: String,
+    /// Reference bounds of this row, in the main unit; `None` when absent or
+    /// when the value comes from `value_converted` (bounds are not converted).
+    pub ref_low: Option<f64>,
+    pub ref_high: Option<f64>,
+    pub converted: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct LabRow {
+    pub date: String,
+    pub label: String,
+    pub value: String,
+    pub unit: String,
+    pub reference: String,
+    pub flag: String,
+    pub lab: String,
+    pub source: Option<String>,
+    pub notes: String,
+    /// Why the row is not in the chart, if it is not.
+    pub off_chart: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct AnalyteSeries {
+    pub id: String,
+    pub label: String,
+    pub unit: String,
+    pub points: Vec<Point>,
+    pub rows: Vec<LabRow>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Panel {
+    pub panel: String,
+    pub analytes: Vec<AnalyteSeries>,
+}
+
+// --------------------------------------------------------------- measurements
+
+#[derive(Debug, Clone, Serialize)]
+pub struct MetricLine {
+    pub metric: String,
+    pub label: String,
+    pub points: Vec<(String, f64)>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct MeasurementRow {
+    pub date: String,
+    pub metric: String,
+    pub value: String,
+    pub unit: String,
+    pub context: String,
+    pub source: String,
+    pub notes: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct MetricChart {
+    pub id: String,
+    pub label: String,
+    pub unit: String,
+    pub lines: Vec<MetricLine>,
+    pub rows: Vec<MeasurementRow>,
+}
+
+// --------------------------------------------------------------------- person
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PersonData {
+    pub id: String,
+    pub actions: Vec<ActionView>,
+    pub problems: Vec<ProblemView>,
+    /// Analyses, newest first.
+    pub analyses: Vec<TimelineItem>,
+    pub timeline: Vec<TimelineItem>,
+    pub labs: Vec<Panel>,
+    pub measurements: Vec<MetricChart>,
+    pub violations: Vec<String>,
+    pub inbox_count: usize,
+}
+
+/// Today as `YYYY-MM-DD` (UTC), from the backup timestamp helper.
+pub fn today() -> String {
+    let t = plan::timestamp();
+    format!("{}-{}-{}", &t[0..4], &t[4..6], &t[6..8])
+}
+
+/// Loads one person and builds every dashboard view.
+pub fn load_person(root: &Path, id: &str, today: &str) -> Result<PersonData, String> {
+    let root_s = root.to_string_lossy();
+    let record = hr_core::load(&root_s, Some(id)).map_err(|e| e.to_string())?;
+    let person = record
+        .people
+        .first()
+        .ok_or_else(|| format!("pessoa não encontrada: {id}"))?;
+    let (analyses, timeline) = timeline(person);
+    Ok(PersonData {
+        id: person.id.clone(),
+        actions: open_actions(person, today),
+        problems: current_problems(person),
+        analyses,
+        timeline,
+        labs: lab_panels(&record.reference.analytes.rows, person),
+        measurements: measurement_charts(&record.reference.metrics.rows, person),
+        violations: record.violations.iter().map(|v| v.to_string()).collect(),
+        inbox_count: record.inbox_count,
+    })
+}
+
+fn in_person(person: &Person, rel: &str) -> Option<String> {
+    let rel = rel.trim();
+    (!rel.is_empty()).then(|| format!("{}/{}", person.path, rel))
+}
+
+fn priority_rank(p: &str) -> u8 {
+    match p {
+        "high" => 0,
+        "medium" => 1,
+        "low" => 2,
+        _ => 3,
+    }
+}
+
+/// A `due` of `YYYY-MM` is overdue once that month has passed.
+pub fn is_overdue(due: &str, today: &str) -> bool {
+    match due.len() {
+        7 => due < &today[..7],
+        10 => due < today,
+        _ => false,
+    }
+}
+
+/// Open actions: overdue first, then by due date (empty last), then priority.
+pub fn open_actions(person: &Person, today: &str) -> Vec<ActionView> {
+    let mut v: Vec<ActionView> = person
+        .actions
+        .rows
+        .iter()
+        .filter(|a| a.status == "open")
+        .map(|a| ActionView {
+            id: a.id.clone(),
+            action: a.action.clone(),
+            category: a.category.clone(),
+            priority: a.priority.clone(),
+            due: a.due.clone(),
+            overdue: is_overdue(&a.due, today),
+            origin: a.origin.clone(),
+            source: in_person(person, &a.source),
+            problem_id: a.problem_id.clone(),
+            notes: a.notes.clone(),
+        })
+        .collect();
+    v.sort_by(|a, b| {
+        b.overdue
+            .cmp(&a.overdue)
+            .then_with(|| a.due.is_empty().cmp(&b.due.is_empty()))
+            .then_with(|| a.due.cmp(&b.due))
+            .then_with(|| priority_rank(&a.priority).cmp(&priority_rank(&b.priority)))
+    });
+    v
+}
+
+fn current_problems(person: &Person) -> Vec<ProblemView> {
+    person
+        .problems
+        .rows
+        .iter()
+        .filter(|p| p.status == "active" || p.status == "monitoring")
+        .map(|p| ProblemView {
+            id: p.id.clone(),
+            title: p.title.clone(),
+            kind: p.kind.clone(),
+            status: p.status.clone(),
+            since: p.since.clone(),
+            source: in_person(person, &p.source),
+            notes: p.notes.clone(),
+        })
+        .collect()
+}
+
+fn event_item(person: &Person, e: &Event) -> TimelineItem {
+    let attachments = e
+        .frontmatter
+        .as_ref()
+        .and_then(|f| f.get("attachments"))
+        .map(|f| {
+            if f.is_list {
+                f.list.clone()
+            } else {
+                vec![f.value.clone()]
+            }
+        })
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|a| in_person(person, &a))
+        .collect();
+    TimelineItem {
+        date: e.get("date").unwrap_or_default().to_string(),
+        kind: e.get("type").unwrap_or(e.folder_type).to_string(),
+        title: e.get("title").unwrap_or(&e.name).to_string(),
+        path: Some(e.path.clone()),
+        attachments,
+        from_timeline: false,
+    }
+}
+
+/// (analyses newest first, full timeline newest first). `timeline.md` lines
+/// whose link points to a listed event file are dropped as duplicates.
+pub fn timeline(person: &Person) -> (Vec<TimelineItem>, Vec<TimelineItem>) {
+    let mut items: Vec<TimelineItem> = person
+        .events
+        .iter()
+        .map(|e| event_item(person, e))
+        .collect();
+    let known: HashSet<String> = items.iter().filter_map(|i| i.path.clone()).collect();
+    for t in &person.timeline {
+        let path = t.link.as_deref().and_then(|l| in_person(person, l));
+        if path.as_ref().is_some_and(|p| known.contains(p)) {
+            continue;
+        }
+        items.push(TimelineItem {
+            date: t.date.clone(),
+            kind: t.kind.clone(),
+            title: t.title.clone(),
+            path: path.filter(|p| p.ends_with(".md")),
+            attachments: vec![],
+            from_timeline: true,
+        });
+    }
+    items.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| a.title.cmp(&b.title)));
+    let analyses = items
+        .iter()
+        .filter(|i| i.kind == "analysis" && !i.from_timeline)
+        .cloned()
+        .collect();
+    (analyses, items)
+}
+
+// ----------------------------------------------------------------- lab series
+
+/// Parses a recorded value: a plain number, or a comparator and a number.
+/// Anything else (qualitative text) is `None`.
+pub fn parse_value(s: &str) -> Option<(Option<String>, f64)> {
+    let s = s.trim();
+    for op in ["<=", ">=", "≤", "≥", "<", ">"] {
+        if let Some(rest) = s.strip_prefix(op) {
+            let op = match op {
+                "≤" => "<=",
+                "≥" => ">=",
+                o => o,
+            };
+            return number(rest.trim()).map(|n| (Some(op.to_string()), n));
+        }
+    }
+    number(s).map(|n| (None, n))
+}
+
+fn number(s: &str) -> Option<f64> {
+    if s.is_empty() || !hr_core::primitives::is_number(s) {
+        return None;
+    }
+    s.parse::<f64>().ok().filter(|n| n.is_finite())
+}
+
+/// The analyte's main unit: `default_unit` if any row uses it, otherwise the
+/// most frequent unit (first seen wins a tie).
+pub fn main_unit(default_unit: &str, rows: &[&LabResult]) -> String {
+    if !default_unit.is_empty() && rows.iter().any(|r| r.unit == default_unit) {
+        return default_unit.to_string();
+    }
+    let mut counts: Vec<(&str, usize)> = vec![];
+    for r in rows.iter().filter(|r| !r.unit.is_empty()) {
+        match counts.iter_mut().find(|(u, _)| *u == r.unit) {
+            Some(c) => c.1 += 1,
+            None => counts.push((&r.unit, 1)),
+        }
+    }
+    let mut best: Option<(&str, usize)> = None;
+    for c in counts {
+        if best.is_none_or(|b| c.1 > b.1) {
+            best = Some(c);
+        }
+    }
+    best.map(|b| b.0.to_string()).unwrap_or_default()
+}
+
+fn reference_text(r: &LabResult) -> String {
+    if !r.ref_text.is_empty() {
+        return r.ref_text.clone();
+    }
+    match (r.ref_low.as_str(), r.ref_high.as_str()) {
+        ("", "") => String::new(),
+        (lo, "") => format!("≥ {lo}"),
+        ("", hi) => format!("≤ {hi}"),
+        (lo, hi) => format!("{lo}–{hi}"),
+    }
+}
+
+/// Builds one analyte's series from its rows (§4.7 unit, comparator and
+/// qualitative rules). Rows are sorted by date; the table keeps every row.
+pub fn analyte_series(
+    id: &str,
+    label: &str,
+    default_unit: &str,
+    rows: &[&LabResult],
+    person: &Person,
+) -> AnalyteSeries {
+    let mut rows: Vec<&LabResult> = rows.to_vec();
+    rows.sort_by(|a, b| a.date.cmp(&b.date).then(a.line.cmp(&b.line)));
+    let unit = main_unit(default_unit, &rows);
+    let mut points = vec![];
+    let mut table = vec![];
+    for r in &rows {
+        let mut off_chart = None;
+        let parsed = parse_value(&r.value);
+        if parsed.is_none() {
+            off_chart = Some("qualitativo".to_string());
+        } else if r.unit == unit
+            && let Some((comparator, value)) = parsed
+        {
+            points.push(Point {
+                date: r.date.clone(),
+                value,
+                comparator,
+                flag: r.flag.clone(),
+                ref_low: number(&r.ref_low),
+                ref_high: number(&r.ref_high),
+                converted: false,
+            });
+        } else if r.unit_converted == unit
+            && let Some((comparator, value)) = parse_value(&r.value_converted)
+        {
+            points.push(Point {
+                date: r.date.clone(),
+                value,
+                comparator,
+                flag: r.flag.clone(),
+                ref_low: None,
+                ref_high: None,
+                converted: true,
+            });
+        } else {
+            off_chart = Some("unidade diferente — fora do gráfico".to_string());
+        }
+        table.push(LabRow {
+            date: r.date.clone(),
+            label: r.analyte_label.clone(),
+            value: r.value.clone(),
+            unit: r.unit.clone(),
+            reference: reference_text(r),
+            flag: r.flag.clone(),
+            lab: r.lab.clone(),
+            source: in_person(person, &r.source_file),
+            notes: r.notes.clone(),
+            off_chart,
+        });
+    }
+    AnalyteSeries {
+        id: id.to_string(),
+        label: label.to_string(),
+        unit,
+        points,
+        rows: table,
+    }
+}
+
+/// Analytes grouped by the reference table's `panel`, in reference order;
+/// analytes missing from the reference go to "outros".
+pub fn lab_panels(reference: &[model::Analyte], person: &Person) -> Vec<Panel> {
+    let mut by_analyte: BTreeMap<&str, Vec<&LabResult>> = BTreeMap::new();
+    for r in &person.lab_results.rows {
+        by_analyte.entry(r.analyte_id.as_str()).or_default().push(r);
+    }
+    let mut panels: Vec<Panel> = vec![];
+    let mut push =
+        |panel: &str, s: AnalyteSeries| match panels.iter_mut().find(|p| p.panel == panel) {
+            Some(p) => p.analytes.push(s),
+            None => panels.push(Panel {
+                panel: panel.to_string(),
+                analytes: vec![s],
+            }),
+        };
+    for a in reference {
+        if let Some(rows) = by_analyte.remove(a.id.as_str()) {
+            let panel = if a.panel.is_empty() {
+                "outros"
+            } else {
+                &a.panel
+            };
+            push(
+                panel,
+                analyte_series(&a.id, &a.label_pt, &a.default_unit, &rows, person),
+            );
+        }
+    }
+    for (id, rows) in by_analyte {
+        let label = rows[0].analyte_label.clone();
+        push("outros", analyte_series(id, &label, "", &rows, person));
+    }
+    panels
+}
+
+// --------------------------------------------------------------- measurements
+
+/// One chart per metric; `bp_systolic` and `bp_diastolic` share a chart.
+pub fn measurement_charts(reference: &[model::Metric], person: &Person) -> Vec<MetricChart> {
+    let labels: HashMap<&str, &model::Metric> =
+        reference.iter().map(|m| (m.id.as_str(), m)).collect();
+    let label = |id: &str| {
+        labels
+            .get(id)
+            .map(|m| m.label_pt.clone())
+            .unwrap_or_else(|| id.to_string())
+    };
+    let mut charts: Vec<MetricChart> = vec![];
+    let mut rows: Vec<&model::Measurement> = person.measurements.rows.iter().collect();
+    rows.sort_by(|a, b| a.date.cmp(&b.date).then(a.line.cmp(&b.line)));
+    for m in rows {
+        let chart_id = if m.metric.starts_with("bp_") {
+            "bp"
+        } else {
+            m.metric.as_str()
+        };
+        let idx = match charts.iter().position(|c| c.id == chart_id) {
+            Some(i) => i,
+            None => {
+                charts.push(MetricChart {
+                    id: chart_id.to_string(),
+                    label: if chart_id == "bp" {
+                        "Pressão arterial".into()
+                    } else {
+                        label(chart_id)
+                    },
+                    unit: m.unit.clone(),
+                    lines: vec![],
+                    rows: vec![],
+                });
+                charts.len() - 1
+            }
+        };
+        let chart = &mut charts[idx];
+        if let Some(v) = number(&m.value) {
+            let li = match chart.lines.iter().position(|l| l.metric == m.metric) {
+                Some(i) => i,
+                None => {
+                    chart.lines.push(MetricLine {
+                        metric: m.metric.clone(),
+                        label: label(&m.metric),
+                        points: vec![],
+                    });
+                    chart.lines.len() - 1
+                }
+            };
+            chart.lines[li].points.push((m.date.clone(), v));
+        }
+        chart.rows.push(MeasurementRow {
+            date: m.date.clone(),
+            metric: label(&m.metric),
+            value: m.value.clone(),
+            unit: m.unit.clone(),
+            context: m.context.clone(),
+            source: m.source.clone(),
+            notes: m.notes.clone(),
+        });
+    }
+    charts
+}
+
+// ------------------------------------------------------------------ documents
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Document {
+    pub path: String,
+    pub kind: Option<String>,
+    pub title: Option<String>,
+    pub date: Option<String>,
+    pub attachments: Vec<String>,
+    /// Markdown body after the frontmatter.
+    pub body: String,
+}
+
+/// Splits a Markdown file into frontmatter facts and body. `rel` is the
+/// root-relative path; attachments are returned root-relative.
+pub fn document(rel: &str, text: &str) -> Document {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let (fm, _) = hr_core::frontmatter::parse(text);
+    let body = body_after_frontmatter(text);
+    let dir = rel.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
+    // Attachments are relative to the person folder (`people/<id>`).
+    let person_dir: String = rel.split('/').take(2).collect::<Vec<_>>().join("/");
+    let scalar = |k: &str| {
+        fm.as_ref()
+            .and_then(|f| f.get(k))
+            .filter(|f| !f.is_list)
+            .map(|f| f.value.clone())
+    };
+    let attachments = fm
+        .as_ref()
+        .and_then(|f| f.get("attachments"))
+        .map(|f| {
+            if f.is_list {
+                f.list.clone()
+            } else {
+                vec![f.value.clone()]
+            }
+        })
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|a| !a.trim().is_empty())
+        .map(|a| {
+            if rel.starts_with("people/") {
+                format!("{person_dir}/{}", a.trim())
+            } else {
+                format!("{dir}/{}", a.trim())
+            }
+        })
+        .collect();
+    Document {
+        path: rel.to_string(),
+        kind: scalar("type"),
+        title: scalar("title"),
+        date: scalar("date"),
+        attachments,
+        body: body.to_string(),
+    }
+}
+
+fn body_after_frontmatter(text: &str) -> &str {
+    let mut lines = text.split_inclusive('\n');
+    let Some(first) = lines.next() else {
+        return text;
+    };
+    if first.trim_end() != "---" {
+        return text;
+    }
+    let mut offset = first.len();
+    for l in lines {
+        offset += l.len();
+        if l.trim_end() == "---" {
+            return &text[offset..];
+        }
+    }
+    text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(date: &str, value: &str, unit: &str, conv: (&str, &str)) -> LabResult {
+        LabResult {
+            line: 2,
+            date: date.into(),
+            analyte_id: "a".into(),
+            analyte_label: "A".into(),
+            value: value.into(),
+            unit: unit.into(),
+            ref_low: "1".into(),
+            ref_high: "".into(),
+            ref_text: "".into(),
+            flag: "".into(),
+            value_converted: conv.0.into(),
+            unit_converted: conv.1.into(),
+            lab: "".into(),
+            source_file: "exams/labs/x.md".into(),
+            notes: "".into(),
+        }
+    }
+
+    fn person() -> Person {
+        fn t<T>(p: &str) -> model::Table<T> {
+            model::Table {
+                path: p.into(),
+                issues: vec![],
+                rows: vec![],
+            }
+        }
+        Person {
+            id: "ana".into(),
+            path: "people/ana".into(),
+            lab_results: t("l"),
+            measurements: t("m"),
+            events: vec![],
+            problems: t("p"),
+            actions: t("a"),
+            timeline: vec![],
+        }
+    }
+
+    #[test]
+    fn values() {
+        assert_eq!(parse_value("13.5"), Some((None, 13.5)));
+        assert_eq!(parse_value("<0.5"), Some((Some("<".into()), 0.5)));
+        assert_eq!(parse_value("≥ 60"), Some((Some(">=".into()), 60.0)));
+        assert_eq!(parse_value("Reagente"), None);
+        assert_eq!(parse_value(""), None);
+        assert_eq!(parse_value("13,5"), None);
+    }
+
+    #[test]
+    fn unit_selection() {
+        let a = row("2026-01-01", "1", "ng/mL", ("", ""));
+        let b = row("2026-02-01", "2", "nmol/L", ("", ""));
+        let c = row("2026-03-01", "3", "nmol/L", ("", ""));
+        assert_eq!(main_unit("ng/mL", &[&a, &b, &c]), "ng/mL");
+        assert_eq!(main_unit("ug/L", &[&a, &b, &c]), "nmol/L");
+        assert_eq!(main_unit("", &[&a, &b]), "ng/mL");
+        assert_eq!(main_unit("", &[]), "");
+    }
+
+    #[test]
+    fn series_rules() {
+        let p = person();
+        let rows = [
+            row("2026-03-01", "62", "nmol/L", ("24.8", "ng/mL")),
+            row("2026-01-01", "28", "ng/mL", ("", "")),
+            row("2026-02-01", "<10", "ng/mL", ("", "")),
+            row("2026-04-01", "Reagente", "", ("", "")),
+            row("2026-05-01", "99", "mmol/L", ("", "")),
+        ];
+        let refs: Vec<&LabResult> = rows.iter().collect();
+        let s = analyte_series("vitd", "Vitamina D", "ng/mL", &refs, &p);
+        assert_eq!(s.unit, "ng/mL");
+        let dates: Vec<&str> = s.points.iter().map(|p| p.date.as_str()).collect();
+        assert_eq!(dates, ["2026-01-01", "2026-02-01", "2026-03-01"]);
+        assert_eq!(s.points[0].ref_low, Some(1.0));
+        assert_eq!(s.points[0].ref_high, None);
+        assert_eq!(s.points[1].comparator.as_deref(), Some("<"));
+        assert!(s.points[2].converted);
+        assert_eq!(s.points[2].value, 24.8);
+        assert_eq!(s.points[2].ref_low, None);
+        assert_eq!(s.rows.len(), 5);
+        assert_eq!(s.rows[3].off_chart.as_deref(), Some("qualitativo"));
+        assert_eq!(
+            s.rows[4].off_chart.as_deref(),
+            Some("unidade diferente — fora do gráfico")
+        );
+        assert_eq!(s.rows[0].reference, "≥ 1");
+        assert_eq!(
+            s.rows[0].source.as_deref(),
+            Some("people/ana/exams/labs/x.md")
+        );
+    }
+
+    #[test]
+    fn overdue() {
+        assert!(is_overdue("2026-05", "2026-06-15"));
+        assert!(!is_overdue("2026-06", "2026-06-15"));
+        assert!(is_overdue("2026-06-14", "2026-06-15"));
+        assert!(!is_overdue("", "2026-06-15"));
+    }
+
+    #[test]
+    fn document_split() {
+        let d = document(
+            "people/ana/exams/labs/x.md",
+            "---\ntype: lab\ntitle: T\nattachments:\n  - attachments/x.pdf\n---\n\n# Corpo\n",
+        );
+        assert_eq!(d.kind.as_deref(), Some("lab"));
+        assert_eq!(d.attachments, ["people/ana/attachments/x.pdf"]);
+        assert_eq!(d.body, "\n# Corpo\n");
+        assert_eq!(document("AGENTS.md", "# A\n").body, "# A\n");
+    }
+}
