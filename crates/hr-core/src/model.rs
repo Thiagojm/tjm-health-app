@@ -26,14 +26,17 @@ macro_rules! csv_row {
     };
 }
 
+#[rustfmt::skip]
 csv_row!(
     /// A row of `reference/analytes.csv`.
     Analyte { id, label_pt, synonyms, default_unit, panel, loinc }
 );
+#[rustfmt::skip]
 csv_row!(
     /// A row of `reference/metrics.csv`.
     Metric { id, label_pt, default_unit }
 );
+#[rustfmt::skip]
 csv_row!(
     /// A row of `people/<id>/exams/labs/lab-results.csv`.
     LabResult {
@@ -41,14 +44,17 @@ csv_row!(
         value_converted, unit_converted, lab, source_file, notes,
     }
 );
+#[rustfmt::skip]
 csv_row!(
     /// A row of `people/<id>/measurements.csv`.
     Measurement { date, metric, value, unit, context, source, notes }
 );
+#[rustfmt::skip]
 csv_row!(
     /// A row of `people/<id>/problems.csv` (schema v1).
     Problem { id, title, kind, status, since, resolved, source, notes }
 );
+#[rustfmt::skip]
 csv_row!(
     /// A row of `people/<id>/actions.csv` (schema v1).
     Action { id, created, action, category, priority, due, status, origin, source, problem_id, notes }
