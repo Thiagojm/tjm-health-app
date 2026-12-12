@@ -15,6 +15,12 @@ pub fn valid_fixture() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../prototype/tools/validate/testdata/valid")
 }
 
+/// The schema v1 fixture: the Go fixture plus problems, actions, an
+/// analysis, a timeline, `.health/method.toml` and an inbox file.
+pub fn v1_fixture() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/v1")
+}
+
 /// A temporary directory removed on drop.
 pub struct TempDir(pub PathBuf);
 
@@ -88,5 +94,12 @@ fn copy_tree(src: &Path, dst: &Path) {
 pub fn copy_valid() -> TempDir {
     let t = TempDir::new();
     copy_tree(&valid_fixture(), t.path());
+    t
+}
+
+/// Copies the schema v1 fixture into a fresh temporary directory.
+pub fn copy_v1() -> TempDir {
+    let t = TempDir::new();
+    copy_tree(&v1_fixture(), t.path());
     t
 }

@@ -1,0 +1,6 @@
+id,label_pt,synonyms,default_unit,panel,loinc
+ldl_c,Colesterol LDL,LDL,mg/dL,lipids,
+hemoglobin,Hemoglobina,Hb,g/dL,cbc,
+crp,Proteína C reativa,PCR,mg/dL,inflammation,
+hbsag,HBsAg,Antígeno de superfície da hepatite B,,serology,
+vitamin_d,Vitamina D (25-OH),25-OH vitamina D,ng/mL,vitamins,

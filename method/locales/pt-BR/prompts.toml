@@ -1,0 +1,14 @@
+# Pedidos que o app copia para a área de transferência.
+# {{person}} é substituído pelo id da pessoa selecionada.
+
+[interview]
+label = "Entrevista"
+text = "Vamos preencher o prontuário de {{person}}. Siga a seção Interview do AGENTS.md: blocos curtos, poucas perguntas por vez, e mostre o resumo antes de salvar."
+
+[import_inbox]
+label = "Importar exames da inbox"
+text = "Importe os arquivos da pasta inbox/ para o prontuário de {{person}}, seguindo a seção Ingesting a report do AGENTS.md. Mostre o resumo de revisão e espere o meu OK antes de salvar."
+
+[analysis]
+label = "Análise"
+text = "Faça uma análise do prontuário de {{person}} seguindo a seção Analysis do AGENTS.md: separe fatos de interpretação, cite datas, valores e fontes, e registre cada sugestão em actions.csv com origin ai."

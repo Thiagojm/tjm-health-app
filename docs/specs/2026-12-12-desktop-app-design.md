@@ -94,15 +94,15 @@ tjm-health-app/
 ├── AGENTS.md                 # managed, generated (§4.5)
 ├── CLAUDE.md                 # managed: "@AGENTS.md" + one sentence
 ├── README.md                 # managed: pt-BR user guide
-├── .gitignore                # managed: inbox/, .health/backups/, OS junk, *.tmp
+├── .gitignore                # managed: inbox/, .health/backups/, .health/bin/, OS junk, *.tmp
 ├── .gitattributes            # managed: as prototype spec §4.10
 ├── .health/
 │   ├── config.toml           # user settings (edited by the app's settings screen)
 │   ├── method.toml           # schema_version, method_version, app_version, managed-file manifest (path, sha256)
 │   ├── base/                 # pristine managed files as generated at the installed version (upgrade base)
 │   ├── docs/format.md        # managed: full data-format reference for agents and humans
-│   ├── bin/hr-validate.exe   # Windows binary (managed, always replaced on upgrade)
-│   ├── bin/hr-validate       # Linux binary (added when the folder is opened on Linux)
+│   ├── bin/hr-validate.exe   # Windows binary (managed, always replaced on upgrade; git-ignored)
+│   ├── bin/hr-validate       # Linux binary (added when the folder is opened on Linux; git-ignored)
 │   └── backups/<timestamp>/  # pre-upgrade copies (git-ignored)
 ├── inbox/                    # drop zone (git-ignored)
 ├── reference/analytes.csv, metrics.csv   # managed with row-level merge (§4.6)

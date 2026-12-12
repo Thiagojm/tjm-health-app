@@ -1,0 +1,5 @@
+id,created,action,category,priority,due,status,origin,source,problem_id,notes
+hbv-viral-load,2026-06-20,Solicitar carga viral do HBV,exam,high,2026-07,open,ai,analyses/2026-06-20_check-up-review.md,hepatitis-b,"AASLD 2018"
+iron-studies,2026-06-20,Dosar ferritina e ferro sérico,exam,medium,2026-07-15,open,ai,analyses/2026-06-20_check-up-review.md,anemia,
+cardio-return,2026-03-05,Retorno cardiologia,visit,low,,done,clinician,visits/2026-03-05_cardiologia.md,,
+walk,2026-01-10,Caminhar 150 min por semana,lifestyle,medium,,dismissed,user,,,

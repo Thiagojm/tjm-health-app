@@ -1,0 +1,4 @@
+id,title,kind,status,since,resolved,source,notes
+anemia,Anemia leve,problem,active,2026-06,,exams/labs/2026-06-15_lab-controle.md,
+hepatitis-b,HBsAg reagente,finding,monitoring,2026-06-15,,,"Repetir com carga viral"
+appendicitis,Apendicite,problem,resolved,2010,2010,,

@@ -9,11 +9,11 @@
 |-------|-------|
 | Spec approval | Approved by the user, 2026-12-12 |
 | Plan approval | Approved by the user, 2026-12-12 |
-| Authorized phase | Phase 1 (authorized 2026-12-12) |
-| Completed phases | Phase 1 implemented and verified 2026-12-12 (commit 9d659b0); awaiting user validation |
-| Verification status | Windows, local: `cargo test -p hr-core` green (14 unit + 5 ported Go tests); parity harness green (63 tree cases + 17 CLI cases + default-root case, byte-identical stdout and exit codes); `go test ./...` green; `cargo fmt --check` and `cargo clippy -D warnings` clean. CI run 49003024771 green on windows-latest and ubuntu-latest, including the parity harness. |
+| Authorized phase | Phase 3 (authorized 2026-12-12) |
+| Completed phases | Phase 1 implemented and verified 2026-12-12 (commit 9d659b0). Phase 2 implemented and verified locally 2026-12-12 (committed with this plan update); user validation with a real agent skipped by the user, who authorized Phase 3 |
+| Verification status | Phase 1: CI run 49003024771 green on windows-latest and ubuntu-latest, including the parity harness. Phase 2, Windows, local: `cargo test --workspace` green (17 unit, 5 ported Go tests, 8 schema-v1 tests, 8 method tests); parity harness still green after the loader refactor (63 tree cases + 17 CLI cases + default-root case); `go test ./...` green; `cargo fmt --check` and `cargo clippy -D warnings` clean; `examples/scaffold` run for lay+git and health-professional+no-git (0 violations from the copied binary, initial git commit created). Not yet run: CI for Phase 2; the user's test with a real agent. |
 | Blockers | Phase 7 needs the user's updater key pair and an explicit request to create a release. |
-| Next action | User tests Phase 1 and explicitly authorizes Phase 2. |
+| Next action | Implement Phase 3. |
 
 The implementing agent updates this block at the end of every phase.
 
@@ -161,6 +161,14 @@ The Go suite must still pass because the reference is untouched.
 5. **Dev example** (`crates/hr-core/examples/scaffold.rs`).
    - Writes a full new folder to a given empty directory (managed files, `.health/` with base, manifest, and config, the first person, and the validator binary copied from `target/`) and runs validation.
    - Acceptance: an integration test scaffolds into a temp dir with 0 violations.
+
+**Implementation notes (2026-12-12):**
+- The checks keep each file's parse issues in the loaded `Table`/`Event` and emit them before the row rules, so the Go message order is unchanged; `validate(root, person)` is `load(root, person)?.violations`.
+- Missing `problems.csv`, `actions.csv`, and `analyses/` are allowed (as for `lab-results.csv`), so prototype-format folders stay valid and Go parity holds. An unreadable or unparseable `.health/method.toml` is fatal (exit 2), like a newer `schema_version`.
+- `generate` returns `BTreeMap<String, Vec<u8>>` keyed by slash paths (the manifest's path form) instead of `PathBuf`. The install steps 1–4 live in `method::write_new_record` so the example, the tests, and the Phase 3 wizard share them; the example adds the validator build/copy and `git init` + initial commit.
+- Added `method/rules/locale-point-decimal.md` so every `number_format` value has a Number format block; `.gitignore`/`.gitattributes` are stored as `method/root/gitignore`/`gitattributes` so they do not apply to this repository. `build.rs` makes Cargo rebuild when `method/` changes.
+- `.health/bin/` is git-ignored in the generated `.gitignore` (user decision 2026-12-12: the binaries are platform-specific and would add a copy to history on every update); spec §4.2 amended.
+- Golden files: `crates/hr-core/tests/golden/<profile>-<git|no-git>/AGENTS.md`; rewrite with `UPDATE_GOLDEN=1 cargo test -p hr-core --test method`.
 
 **Automated verification:** `cargo test -p hr-core` and the parity harness (unchanged prototype behavior).
 

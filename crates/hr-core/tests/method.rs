@@ -1,0 +1,246 @@
+//! Method generation (spec §4.5) and the install it feeds.
+
+mod common;
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use common::TempDir;
+use hr_core::method::{
+    Config, MethodManifest, NumberFormat, Profile, generate, scaffold_person, sha256_hex,
+    write_new_record,
+};
+use hr_core::validate;
+
+fn method_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../method")
+}
+
+fn cases() -> Vec<(String, Config)> {
+    let mut out = vec![];
+    for (pname, profile) in [
+        ("lay", Profile::Lay),
+        ("health-professional", Profile::HealthProfessional),
+    ] {
+        for git in [true, false] {
+            let name = format!("{pname}-{}", if git { "git" } else { "no-git" });
+            out.push((name, Config::new("ana", "Ana", profile, git)));
+        }
+    }
+    out
+}
+
+/// AGENTS.md is the only managed file that depends on the profile and git
+/// choices; it is compared with `tests/golden/<case>/AGENTS.md`. Set
+/// `UPDATE_GOLDEN=1` to rewrite the golden files after a deliberate change.
+#[test]
+fn agents_md_golden() {
+    let update = std::env::var_os("UPDATE_GOLDEN").is_some();
+    for (name, config) in cases() {
+        let files = generate(&config).unwrap();
+        let got = String::from_utf8(files["AGENTS.md"].clone()).unwrap();
+        let golden = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/golden")
+            .join(&name)
+            .join("AGENTS.md");
+        if update {
+            fs::create_dir_all(golden.parent().unwrap()).unwrap();
+            fs::write(&golden, &got).unwrap();
+        }
+        let want = fs::read_to_string(&golden)
+            .unwrap_or_else(|e| panic!("{name}: {e}; run with UPDATE_GOLDEN=1"));
+        assert_eq!(got, want, "{name}: AGENTS.md differs from its golden file");
+    }
+}
+
+#[test]
+fn agents_md_choices() {
+    let cs = cases();
+    let text =
+        |i: usize| String::from_utf8(generate(&cs[i].1).unwrap()["AGENTS.md"].clone()).unwrap();
+    let (lay_git, lay_nogit, hp_git) = (text(0), text(1), text(2));
+    assert!(lay_git.contains("Never suggest starting, stopping, or changing a medication"));
+    assert!(!hp_git.contains("Never suggest starting"));
+    assert!(hp_git.contains("The user is a health professional"));
+    assert!(lay_git.contains("## Saving changes (git)") && !lay_git.contains("(no git)"));
+    assert!(lay_nogit.contains("## Saving changes (no git)") && !lay_nogit.contains("commit."));
+    assert!(lay_git.contains("`exams(ana): lab 2026-11-15 check-up`"));
+    for t in [&lay_git, &lay_nogit, &hp_git] {
+        assert!(t.contains("Converse with the user in Brazilian Portuguese (pt-BR)"));
+        assert!(t.contains("People in this record: `ana` (Ana)."));
+        assert!(
+            t.contains("./.health/bin/hr-validate.exe") && t.contains("./.health/bin/hr-validate`")
+        );
+        assert!(t.contains("## Number format") && t.contains("`13,5` → `13.5`"));
+        assert!(!t.contains("{{") && !t.contains("go run"));
+    }
+}
+
+#[test]
+fn generate_is_deterministic_and_complete() {
+    let config = &cases()[0].1;
+    let a = generate(config).unwrap();
+    assert_eq!(a, generate(config).unwrap());
+    let paths: Vec<&str> = a.keys().map(String::as_str).collect();
+    for p in [
+        ".gitattributes",
+        ".gitignore",
+        ".health/docs/format.md",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "README.md",
+        "reference/analytes.csv",
+        "reference/metrics.csv",
+        "templates/analysis.md",
+        "templates/lab.md",
+        "templates/person/actions.csv",
+        "templates/person/analyses/.gitkeep",
+        "templates/person/problems.csv",
+    ] {
+        assert!(paths.contains(&p), "missing {p}");
+    }
+    assert_eq!(
+        a["CLAUDE.md"],
+        b"@AGENTS.md\n\nAll rules are in AGENTS.md.\n"
+    );
+    // Files copied verbatim from method/.
+    let src = |rel: &str| fs::read(method_dir().join(rel)).unwrap();
+    assert_eq!(a["README.md"], src("locales/pt-BR/README.md"));
+    assert_eq!(a[".health/docs/format.md"], src("locales/pt-BR/format.md"));
+    assert_eq!(a["reference/analytes.csv"], src("reference/analytes.csv"));
+    assert_eq!(
+        a["templates/visit.md"],
+        src("locales/pt-BR/templates/visit.md")
+    );
+    assert_eq!(a[".gitignore"], src("root/gitignore"));
+    // Every embedded template is installed.
+    let n_templates = walk(&method_dir().join("locales/pt-BR/templates")).len();
+    assert_eq!(
+        paths.iter().filter(|p| p.starts_with("templates/")).count(),
+        n_templates
+    );
+}
+
+fn walk(dir: &Path) -> Vec<PathBuf> {
+    let mut out = vec![];
+    for e in fs::read_dir(dir).unwrap() {
+        let p = e.unwrap().path();
+        if p.is_dir() {
+            out.extend(walk(&p));
+        } else {
+            out.push(p);
+        }
+    }
+    out
+}
+
+#[test]
+fn number_format_selects_locale_block() {
+    let mut config = cases()[0].1.clone();
+    config.record.number_format = NumberFormat::PointDecimal;
+    let t = String::from_utf8(generate(&config).unwrap()["AGENTS.md"].clone()).unwrap();
+    assert!(t.contains("`6,420` → `6420`") && !t.contains("`13,5`"));
+}
+
+#[test]
+fn unsupported_language_and_bad_person_id() {
+    let mut config = cases()[0].1.clone();
+    config.record.language = "xx".into();
+    assert!(generate(&config).is_err());
+    let config = cases()[0].1.clone();
+    assert!(scaffold_person(&config, "Ana").is_err());
+    assert!(scaffold_person(&config, "").is_err());
+    let skel = scaffold_person(&config, "joao-pedro").unwrap();
+    assert!(skel.contains_key("people/joao-pedro/problems.csv"));
+    assert!(skel.contains_key("people/joao-pedro/exams/labs/lab-results.csv"));
+    assert!(skel.keys().all(|k| k.starts_with("people/joao-pedro/")));
+}
+
+#[test]
+fn config_and_manifest_round_trip() {
+    let config = &cases()[1].1;
+    let text = config.to_toml();
+    assert!(
+        text.contains("profile = \"lay\"") && text.contains("number_format = \"comma-decimal\"")
+    );
+    assert!(text.contains("[people.ana]") && text.contains("git = false"));
+    assert_eq!(&Config::from_toml(&text).unwrap(), config);
+
+    let files = generate(config).unwrap();
+    let m = MethodManifest::new(&files);
+    assert_eq!(m.files.len(), files.len());
+    let agents = m.files.iter().find(|e| e.path == "AGENTS.md").unwrap();
+    assert_eq!(agents.sha256, sha256_hex(&files["AGENTS.md"]));
+    assert_eq!(
+        sha256_hex(b"abc"),
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    );
+    let back: MethodManifest = toml::from_str(&m.to_toml()).unwrap();
+    assert_eq!(back, m);
+}
+
+/// Step 5 acceptance: a freshly scaffolded folder has 0 violations.
+#[test]
+fn new_record_validates_clean() {
+    for (name, config) in cases() {
+        let t = TempDir::new();
+        let root = t.path().join("record");
+        write_new_record(&root, &config, None).unwrap();
+        let r = root.to_str().unwrap();
+        assert_eq!(validate(r, "").unwrap(), vec![], "{name}");
+        let rec = hr_core::load(r, None).unwrap();
+        assert_eq!(rec.schema_version, 1);
+        assert_eq!(rec.people.len(), 1);
+        assert!(root.join("inbox").is_dir());
+        assert!(root.join("people/ana/analyses/.gitkeep").is_file());
+        // .health/base mirrors the managed files.
+        for (rel, bytes) in generate(&config).unwrap() {
+            assert_eq!(fs::read(root.join(&rel)).unwrap(), bytes, "{rel}");
+            assert_eq!(
+                fs::read(root.join(".health/base").join(&rel)).unwrap(),
+                bytes,
+                "base {rel}"
+            );
+        }
+        assert_eq!(
+            Config::from_toml(&fs::read_to_string(root.join(".health/config.toml")).unwrap())
+                .unwrap(),
+            config
+        );
+        // A second install into the same folder is refused.
+        assert!(write_new_record(&root, &config, None).is_err());
+    }
+}
+
+/// The install copies the validator, and running it from the folder root
+/// (as the generated rules tell the agent to) reports 0 violations.
+#[test]
+fn installed_validator_runs_from_root() {
+    let t = TempDir::new();
+    let root = t.path().join("record");
+    let bin = Path::new(env!("CARGO_BIN_EXE_hr-validate"));
+    write_new_record(&root, &cases()[0].1, Some(bin)).unwrap();
+    let installed = root
+        .join(".health/bin")
+        .join(hr_core::method::VALIDATOR_NAME);
+    let out = std::process::Command::new(&installed)
+        .current_dir(&root)
+        .output()
+        .unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(out.stdout, b"0 violation(s)\n");
+}
+
+#[test]
+fn gitignore_excludes_local_only_paths() {
+    let files = generate(&cases()[0].1).unwrap();
+    let gi = String::from_utf8(files[".gitignore"].clone()).unwrap();
+    for line in ["inbox/", ".health/backups/", ".health/bin/"] {
+        assert!(gi.lines().any(|l| l == line), "missing {line}");
+    }
+}

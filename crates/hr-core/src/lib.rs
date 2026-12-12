@@ -1,12 +1,18 @@
-//! Core of the personal health record: the strict CSV reader and the
-//! validator, ported from the Go reference in `prototype/tools/validate`.
+//! Core of the personal health record: the data model and loader, the
+//! validator (ported from the Go reference in `prototype/tools/validate`,
+//! plus the schema v1 rules), and method generation.
 
 pub mod csv;
-mod frontmatter;
+pub mod frontmatter;
+pub mod load;
+pub mod method;
+pub mod model;
 pub mod paths;
 pub mod primitives;
 pub mod validate;
 pub mod violation;
 
+pub use load::{SCHEMA_VERSION, load};
+pub use model::Record;
 pub use validate::{Error, validate};
 pub use violation::Violation;

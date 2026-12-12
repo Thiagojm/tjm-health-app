@@ -1,63 +1,45 @@
-//! The record validator, a line-by-line port of
-//! `prototype/tools/validate/main.go`. Messages, their order and their line
+//! The record validator. The prototype rules are a line-by-line port of
+//! `prototype/tools/validate/main.go`: messages, their order and their line
 //! numbers match the Go reference byte for byte (see `tests/parity.rs`).
+//! The schema v1 rules (problems, actions, analyses) are Rust-only.
+//!
+//! The checks run over the structures `load` builds, so the app and the CLI
+//! share one parser.
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::fs;
-use std::io::ErrorKind;
-use std::path::Path;
 
-use crate::csv::{Read, Reader};
-use crate::frontmatter;
+use crate::load::{fs_path, load};
+use crate::model::{Event, Person, Record, Table};
 use crate::paths;
 use crate::primitives::{is_number, quote, valid_date};
 use crate::violation::Violation;
 
-const ANALYTES_HEADER: &[&str] = &[
-    "id",
-    "label_pt",
-    "synonyms",
-    "default_unit",
-    "panel",
-    "loinc",
-];
-const METRICS_HEADER: &[&str] = &["id", "label_pt", "default_unit"];
-const LAB_RESULTS_HEADER: &[&str] = &[
-    "date",
-    "analyte_id",
-    "analyte_label",
-    "value",
-    "unit",
-    "ref_low",
-    "ref_high",
-    "ref_text",
-    "flag",
-    "value_converted",
-    "unit_converted",
-    "lab",
-    "source_file",
-    "notes",
-];
-const MEASUREMENTS_HEADER: &[&str] = &[
-    "date", "metric", "value", "unit", "context", "source", "notes",
-];
-
-/// Event folder (relative to the person folder) and its required `type`.
-const EVENT_DIRS: &[(&str, &str)] = &[
-    ("exams/labs", "lab"),
-    ("exams/imaging", "imaging"),
-    ("exams/other", "other-exam"),
-    ("visits", "visit"),
-];
-
 const ID_PATTERN: &str = "^[a-z0-9_]+$";
+const KEBAB_ID_PATTERN: &str = "^[a-z0-9-]+$";
 
-/// Conditions that prevent validation from running at all (Go exit code 2).
+/// Conditions that prevent validation from running at all (exit code 2).
 #[derive(Debug)]
 pub enum Error {
-    ReadPeople { dir: String, err: std::io::Error },
-    PersonNotFound { person: String, dir: String },
+    ReadPeople {
+        dir: String,
+        err: std::io::Error,
+    },
+    PersonNotFound {
+        person: String,
+        dir: String,
+    },
+    /// `.health/method.toml` exists but cannot be read or parsed.
+    Method {
+        path: String,
+        msg: String,
+    },
+    /// The folder was written by a newer app (R10).
+    SchemaTooNew {
+        found: u32,
+        supported: u32,
+    },
 }
 
 impl fmt::Display for Error {
@@ -67,6 +49,12 @@ impl fmt::Display for Error {
             Error::PersonNotFound { person, dir } => {
                 write!(f, "person {} not found under {dir}", quote(person))
             }
+            Error::Method { path, msg } => write!(f, "reading {path}: {msg}"),
+            Error::SchemaTooNew { found, supported } => write!(
+                f,
+                "schema_version {found} in .health/method.toml is newer than this \
+                 validator supports ({supported}); update the app"
+            ),
         }
     }
 }
@@ -79,7 +67,8 @@ fn is_id(s: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
 }
 
-fn is_person_id(s: &str) -> bool {
+/// `^[a-z0-9-]+$`: person folders, problem and action ids.
+fn is_kebab_id(s: &str) -> bool {
     !s.is_empty()
         && s.bytes()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
@@ -104,24 +93,41 @@ fn event_name_date(name: &str) -> Option<&str> {
     (date_ok && desc_ok).then(|| &name[..10])
 }
 
-fn file_exists(path: &str) -> bool {
-    fs::metadata(path).is_ok_and(|m| !m.is_dir())
+/// `YYYY-MM` or `YYYY-MM-DD` with a valid calendar value.
+fn valid_month_or_date(s: &str) -> bool {
+    match s.len() {
+        7 => valid_date(&format!("{s}-01")),
+        _ => valid_date(s),
+    }
 }
 
-struct Row {
-    line: usize,
-    fields: Vec<String>,
+/// `YYYY`, `YYYY-MM` or `YYYY-MM-DD` with a valid calendar value.
+fn valid_partial_date(s: &str) -> bool {
+    match s.len() {
+        4 => valid_date(&format!("{s}-01-01")),
+        _ => valid_month_or_date(s),
+    }
+}
+
+/// True when the slash path names something inside `analyses/`.
+fn points_into_analyses(src: &str) -> bool {
+    let mut segs = src.split('/').filter(|s| !s.is_empty() && *s != ".");
+    segs.next() == Some("analyses") && segs.clone().next().is_some() && segs.all(|s| s != "..")
+}
+
+fn file_exists(path: &str) -> bool {
+    fs::metadata(path).is_ok_and(|m| !m.is_dir())
 }
 
 /// Accumulates violations for one run. Paths are kept relative to the root
 /// (slash-separated, as reported) and turned into OS paths with Go's
 /// lexical join when the file system is touched.
-struct Checker {
-    root: String,
+struct Checker<'a> {
+    root: &'a str,
     vs: Vec<Violation>,
 }
 
-impl Checker {
+impl Checker<'_> {
     fn add(&mut self, rel: &str, line: usize, msg: impl Into<String>) {
         self.vs.push(Violation {
             path: rel.to_string(),
@@ -130,185 +136,114 @@ impl Checker {
         });
     }
 
-    fn fs(&self, rel: &str) -> String {
-        paths::join(&self.root, &[&paths::from_slash(rel)])
+    /// Reports what made a CSV file or its records unusable.
+    fn table_issues<T>(&mut self, t: &Table<T>) {
+        for (line, msg) in &t.issues {
+            self.add(&t.path, *line, msg.clone());
+        }
     }
 
-    /// Reads a CSV file, checks its header and returns the data rows that have
-    /// the right number of fields. Missing files are reported only when
-    /// `required` is true.
-    fn read_csv(&mut self, rel: &str, header: &[&str], required: bool) -> Vec<Row> {
-        let fs_path = self.fs(rel);
-        if Path::new(&fs_path).is_dir() {
-            // Go opens a directory fine and fails on the first read.
-            self.add(
-                rel,
-                1,
-                format!("cannot read header: read {fs_path}: is a directory"),
-            );
-            return vec![];
-        }
-        let data = match fs::read(&fs_path) {
-            Ok(d) => d,
-            Err(e) if e.kind() == ErrorKind::NotFound => {
-                if required {
-                    self.add(rel, 0, "required file is missing");
-                }
-                return vec![];
-            }
-            Err(e) => {
-                self.add(rel, 0, format!("cannot open: open {fs_path}: {e}"));
-                return vec![];
-            }
-        };
-        let mut r = Reader::new(&data);
-        let mut got = match r.read() {
-            Read::Eof => {
-                self.add(rel, 1, "cannot read header: EOF");
-                return vec![];
-            }
-            Read::Record { err: Some(e), .. } => {
-                self.add(rel, 1, format!("cannot read header: {e}"));
-                return vec![];
-            }
-            Read::Record { fields, .. } => fields,
-        };
-        if let Some(first) = got.first_mut()
-            && let Some(s) = first.strip_prefix('\u{feff}')
-        {
-            *first = s.to_string();
-        }
-        let want = header.join(",");
-        if got.join(",") != want {
-            self.add(rel, 1, format!("header must be {}", quote(&want)));
-            return vec![];
-        }
-        let mut rows = vec![];
-        loop {
-            match r.read() {
-                Read::Eof => break,
-                // Go reports at FieldPos(0), the record's start line. Go panics
-                // when the error is in the first field; we report instead.
-                Read::Record {
-                    start_line,
-                    err: Some(e),
-                    ..
-                } => {
-                    self.add(rel, start_line, format!("CSV parse error: {e}"));
-                    return rows;
-                }
-                Read::Record {
-                    start_line, fields, ..
-                } => {
-                    if fields.len() != header.len() {
-                        self.add(
-                            rel,
-                            start_line,
-                            format!("expected {} fields, got {}", header.len(), fields.len()),
-                        );
-                        continue;
-                    }
-                    rows.push(Row {
-                        line: start_line,
-                        fields,
-                    });
-                }
-            }
-        }
-        rows
+    /// Does `rel` (relative to the person folder) name an existing file?
+    fn person_file_exists(&self, person: &Person, rel: &str) -> bool {
+        file_exists(&paths::join(
+            &fs_path(self.root, &person.path),
+            &[&paths::from_slash(rel)],
+        ))
     }
 
-    fn load_reference(&mut self, rel: &str, header: &[&str]) -> HashSet<String> {
+    fn reference_ids<T>(&mut self, t: &Table<T>, id: fn(&T) -> (usize, &str)) -> HashSet<String> {
+        self.table_issues(t);
         let mut ids = HashSet::new();
-        for row in self.read_csv(rel, header, true) {
-            let id = &row.fields[0];
+        for row in &t.rows {
+            let (line, id) = id(row);
             if !is_id(id) {
                 self.add(
-                    rel,
-                    row.line,
+                    &t.path,
+                    line,
                     format!("id {} must match {ID_PATTERN}", quote(id)),
                 );
             } else if ids.contains(id) {
-                self.add(rel, row.line, format!("duplicate id {}", quote(id)));
+                self.add(&t.path, line, format!("duplicate id {}", quote(id)));
             }
-            ids.insert(id.clone());
+            ids.insert(id.to_string());
         }
         ids
     }
 
-    fn check_lab_results(&mut self, pdir: &str, analytes: &HashSet<String>) {
-        let path = format!("{pdir}/exams/labs/lab-results.csv");
-        let pdir_fs = self.fs(pdir);
+    fn check_lab_results(&mut self, person: &Person, analytes: &HashSet<String>) {
+        let t = &person.lab_results;
+        let path = t.path.as_str();
+        self.table_issues(t);
         let mut seen: HashMap<String, usize> = HashMap::new();
-        for row in self.read_csv(&path, LAB_RESULTS_HEADER, false) {
-            let f = &row.fields;
-            let (date, aid, label, value) = (&f[0], &f[1], &f[2], &f[3]);
-            let (ref_low, ref_high, flg) = (&f[5], &f[6], &f[8]);
-            let (v_conv, u_conv, src, notes) = (&f[9], &f[10], &f[12], &f[13]);
-            let ln = row.line;
-
+        for r in &t.rows {
+            let ln = r.line;
+            let date = &r.date;
             if !valid_date(date) {
                 self.add(
-                    &path,
+                    path,
                     ln,
                     format!("invalid date {} (want YYYY-MM-DD)", quote(date)),
                 );
             }
-            if aid.is_empty() {
-                self.add(&path, ln, "analyte_id is required");
-            } else if !analytes.contains(aid) {
+            if r.analyte_id.is_empty() {
+                self.add(path, ln, "analyte_id is required");
+            } else if !analytes.contains(&r.analyte_id) {
                 self.add(
-                    &path,
+                    path,
                     ln,
-                    format!("analyte_id {} is not in reference/analytes.csv", quote(aid)),
+                    format!(
+                        "analyte_id {} is not in reference/analytes.csv",
+                        quote(&r.analyte_id)
+                    ),
                 );
             }
-            if label.is_empty() {
-                self.add(&path, ln, "analyte_label is required");
+            if r.analyte_label.is_empty() {
+                self.add(path, ln, "analyte_label is required");
             }
-            if value.contains("(?)") {
-                self.add(&path, ln, "value must not contain (?); resolve it or leave value empty with notes starting with (?)");
-            } else if value.is_empty() && !notes.starts_with("(?)") {
+            if r.value.contains("(?)") {
+                self.add(path, ln, "value must not contain (?); resolve it or leave value empty with notes starting with (?)");
+            } else if r.value.is_empty() && !r.notes.starts_with("(?)") {
                 self.add(
-                    &path,
+                    path,
                     ln,
                     "value is required (empty only when notes start with (?))",
                 );
             }
-            if !ref_low.is_empty() && !is_number(ref_low) {
+            if !r.ref_low.is_empty() && !is_number(&r.ref_low) {
                 self.add(
-                    &path,
+                    path,
                     ln,
-                    format!("ref_low {} is not a number", quote(ref_low)),
+                    format!("ref_low {} is not a number", quote(&r.ref_low)),
                 );
             }
-            if !ref_high.is_empty() && !is_number(ref_high) {
+            if !r.ref_high.is_empty() && !is_number(&r.ref_high) {
                 self.add(
-                    &path,
+                    path,
                     ln,
-                    format!("ref_high {} is not a number", quote(ref_high)),
+                    format!("ref_high {} is not a number", quote(&r.ref_high)),
                 );
             }
-            if !flg.is_empty() && flg != "H" && flg != "L" && flg != "A" {
+            if !matches!(r.flag.as_str(), "" | "H" | "L" | "A") {
                 self.add(
-                    &path,
+                    path,
                     ln,
-                    format!("flag {} must be H, L, A or empty", quote(flg)),
+                    format!("flag {} must be H, L, A or empty", quote(&r.flag)),
                 );
             }
-            if v_conv.is_empty() != u_conv.is_empty() {
+            if r.value_converted.is_empty() != r.unit_converted.is_empty() {
                 self.add(
-                    &path,
+                    path,
                     ln,
                     "value_converted and unit_converted must be both filled or both empty",
                 );
             }
+            let src = &r.source_file;
             if src.is_empty() {
-                self.add(&path, ln, "source_file is required");
+                self.add(path, ln, "source_file is required");
             } else {
-                if !file_exists(&paths::join(&pdir_fs, &[&paths::from_slash(src)])) {
+                if !self.person_file_exists(person, src) {
                     self.add(
-                        &path,
+                        path,
                         ln,
                         format!("source_file {} does not exist", quote(src)),
                     );
@@ -318,22 +253,19 @@ impl Checker {
                     && d != date
                 {
                     self.add(
-                        &path,
+                        path,
                         ln,
                         format!("date {date} differs from source_file date {d}"),
                     );
                 }
             }
-            let key = format!("{date}\0{aid}\0{src}");
+            let key = format!("{date}\0{}\0{src}", r.analyte_id);
             match seen.get(&key) {
-                Some(first) => {
-                    let first = *first;
-                    self.add(
-                        &path,
-                        ln,
-                        format!("duplicate (date, analyte_id, source_file); first at line {first}"),
-                    );
-                }
+                Some(&first) => self.add(
+                    path,
+                    ln,
+                    format!("duplicate (date, analyte_id, source_file); first at line {first}"),
+                ),
                 None => {
                     seen.insert(key, ln);
                 }
@@ -341,42 +273,46 @@ impl Checker {
         }
     }
 
-    fn check_measurements(&mut self, pdir: &str, metrics: &HashSet<String>) {
-        let path = format!("{pdir}/measurements.csv");
+    fn check_measurements(&mut self, person: &Person, metrics: &HashSet<String>) {
+        let t = &person.measurements;
+        let path = t.path.as_str();
+        self.table_issues(t);
         let mut seen: HashMap<String, usize> = HashMap::new();
-        for row in self.read_csv(&path, MEASUREMENTS_HEADER, false) {
-            let f = &row.fields;
-            let (date, metric, value, ctx) = (&f[0], &f[1], &f[2], &f[4]);
-            let ln = row.line;
-            if !valid_date(date) {
+        for r in &t.rows {
+            let ln = r.line;
+            if !valid_date(&r.date) {
                 self.add(
-                    &path,
+                    path,
                     ln,
-                    format!("invalid date {} (want YYYY-MM-DD)", quote(date)),
+                    format!("invalid date {} (want YYYY-MM-DD)", quote(&r.date)),
                 );
             }
-            if metric.is_empty() {
-                self.add(&path, ln, "metric is required");
-            } else if !metrics.contains(metric) {
+            if r.metric.is_empty() {
+                self.add(path, ln, "metric is required");
+            } else if !metrics.contains(&r.metric) {
                 self.add(
-                    &path,
+                    path,
                     ln,
-                    format!("metric {} is not in reference/metrics.csv", quote(metric)),
+                    format!(
+                        "metric {} is not in reference/metrics.csv",
+                        quote(&r.metric)
+                    ),
                 );
             }
-            if !is_number(value) {
-                self.add(&path, ln, format!("value {} is not a number", quote(value)));
+            if !is_number(&r.value) {
+                self.add(
+                    path,
+                    ln,
+                    format!("value {} is not a number", quote(&r.value)),
+                );
             }
-            let key = format!("{date}\0{metric}\0{ctx}");
+            let key = format!("{}\0{}\0{}", r.date, r.metric, r.context);
             match seen.get(&key) {
-                Some(first) => {
-                    let first = *first;
-                    self.add(
-                        &path,
-                        ln,
-                        format!("duplicate (date, metric, context); first at line {first}"),
-                    );
-                }
+                Some(&first) => self.add(
+                    path,
+                    ln,
+                    format!("duplicate (date, metric, context); first at line {first}"),
+                ),
                 None => {
                     seen.insert(key, ln);
                 }
@@ -384,38 +320,20 @@ impl Checker {
         }
     }
 
-    fn check_events(&mut self, pdir: &str) {
-        for (dir, typ) in EVENT_DIRS {
-            let rel_dir = format!("{pdir}/{dir}");
-            let Ok(entries) = read_dir_sorted(&self.fs(&rel_dir)) else {
-                continue; // folder is optional
-            };
-            for (name, is_dir) in entries {
-                if is_dir || !name.ends_with(".md") {
-                    continue;
-                }
-                self.check_event(pdir, &format!("{rel_dir}/{name}"), &name, typ);
-            }
-        }
-    }
-
-    fn check_event(&mut self, pdir: &str, path: &str, name: &str, want_type: &str) {
-        let name_date = event_name_date(name);
+    fn check_event(&mut self, person: &Person, ev: &Event) {
+        let path = ev.path.as_str();
+        let name_date = event_name_date(&ev.name);
         if name_date.is_none() {
             self.add(path, 0, "file name must match YYYY-MM-DD_<kebab-desc>.md");
         }
-        let data = match fs::read(self.fs(path)) {
-            Ok(d) => d,
-            Err(e) => {
-                self.add(path, 0, format!("cannot read: {e}"));
-                return;
-            }
-        };
-        let (fm, problems) = frontmatter::parse(&String::from_utf8_lossy(&data));
-        for (line, msg) in problems {
-            self.add(path, line, msg);
+        if let Some(e) = &ev.read_error {
+            self.add(path, 0, format!("cannot read: {e}"));
+            return;
         }
-        let Some(fm) = fm else { return };
+        for (line, msg) in &ev.problems {
+            self.add(path, *line, msg.clone());
+        }
+        let Some(fm) = &ev.frontmatter else { return };
         for key in ["type", "date", "title"] {
             match fm.get(key) {
                 Some(f) if f.is_list || !f.value.trim().is_empty() => {}
@@ -428,7 +346,7 @@ impl Checker {
         }
         if let Some(f) = fm
             .get("type")
-            .filter(|f| !f.value.is_empty() && f.value != want_type)
+            .filter(|f| !f.value.is_empty() && f.value != ev.folder_type)
         {
             self.add(
                 path,
@@ -436,7 +354,7 @@ impl Checker {
                 format!(
                     "type {} does not match folder (want {})",
                     quote(&f.value),
-                    quote(want_type)
+                    quote(ev.folder_type)
                 ),
             );
         }
@@ -457,83 +375,220 @@ impl Checker {
         }
         if let Some(f) = fm.get("attachments") {
             let items = if !f.is_list && !f.value.is_empty() {
-                vec![f.value.clone()]
+                std::slice::from_ref(&f.value)
             } else {
-                f.list.clone()
+                f.list.as_slice()
             };
-            let pdir_fs = self.fs(pdir);
             for a in items {
-                if !file_exists(&paths::join(&pdir_fs, &[&paths::from_slash(&a)])) {
+                if !self.person_file_exists(person, a) {
                     self.add(
                         path,
                         f.line,
-                        format!("attachment {} does not exist", quote(&a)),
+                        format!("attachment {} does not exist", quote(a)),
                     );
                 }
             }
         }
     }
+
+    /// Reports a missing, malformed or duplicate kebab-case id; records the
+    /// first line of each valid id in `seen`.
+    fn kebab_id(&mut self, path: &str, line: usize, id: &str, seen: &mut HashMap<String, usize>) {
+        if id.is_empty() {
+            self.add(path, line, "id is required");
+        } else if !is_kebab_id(id) {
+            self.add(
+                path,
+                line,
+                format!("id {} must match {KEBAB_ID_PATTERN}", quote(id)),
+            );
+        } else if let Some(&first) = seen.get(id) {
+            self.add(
+                path,
+                line,
+                format!("duplicate id {}; first at line {first}", quote(id)),
+            );
+        } else {
+            seen.insert(id.to_string(), line);
+        }
+    }
+
+    fn check_problems(&mut self, person: &Person) -> HashSet<String> {
+        let t = &person.problems;
+        let path = t.path.as_str();
+        self.table_issues(t);
+        let mut seen = HashMap::new();
+        for r in &t.rows {
+            let ln = r.line;
+            self.kebab_id(path, ln, &r.id, &mut seen);
+            if r.title.is_empty() {
+                self.add(path, ln, "title is required");
+            }
+            if !matches!(r.kind.as_str(), "problem" | "finding") {
+                self.add(
+                    path,
+                    ln,
+                    format!("kind {} must be problem or finding", quote(&r.kind)),
+                );
+            }
+            if !matches!(r.status.as_str(), "active" | "monitoring" | "resolved") {
+                self.add(
+                    path,
+                    ln,
+                    format!(
+                        "status {} must be active, monitoring or resolved",
+                        quote(&r.status)
+                    ),
+                );
+            }
+            for (col, v) in [("since", &r.since), ("resolved", &r.resolved)] {
+                if !v.is_empty() && !valid_partial_date(v) {
+                    self.add(
+                        path,
+                        ln,
+                        format!(
+                            "invalid {col} {} (want YYYY, YYYY-MM or YYYY-MM-DD)",
+                            quote(v)
+                        ),
+                    );
+                }
+            }
+            if r.status == "resolved" && r.resolved.is_empty() {
+                self.add(path, ln, "resolved is required when status is resolved");
+            } else if r.status != "resolved" && !r.resolved.is_empty() {
+                self.add(path, ln, "resolved must be empty unless status is resolved");
+            }
+            if !r.source.is_empty() && !self.person_file_exists(person, &r.source) {
+                self.add(
+                    path,
+                    ln,
+                    format!("source {} does not exist", quote(&r.source)),
+                );
+            }
+        }
+        seen.into_keys().collect()
+    }
+
+    fn check_actions(&mut self, person: &Person, problem_ids: &HashSet<String>) {
+        let t = &person.actions;
+        let path = t.path.as_str();
+        self.table_issues(t);
+        let mut seen = HashMap::new();
+        for r in &t.rows {
+            let ln = r.line;
+            self.kebab_id(path, ln, &r.id, &mut seen);
+            if !valid_date(&r.created) {
+                self.add(
+                    path,
+                    ln,
+                    format!("invalid created {} (want YYYY-MM-DD)", quote(&r.created)),
+                );
+            }
+            if r.action.is_empty() {
+                self.add(path, ln, "action is required");
+            }
+            let enums: [(&str, &str, &[&str]); 4] = [
+                (
+                    "category",
+                    &r.category,
+                    &[
+                        "screening",
+                        "exam",
+                        "visit",
+                        "medication",
+                        "lifestyle",
+                        "other",
+                    ],
+                ),
+                ("priority", &r.priority, &["high", "medium", "low"]),
+                ("status", &r.status, &["open", "done", "dismissed"]),
+                ("origin", &r.origin, &["ai", "user", "clinician"]),
+            ];
+            for (col, v, allowed) in enums {
+                if !allowed.contains(&v) {
+                    let (last, init) = allowed.split_last().expect("non-empty");
+                    self.add(
+                        path,
+                        ln,
+                        format!("{col} {} must be {} or {last}", quote(v), init.join(", ")),
+                    );
+                }
+            }
+            if !r.due.is_empty() && !valid_month_or_date(&r.due) {
+                self.add(
+                    path,
+                    ln,
+                    format!("invalid due {} (want YYYY-MM or YYYY-MM-DD)", quote(&r.due)),
+                );
+            }
+            if r.source.is_empty() {
+                if r.origin == "ai" {
+                    self.add(path, ln, "source is required when origin is ai");
+                }
+            } else {
+                if !self.person_file_exists(person, &r.source) {
+                    self.add(
+                        path,
+                        ln,
+                        format!("source {} does not exist", quote(&r.source)),
+                    );
+                }
+                if r.origin == "ai" && !points_into_analyses(&r.source) {
+                    self.add(
+                        path,
+                        ln,
+                        format!(
+                            "source {} must point into analyses/ when origin is ai",
+                            quote(&r.source)
+                        ),
+                    );
+                }
+            }
+            if !r.problem_id.is_empty() && !problem_ids.contains(&r.problem_id) {
+                self.add(
+                    path,
+                    ln,
+                    format!("problem_id {} is not in problems.csv", quote(&r.problem_id)),
+                );
+            }
+        }
+    }
 }
 
-/// Go `os.ReadDir`: entries sorted by name, with `is_dir` from the entry type
-/// (symlinks are not followed).
-fn read_dir_sorted(dir: &str) -> std::io::Result<Vec<(String, bool)>> {
-    let mut out: Vec<(String, bool)> = fs::read_dir(dir)?
-        .filter_map(Result::ok)
-        .map(|e| {
-            (
-                e.file_name().to_string_lossy().into_owned(),
-                e.file_type().is_ok_and(|t| t.is_dir()),
-            )
-        })
-        .collect();
-    out.sort();
-    Ok(out)
+/// Runs every rule over a loaded record. Violations are sorted by path, then
+/// line, keeping discovery order within ties.
+pub(crate) fn check(record: &Record) -> Vec<Violation> {
+    let mut c = Checker {
+        root: &record.root,
+        vs: vec![],
+    };
+    let analytes = c.reference_ids(&record.reference.analytes, |r| (r.line, &r.id));
+    let metrics = c.reference_ids(&record.reference.metrics, |r| (r.line, &r.id));
+    for person in &record.people {
+        if !is_kebab_id(&person.id) {
+            c.add(
+                &person.path,
+                0,
+                "person id must be lowercase ASCII kebab-case",
+            );
+        }
+        c.check_lab_results(person, &analytes);
+        c.check_measurements(person, &metrics);
+        for ev in &person.events {
+            c.check_event(person, ev);
+        }
+        let problem_ids = c.check_problems(person);
+        c.check_actions(person, &problem_ids);
+    }
+    c.vs.sort_by(|a, b| a.path.cmp(&b.path).then(a.line.cmp(&b.line)));
+    c.vs
 }
 
 /// Checks the tree under `root`. `person` restricts the check to one
-/// `people/<id>` folder when non-empty. Violations are sorted by path, then
-/// line, keeping discovery order within ties.
+/// `people/<id>` folder when non-empty.
 pub fn validate(root: &str, person: &str) -> Result<Vec<Violation>, Error> {
-    let mut c = Checker {
-        root: root.to_string(),
-        vs: vec![],
-    };
-    let analytes = c.load_reference("reference/analytes.csv", ANALYTES_HEADER);
-    let metrics = c.load_reference("reference/metrics.csv", METRICS_HEADER);
-
-    let people_dir = c.fs("people");
-    let entries = match read_dir_sorted(&people_dir) {
-        Ok(entries) => entries,
-        Err(err) => {
-            return Err(Error::ReadPeople {
-                dir: people_dir,
-                err,
-            });
-        }
-    };
-    let mut found = false;
-    for (name, is_dir) in entries {
-        if !is_dir || (!person.is_empty() && name != person) {
-            continue;
-        }
-        found = true;
-        let pdir = format!("people/{name}");
-        if !is_person_id(&name) {
-            c.add(&pdir, 0, "person id must be lowercase ASCII kebab-case");
-        }
-        c.check_lab_results(&pdir, &analytes);
-        c.check_measurements(&pdir, &metrics);
-        c.check_events(&pdir);
-    }
-    if !person.is_empty() && !found {
-        return Err(Error::PersonNotFound {
-            person: person.to_string(),
-            dir: people_dir,
-        });
-    }
-    c.vs.sort_by(|a, b| a.path.cmp(&b.path).then(a.line.cmp(&b.line)));
-    Ok(c.vs)
+    let person = (!person.is_empty()).then_some(person);
+    Ok(load(root, person)?.violations)
 }
 
 #[cfg(test)]
@@ -557,6 +612,26 @@ mod tests {
     #[test]
     fn id_patterns() {
         assert!(is_id("ldl_c") && !is_id("LDL") && !is_id("") && !is_id("a-b"));
-        assert!(is_person_id("ana-maria") && !is_person_id("ana_maria") && !is_person_id("Ana"));
+        assert!(is_kebab_id("ana-maria") && !is_kebab_id("ana_maria") && !is_kebab_id("Ana"));
+    }
+
+    #[test]
+    fn partial_dates() {
+        for ok in ["2019", "2019-02", "2024-02-29"] {
+            assert!(valid_partial_date(ok), "{ok}");
+        }
+        for bad in ["19", "2019-13", "2019-2", "2023-02-29", "2019-02-1", "abcd"] {
+            assert!(!valid_partial_date(bad), "{bad}");
+        }
+        assert!(valid_month_or_date("2027-03") && !valid_month_or_date("2027"));
+    }
+
+    #[test]
+    fn analyses_paths() {
+        assert!(points_into_analyses("analyses/2026-12-12_review.md"));
+        assert!(points_into_analyses("./analyses/x.md"));
+        assert!(!points_into_analyses("analyses/"));
+        assert!(!points_into_analyses("analyses/../visits/x.md"));
+        assert!(!points_into_analyses("visits/x.md"));
     }
 }

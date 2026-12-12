@@ -1,0 +1,11 @@
+# Managed by the health record app.
+inbox/
+.health/backups/
+# Validator binaries: platform-specific and replaced on every app update.
+.health/bin/
+
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+*.tmp

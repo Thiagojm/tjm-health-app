@@ -1,0 +1,124 @@
+# Formato dos dados (schema v1)
+
+Referência completa do formato desta pasta, para agentes de IA e para pessoas. Estrutura (pastas, chaves, colunas, ids) em inglês; conteúdo em português.
+
+## Convenções gerais
+
+- Datas `YYYY-MM-DD`.
+- Arquivos de evento: `YYYY-MM-DD_<descricao-kebab>.md`, descrição em ASCII minúsculo com hífens (por exemplo `lab-check-up`, `us-abdomen`, `cardiologia`). Mesma data e descrição: sufixos `-2`, `-3`.
+- Anexos com o mesmo prefixo do `.md` que os cita (`2026-11-15_lab-check-up.pdf`; várias páginas: `-1.jpg`, `-2.jpg`).
+- CSV: UTF-8, separado por vírgula, aspas no padrão RFC 4180, fim de linha LF, cabeçalho obrigatório e exato.
+- Dado ausente: `—` no Markdown, vazio no CSV. Leitura duvidosa: `(?)`.
+- Id de pessoa (pasta em `people/`): ASCII minúsculo com hífens.
+
+## Eventos
+
+Pastas por pessoa e o `type` exigido:
+
+| Pasta | `type` |
+|-------|--------|
+| `exams/labs/` | `lab` |
+| `exams/imaging/` | `imaging` |
+| `exams/other/` | `other-exam` |
+| `visits/` | `visit` |
+| `analyses/` | `analysis` |
+
+Frontmatter:
+
+```yaml
+---
+type: lab                 # obrigatório, igual ao da pasta
+date: 2026-11-15          # obrigatório, igual ao prefixo do nome do arquivo
+title: Check-up anual     # obrigatório
+provider: Laboratório X   # opcional
+requested_by: Dr(a). Y    # opcional
+attachments:              # opcional; caminhos relativos à pasta da pessoa, devem existir
+  - attachments/2026-11-15_lab-check-up.pdf
+tags: [check-up]          # opcional
+---
+```
+
+Só são aceitos pares `chave: valor`, listas `[a, b]` e listas `- item`. Análises aceitam também `scope` (lista das áreas cobertas) e `generated_by` (agente/modelo).
+
+## `exams/labs/lab-results.csv`
+
+```
+date,analyte_id,analyte_label,value,unit,ref_low,ref_high,ref_text,flag,value_converted,unit_converted,lab,source_file,notes
+```
+
+| Coluna | Regra |
+|--------|-------|
+| `date` | Obrigatória, data válida, igual à data do `source_file`. |
+| `analyte_id` | Obrigatório, existe em `reference/analytes.csv`. |
+| `analyte_label` | Obrigatório, nome exatamente como no laudo. |
+| `value` | Obrigatório: número, forma com comparador (`<0.5`) ou texto qualitativo (`Não reagente`), sempre como no laudo, exceto a normalização numérica descrita no `AGENTS.md`. Não pode conter `(?)`; vazio só quando `notes` começa com `(?)`. |
+| `unit` | Unidade do laudo; vazia para valores sem unidade. |
+| `ref_low`, `ref_high` | Números, quando o laudo os informa. |
+| `ref_text` | Texto da referência quando não cabe em limites. |
+| `flag` | `H`, `L`, `A` (qualitativo alterado) ou vazio. |
+| `value_converted`, `unit_converted` | Conversão opcional; ambos preenchidos ou ambos vazios. |
+| `lab` | Laboratório. |
+| `source_file` | Obrigatório; caminho relativo à pasta da pessoa; deve existir. |
+| `notes` | Texto livre. |
+
+Chave única: (`date`, `analyte_id`, `source_file`). Linhas ordenadas por `date` e depois `analyte_id`.
+
+## `measurements.csv`
+
+```
+date,metric,value,unit,context,source,notes
+```
+
+`date` válida; `metric` existe em `reference/metrics.csv`; `value` numérico. Chave única: (`date`, `metric`, `context`).
+
+## `problems.csv`
+
+```
+id,title,kind,status,since,resolved,source,notes
+```
+
+| Coluna | Regra |
+|--------|-------|
+| `id` | Obrigatório, `^[a-z0-9-]+$`, único no arquivo. |
+| `title` | Obrigatório. |
+| `kind` | `problem` ou `finding`. |
+| `status` | `active`, `monitoring` ou `resolved`. |
+| `since`, `resolved` | Vazio, `YYYY`, `YYYY-MM` ou `YYYY-MM-DD`. `resolved` é obrigatório quando `status` = `resolved` e vazio nos outros casos. |
+| `source` | Vazio ou caminho relativo à pasta da pessoa, que deve existir. |
+| `notes` | Texto livre. |
+
+## `actions.csv`
+
+```
+id,created,action,category,priority,due,status,origin,source,problem_id,notes
+```
+
+| Coluna | Regra |
+|--------|-------|
+| `id` | Obrigatório, `^[a-z0-9-]+$`, único no arquivo. |
+| `created` | Obrigatório, `YYYY-MM-DD`. |
+| `action` | Obrigatório, no imperativo. |
+| `category` | `screening`, `exam`, `visit`, `medication`, `lifestyle` ou `other`. |
+| `priority` | `high`, `medium` ou `low`. |
+| `due` | Vazio, `YYYY-MM` ou `YYYY-MM-DD`. |
+| `status` | `open`, `done` ou `dismissed`. Só muda com a confirmação do usuário. |
+| `origin` | `ai` (sugerida em uma análise), `user` ou `clinician` (pedida em consulta). |
+| `source` | Caminho que deve existir. Obrigatório quando `origin` = `ai`, e então aponta para `analyses/`. |
+| `problem_id` | Vazio ou um `id` de `problems.csv`. |
+| `notes` | Texto livre (nível de evidência ou diretriz, nas sugestões da IA). |
+
+## `analyses/YYYY-MM-DD_<tema>.md`
+
+Seções do modelo `templates/analysis.md`: `## Fatos registrados` (datas, valores e links para as fontes), `## Interpretação`, `## Sugestões` (cada uma também em `actions.csv`), `## Fontes e nível de evidência` e a linha fixa de aviso.
+
+## `timeline.md`
+
+Uma linha por evento, em ordem cronológica: `- YYYY-MM-DD — tipo — título — [arquivo](caminho)`.
+
+## Tabelas de referência
+
+`reference/analytes.csv` (`id,label_pt,synonyms,default_unit,panel,loinc`) e `reference/metrics.csv` (`id,label_pt,default_unit`): `id` em `^[a-z0-9_]+$`, único; `synonyms` separados por `|`; `loinc` só quando o código é certo.
+
+## Validação
+
+`./.health/bin/hr-validate[.exe] [-person <id>]` na raiz. Exit 0 = válido; 1 = violações (`arquivo:linha: mensagem`); 2 = não foi possível validar.

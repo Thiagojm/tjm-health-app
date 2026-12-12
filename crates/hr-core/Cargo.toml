@@ -8,3 +8,9 @@ license.workspace = true
 [[bin]]
 name = "hr-validate"
 path = "src/bin/hr-validate.rs"
+
+[dependencies]
+include_dir = "0.7.4"
+serde = { version = "1.0.230", features = ["derive"] }
+sha2 = "0.11.3"
+toml = "1.2.3"

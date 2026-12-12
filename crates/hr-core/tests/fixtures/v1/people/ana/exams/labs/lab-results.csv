@@ -1,0 +1,8 @@
+date,analyte_id,analyte_label,value,unit,ref_low,ref_high,ref_text,flag,value_converted,unit_converted,lab,source_file,notes
+2026-01-10,hemoglobin,Hemoglobina,13.5,g/dL,12,16,,,,,Lab X,exams/labs/2026-01-10_lab-check-up.md,
+2026-01-10,ldl_c,"Colesterol LDL",142,mg/dL,,130,"<130 desejável",H,3.67,mmol/L,Lab X,exams/labs/2026-01-10_lab-check-up.md,
+2026-06-15,crp,PCR,<0.5,mg/dL,,0.5,,,,,Lab Y,exams/labs/2026-06-15_lab-controle.md,
+2026-06-15,hbsag,HBsAg,Reagente,,,,Não reagente,A,,,Lab Y,exams/labs/2026-06-15_lab-controle.md,
+2026-06-15,hemoglobin,Hemoglobina,11.2,g/dL,12,16,,L,,,Lab Y,exams/labs/2026-06-15_lab-controle.md,
+2026-06-15,vitamin_d,25-OH Vitamina D,62,nmol/L,75,250,,L,24.8,ng/mL,Lab Y,exams/labs/2026-06-15_lab-controle.md,
+2026-01-10,vitamin_d,Vitamina D,28,ng/mL,30,100,,L,,,Lab X,exams/labs/2026-01-10_lab-check-up.md,
