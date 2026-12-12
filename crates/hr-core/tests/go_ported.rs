@@ -1,4 +1,4 @@
-//! Tests ported one-to-one from `prototype/tools/validate/main_test.go`.
+//! Tests ported one-to-one from the retired Go validator's `main_test.go`.
 
 mod common;
 

@@ -7,7 +7,7 @@ Desktop app (Tauri) for an individual, AI-assisted personal health record.
 
 ## Status
 
-Phases 1-5 of the plan are implemented: the Rust validator (parity with the Go reference), schema v1 and method generation, the install/adoption wizard, the read-only live dashboard, and the method upgrade flow. Phase 6 (packaging and Linux verification) is in progress. There are no releases and no auto-update yet.
+Phases 1-5 of the plan are implemented: the Rust validator (ported from the prototype's Go validator, which was retired after byte-for-byte parity on Windows and Linux), schema v1 and method generation, the install/adoption wizard, the read-only live dashboard, and the method upgrade flow. Phase 6 (packaging and Linux verification) is in progress. There are no releases and no auto-update yet.
 
 - Design: [`docs/specs/2026-12-12-desktop-app-design.md`](docs/specs/2026-12-12-desktop-app-design.md)
 - Plan and execution state: [`docs/plans/2026-12-12-desktop-app-plan.md`](docs/plans/2026-12-12-desktop-app-plan.md)
@@ -40,7 +40,8 @@ Generic "method" copied from the working personal prototype (a private repositor
 - `docs/specs/` — prototype design spec (data model, file formats, validator rules).
 - `reference/` — canonical analytes and metrics.
 - `templates/` — event templates and the per-person skeleton.
-- `tools/validate/` — Go validator with tests and fixtures (`cd prototype && go test ./...`). This is the behavior to port to Rust, kept until the Rust validator reaches parity.
+
+The prototype's Go validator (`tools/validate/`) was removed after the Rust port reached parity; its fixture lives in `crates/hr-core/tests/fixtures/valid`, and the prototype's own `CLAUDE.md`/`README.md` still mention it because they are a snapshot. The Go code and the parity harness remain in git history (last present in commit `45b1829`).
 
 ## Privacy
 

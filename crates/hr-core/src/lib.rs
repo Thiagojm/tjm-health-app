@@ -1,5 +1,5 @@
 //! Core of the personal health record: the data model and loader, the
-//! validator (ported from the Go reference in `prototype/tools/validate`,
+//! validator (ported from the prototype's Go validator, retired after parity,
 //! plus the schema v1 rules), and method generation.
 
 pub mod csv;

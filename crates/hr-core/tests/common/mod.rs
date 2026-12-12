@@ -1,4 +1,4 @@
-//! Std-only test helpers shared by the ported tests and the parity harness.
+//! Std-only test helpers shared by the integration tests.
 #![allow(dead_code)]
 
 use std::fs;
@@ -10,12 +10,12 @@ pub const MEAS_CSV: &str = "people/ana/measurements.csv";
 pub const LAB_MD: &str = "people/ana/exams/labs/2026-01-10_lab-check-up.md";
 pub const IMG_MD: &str = "people/ana/exams/imaging/2026-02-01_us-abdomen.md";
 
-/// The Go reference fixture, shared with `prototype/tools/validate`.
+/// The valid fixture inherited from the retired Go validator's tests.
 pub fn valid_fixture() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../prototype/tools/validate/testdata/valid")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/valid")
 }
 
-/// The schema v1 fixture: the Go fixture plus problems, actions, an
+/// The schema v1 fixture: the valid fixture plus problems, actions, an
 /// analysis, a timeline, `.health/method.toml` and an inbox file.
 pub fn v1_fixture() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/v1")

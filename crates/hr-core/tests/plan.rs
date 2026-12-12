@@ -45,8 +45,8 @@ fn snapshot(root: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
     out
 }
 
-/// A prototype-format folder: the prototype's method files plus the Go
-/// validator's valid fixture as `people/`.
+/// A prototype-format folder: the prototype's method files plus the valid
+/// fixture as `people/`.
 fn prototype_copy(t: &TempDir) -> PathBuf {
     let root = t.path().join("record");
     let proto = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../prototype");

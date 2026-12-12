@@ -23,11 +23,6 @@ jobs:
         with:
           components: clippy, rustfmt
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: prototype/go.mod
-          cache: false
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -48,10 +43,6 @@ jobs:
           npm run check
           npm run build
 
-      - name: Go reference tests
-        working-directory: prototype
-        run: go test ./...
-
       - name: Format
         run: cargo fmt --all --check
 
@@ -60,6 +51,3 @@ jobs:
 
       - name: Rust tests
         run: cargo test --workspace
-
-      - name: Parity with the Go validator
-        run: cargo test -p hr-core --test parity -- --ignored

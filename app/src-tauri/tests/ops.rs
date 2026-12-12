@@ -122,7 +122,7 @@ fn prototype_copy(t: &Temp) -> PathBuf {
     let root = t.0.join("proto");
     copy_tree(&repo.join("prototype"), &root);
     copy_tree(
-        &repo.join("prototype/tools/validate/testdata/valid/people"),
+        &repo.join("crates/hr-core/tests/fixtures/valid/people"),
         &root.join("people"),
     );
     root

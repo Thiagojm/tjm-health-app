@@ -1,6 +1,7 @@
-//! The record validator. The prototype rules are a line-by-line port of
-//! `prototype/tools/validate/main.go`: messages, their order and their line
-//! numbers match the Go reference byte for byte (see `tests/parity.rs`).
+//! The record validator. The prototype rules are a line-by-line port of the
+//! prototype's Go validator (`tools/validate/main.go`, retired after a
+//! byte-for-byte parity check on Windows and Linux): messages, their order
+//! and their line numbers are unchanged.
 //! The schema v1 rules (problems, actions, analyses) are Rust-only.
 //!
 //! The checks run over the structures `load` builds, so the app and the CLI
