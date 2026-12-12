@@ -7,10 +7,30 @@ Desktop app (Tauri) for an individual, AI-assisted personal health record.
 
 ## Status
 
-Design approved; implementation not started.
+Phases 1-5 of the plan are implemented: the Rust validator (parity with the Go reference), schema v1 and method generation, the install/adoption wizard, the read-only live dashboard, and the method upgrade flow. Phase 6 (packaging and Linux verification) is in progress. There are no releases and no auto-update yet.
 
 - Design: [`docs/specs/2026-12-12-desktop-app-design.md`](docs/specs/2026-12-12-desktop-app-design.md)
 - Plan and execution state: [`docs/plans/2026-12-12-desktop-app-plan.md`](docs/plans/2026-12-12-desktop-app-plan.md)
+
+## Install (test builds)
+
+Installers come from the `Build` GitHub Actions workflow (workflow artifacts, not releases): `gh run download <run-id>`.
+
+- **Windows 11:** run `tjm-health-app_<version>_x64-setup.exe`. It installs for the current user, without admin rights. The installer is not code-signed, so Windows SmartScreen shows "Windows protected your PC": click **More info**, then **Run anyway**. If WebView2 is missing, the installer downloads it from Microsoft. Uninstall from Settings > Apps.
+- **Linux:** either `chmod +x tjm-health-app_<version>_amd64.AppImage` and run it, or install the `.deb` (`sudo apt install ./tjm-health-app_<version>_amd64.deb`). On Wayland with an NVIDIA GPU, a blank or flickering window is a known WebKitGTK issue; start the app with `WEBKIT_DISABLE_DMABUF_RENDERER=1`.
+
+## Build from source
+
+Requirements: Rust (stable), Node.js 22, and on Linux the Tauri system packages (`libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev`).
+
+```sh
+cd app
+npm ci
+npm run tauri dev      # development window
+npx tauri build        # installers in target/release/bundle/
+```
+
+`tauri build` first runs `app/scripts/sidecar.mjs`, which builds the validator (`hr-validate`) and bundles it next to the app. Tests: `cargo test --workspace` and `npm run check` (in `app/`). `scripts/upgrade-test.ps1` builds two app versions to test the method upgrade by hand.
 
 ## `prototype/`
 
@@ -23,6 +43,8 @@ Generic "method" copied from the working personal prototype (a private repositor
 - `tools/validate/` — Go validator with tests and fixtures (`cd prototype && go test ./...`). This is the behavior to port to Rust, kept until the Rust validator reaches parity.
 
 ## Privacy
+
+The app makes no network connections: no telemetry, no crash reports, no update check (an opt-in update check is planned). The record folder stays where the user puts it.
 
 Public repository (MIT). It contains no personal health data: `prototype/` holds only the generic method and fictitious fixtures. Never read or copy files from the private prototype repository's `people/` folder.
 

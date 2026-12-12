@@ -618,12 +618,23 @@ pub fn refresh_validator(root: &Path, bundled: Option<&Path>) -> Result<bool, St
     plan::install_validator(root, bin).map_err(|e| e.to_string())
 }
 
-/// The validator shipped with the app: next to the app executable (a Tauri
-/// sidecar when bundled; the workspace build in development).
+/// Name of the validator sidecar installed next to the app executable.
+const SIDECAR: &str = if cfg!(windows) {
+    "hr-validate-sidecar.exe"
+} else {
+    "hr-validate-sidecar"
+};
+
+/// The validator shipped with the app, next to the app executable: the Tauri
+/// sidecar when bundled, else the workspace build (development). Empty
+/// files are the build placeholder (see `build.rs`) and are skipped.
 pub fn bundled_validator() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
-    let p = exe.parent()?.join(VALIDATOR_NAME);
-    p.is_file().then_some(p)
+    let dir = exe.parent()?;
+    [SIDECAR, VALIDATOR_NAME]
+        .iter()
+        .map(|n| dir.join(n))
+        .find(|p| fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() > 0))
 }
 
 pub fn prompts(config: &Config, person: &str) -> Result<Vec<Prompt>, String> {

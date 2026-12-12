@@ -28,6 +28,26 @@ jobs:
           go-version-file: prototype/go.mod
           cache: false
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Linux system packages (Tauri)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libxdo-dev
+
+      # The app embeds the built frontend, so it must exist before cargo.
+      - name: Frontend check and build
+        working-directory: app
+        run: |
+          npm ci
+          npm run check
+          npm run build
+
       - name: Go reference tests
         working-directory: prototype
         run: go test ./...

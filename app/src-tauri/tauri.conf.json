@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "cargo build -q -p hr-core --bin hr-validate && npm run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "node scripts/sidecar.mjs && npm run build",
     "frontendDist": "../build"
   },
   "app": {
@@ -26,13 +26,35 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "nsis",
+      "appimage",
+      "deb"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "externalBin": [
+      "binaries/hr-validate-sidecar"
+    ],
+    "category": "Utility",
+    "shortDescription": "Registro de saúde pessoal mantido com IA",
+    "license": "MIT",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "PortugueseBR",
+          "English"
+        ]
+      }
+    }
   }
 }

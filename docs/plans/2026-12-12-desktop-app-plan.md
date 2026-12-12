@@ -9,11 +9,11 @@
 |-------|-------|
 | Spec approval | Approved by the user, 2026-12-12 |
 | Plan approval | Approved by the user, 2026-12-12 |
-| Authorized phase | Phase 5 (authorized 2026-12-12); Phase 6 not authorized |
-| Completed phases | Phase 1 implemented and verified 2026-12-12 (commit 9d659b0). Phase 2 implemented and verified locally 2026-12-12 (commit 0dd0a88). Phase 3 implemented and validated by the user 2026-12-12 (commit 4f7776a). Phase 4 committed (c34f04e). Phase 5 implemented 2026-12-12; the user approved the commit (committed with this plan update) |
-| Verification status | Phase 1: CI run 49003024771 green on windows-latest and ubuntu-latest. Phases 2-5, Windows, local: `cargo test --workspace` green (hr-core: 22 unit, 5 ported Go, 11 method, 8 schema-v1, 8 plan, 12 upgrade; app: 10 unit, 9 ops including upgrade with and without git, 3 dashboard); parity harness green; `cargo fmt` and `cargo clippy --workspace --all-targets -D warnings` clean; `npm run check` 0 errors; `npm run build` succeeds; Phase 4 reload timing 36 ms (limit 200 ms). `scripts/upgrade-test.ps1` ran: both debug builds produced and the edited sources restored byte for byte. Not yet run: CI for Phases 2-5; the user's two-build upgrade test. |
+| Authorized phase | Phase 6 (authorized 2026-12-12); Phase 7 not authorized |
+| Completed phases | Phase 1 implemented and verified 2026-12-12 (commit 9d659b0). Phase 2 implemented and verified locally 2026-12-12 (commit 0dd0a88). Phase 3 implemented and validated by the user 2026-12-12 (commit 4f7776a). Phase 4 committed (c34f04e). Phase 5 committed (eae53a8). Phase 6 in progress (committed and pushed with this plan update at the user's request): packaging config, sidecar, CI workflows and README done; the Windows installer builds locally; Linux CI, install tests, cross-OS folder and privacy checks pending |
+| Verification status | Phase 1: CI run 49003024771 green on windows-latest and ubuntu-latest. Phases 2-5, Windows, local: `cargo test --workspace` green (hr-core: 22 unit, 5 ported Go, 11 method, 8 schema-v1, 8 plan, 12 upgrade; app: 10 unit, 9 ops including upgrade with and without git, 3 dashboard); parity harness green; `cargo fmt` and `cargo clippy --workspace --all-targets -D warnings` clean; `npm run check` 0 errors; `npm run build` succeeds; Phase 4 reload timing 36 ms (limit 200 ms). `scripts/upgrade-test.ps1` ran: both debug builds produced and the edited sources restored byte for byte. Phase 6: `npx tauri build` on Windows produced `tjm-health-app_0.1.0_x64-setup.exe` (2.9 MiB) with the sidecar. Not yet run: CI for Phases 2-6 (needs a push), including the Linux bundle and `xvfb-run` smoke test; install/uninstall on Windows 11; Omarchy install; cross-OS folder; network capture. |
 | Blockers | Phase 7 needs the user's updater key pair and an explicit request to create a release. |
-| Next action | Wait for the user's explicit authorization of Phase 6. |
+| Next action | The user authorizes a push of main so CI builds the Linux and Windows artifacts; then the user runs the Phase 6 install, cross-OS and privacy checks. |
 
 Phase 3 notes (choices where the plan was silent):
 - The §4.6 three-way/adoption planner lives in `hr-core::plan`, so it is tested without Tauri; the app's `ops` module adds git, the inbox copy and the read-only guard.
@@ -47,6 +47,13 @@ Phase 5 notes (choices where the plan was silent):
 - Migrations are a table of steps keyed by `schema_version` in `plan.rs`; only 0 → 1 exists. A v1 folder no longer gets missing `problems.csv`/`actions.csv` recreated by config changes.
 - The diff view has a side-by-side mode (default) and the unified mode.
 - Commit message: `chore: method <old> -> <new>`, paths as in config changes.
+
+Phase 6 notes (choices where the plan was silent):
+- The sidecar is named `hr-validate-sidecar` so Tauri's dev-time copy into `target/<profile>/` never overwrites the workspace's own `hr-validate`. `app/scripts/sidecar.mjs` (beforeBuildCommand) builds it in release and copies it to `app/src-tauri/binaries/` (ignored by git). `build.rs` writes an empty placeholder when it is missing so tests and `tauri dev` still compile; `bundled_validator` skips empty files and falls back to the workspace build.
+- NSIS: per-user install, WebView2 download bootstrapper (contacts Microsoft only during install, and only if WebView2 is missing), installer languages PortugueseBR and English.
+- `.github/workflows/build.yml` runs on push to main and on demand; Linux builds on `ubuntu-22.04` (older glibc, so the AppImage runs on more distributions). The smoke test runs the release binary under `xvfb-run` and passes if it is still running after 20 s.
+- `ci.yml` now installs the WebKitGTK packages on Linux and builds the frontend before cargo, because the app embeds `app/build/`; Phases 2-5 had not been through CI yet.
+- Product name stays `tjm-health-app` (the repository name), as the placeholder the spec asks for.
 
 The implementing agent updates this block at the end of every phase.
 
