@@ -27,11 +27,11 @@
 
   // Spec §4.4: labs newer than the newest analysis (or labs and no analysis).
   const newLabs = $derived.by(() => {
+    const newest = (dates: string[]) => dates.reduce((a, b) => (isAfter(b, a) ? b : a));
     const labs = data.timeline.filter((i) => i.kind === "lab").map((i) => i.date);
     if (!labs.length) return false;
-    const lab = labs.reduce((a, b) => (isAfter(b, a) ? b : a));
-    const last = data.analyses.map((a) => a.date).reduce((a, b) => (isAfter(b, a) ? b : a), "");
-    return !last || isAfter(lab, last);
+    if (!data.analyses.length) return true;
+    return isAfter(newest(labs), newest(data.analyses.map((a) => a.date)));
   });
 </script>
 
