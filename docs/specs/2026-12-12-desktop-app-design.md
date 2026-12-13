@@ -35,7 +35,7 @@ Confirmed current state of this repository: `README.md`, `.gitignore`, `.gitattr
 
 - Any built-in AI, model API calls, OCR, or PDF text extraction in the app.
 - Editing clinical data in the app (all edits are made by the user's agent). The only data write is copying files into `inbox/` (§4.8).
-- macOS builds; mobile; multi-user or server sync; cloud backup; encryption at rest.
+- macOS builds; mobile; multi-user or server sync; cloud backup; encryption at rest. (A local zip backup was added later: [`2026-12-13-roadmap-phase1-design.md`](2026-12-13-roadmap-phase1-design.md) §4.3.)
 - Languages other than pt-BR in templates and UI (the structure is ready for more; §4.3).
 - Code signing (the app ships unsigned; SmartScreen warns on first install).
 - Launching or controlling the user's AI agent.
@@ -325,6 +325,7 @@ The dashboard is read-only and rebuilt from the files on every load.
   - add person;
   - settings changes (via upgrade preview when managed files change);
   - copy into `inbox/`;
+  - a backup `.zip` of the whole record, to a destination outside the root chosen in a native dialog opened by the backend (added by [`2026-12-13-roadmap-phase1-design.md`](2026-12-13-roadmap-phase1-design.md) §4.3);
   - `git init`/commits limited to the paths above.
 - **The app never writes:** `people/**` content other than a new person's skeleton and the schema-migration files listed in §4.6.
 - **Backend commands:** all file access goes through Tauri commands in Rust that resolve paths against the opened root, canonicalize them, and reject anything outside the root (including `..` and symlinks that escape the root).
@@ -353,7 +354,7 @@ The dashboard is read-only and rebuilt from the files on every load.
   2. Everything stays in this folder on this computer. The app has no telemetry.
   3. Documents your AI agent reads are sent to the AI provider you chose, under that provider's terms.
   4. The app checks GitHub for updates (on by default; can be disabled in settings). No health data is sent.
-  5. There is no encryption or backup by the app. Use disk encryption (BitLocker/LUKS) and keep backups.
+  5. The app does not encrypt your data. Use disk encryption (BitLocker/LUKS) and make backups under Settings. (Amended by [`2026-12-13-roadmap-phase1-design.md`](2026-12-13-roadmap-phase1-design.md) §4.3; until that ships: no backup by the app.)
 - **Regulatory items for legal review** (no conclusions are claimed here):
   - **LGPD art. 11:** health data is sensitive data. Assess whether the developer has any controller or operator role when no data ever reaches the developer, and what the terms of use and privacy notice must say.
   - **ANVISA RDC 657/2022** (software as a medical device): assess whether the app, or the installed rules that direct an AI to produce analyses and suggestions, could fall within its scope, and how product wording affects that.

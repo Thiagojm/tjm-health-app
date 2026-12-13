@@ -1,6 +1,6 @@
 # Roadmap
 
-Ideias de features para as próximas versões, com uma análise de viabilidade feita a partir do código atual. Nada aqui está implementado. O plano de execução das fases em andamento continua em [`docs/plans/2026-12-12-desktop-app-plan.md`](docs/plans/2026-12-12-desktop-app-plan.md).
+Ideias de features para as próximas versões, com uma análise de viabilidade feita a partir do código atual. As specs das quatro fases foram aprovadas em 13/12/2026; a implementação começa pela Fase 1. O plano de execução das fases em andamento continua em [`docs/plans/2026-12-12-desktop-app-plan.md`](docs/plans/2026-12-12-desktop-app-plan.md).
 
 ## Como o app funciona (o limite que vale para todas as ideias)
 
@@ -37,10 +37,12 @@ Os itens 6 a 10 foram sugeridos na análise e aprovados por Thiago em 13/12/2026
 
 ## Ordem aprovada
 
-1. **Fase 1 — Base:** estrutura de idiomas na interface (item 1, parte A), catálogo de pedidos versionado (item 2) e cópia de segurança (item 6). Destrava o resto e protege os dados antes das features novas.
-2. **Fase 2 — Primeira experiência:** wizard de conta nova e dicas (item 3), modo demonstração (item 10), aba de imagem (item 5) e aviso de pendências vencidas (item 8).
-3. **Fase 3 — Recomendações e consulta:** recomendações (item 4), reaproveitando a faixa de aviso do item 8, e resumo para consulta (item 7).
-4. **Fase 4 — Busca e inglês completo:** busca no prontuário (item 9) e tradução da interface e do registro (item 1, parte B). O inglês fica por último porque traduz tudo de uma vez, já com as telas novas. Pode subir se houver usuários de língua inglesa antes.
+1. **Fase 1 — Base:** estrutura de idiomas na interface (item 1, parte A), catálogo de pedidos versionado (item 2), cópia de segurança (item 6) e área de avisos unificada com o aviso de pendências vencidas (item 8, movido da Fase 2: o lembrete de backup do item 6 aparece nessa área). Destrava o resto e protege os dados antes das features novas. [Spec](docs/specs/2026-12-13-roadmap-phase1-design.md) · [Plano](docs/plans/2026-12-13-roadmap-phase1-plan.md).
+2. **Fase 2 — Primeira experiência:** wizard de conta nova e dicas (item 3), modo demonstração (item 10) e aba de imagem (item 5). [Spec](docs/specs/2026-12-13-roadmap-phase2-design.md).
+3. **Fase 3 — Recomendações e consulta:** recomendações (item 4), reaproveitando a área de avisos, e resumo para consulta (item 7). [Spec](docs/specs/2026-12-13-roadmap-phase3-design.md).
+4. **Fase 4 — Busca e inglês completo:** busca no prontuário (item 9) e tradução da interface e do registro (item 1, parte B). O inglês fica por último porque traduz tudo de uma vez, já com as telas novas. Pode subir se houver usuários de língua inglesa antes. [Spec](docs/specs/2026-12-13-roadmap-phase4-design.md).
+
+O plano de cada fase é escrito logo antes de implementá-la. O roadmap começa depois do aceite da v1 (os testes pendentes da Fase 7 do plano base ficaram para depois e não bloqueiam).
 
 ---
 
