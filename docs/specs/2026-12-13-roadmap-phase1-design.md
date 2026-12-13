@@ -48,7 +48,7 @@ Problems: new screens planned in later roadmap phases would hardcode more text; 
 | R3 | A missing or misspelled text key fails the type check. | Introducing `t("does.not.exist")` makes `npm run check` fail. |
 | R4 | One alerts area renders all notices, ordered: read-only, overdue actions, method upgrade pending, newer method, app update, backup reminder. | With a fixture where several apply, they appear stacked in that order in one region below the header; `UpdateBanner.svelte` and Shell's banner block no longer exist. |
 | R5 | Overdue alert shows the count of open overdue actions of the selected person and a button to the Overview. | Fixture with 2 overdue open actions: alert reads "2 pendências vencidas"; clicking "Ver" opens Overview. Zero overdue: no alert. |
-| R6 | Dismissible alerts (overdue, app update, backup) hide for the rest of the session; read-only, upgrade-pending, and newer-method alerts cannot be dismissed. | Dismiss, switch tabs and persons: stays hidden; restart: back. |
+| R6 | Dismissible alerts (overdue, app update, backup) hide for the rest of the session; overdue and backup dismissals apply to the open record only (changed 2026-12-13 at the user's request); read-only, upgrade-pending, and newer-method alerts cannot be dismissed. | Dismiss, switch tabs and persons: stays hidden; open another record: its alerts show; restart: back. |
 | R7 | "Fazer cópia de segurança" in Settings opens a save dialog owned by the backend and writes a zip of the entire record folder. | The zip opens with the OS archiver; it contains one top-level folder named after the record folder with every file, including `.git/`, `.health/`, `inbox/`, and attachments; a restored copy opens in the app with the same dashboard and `hr-validate` exit 0. |
 | R8 | The destination cannot be inside the record folder; a partial file never remains. | Choosing a path inside the root → error, nothing written. Simulated failure mid-write → no `.zip` or `.partial` file left at the destination. |
 | R9 | A destination in a sync folder is allowed with a warning. | Backup into a OneDrive path → success message includes the sync warning. |
@@ -86,7 +86,7 @@ Phase 1 is delivered as three sub-phases, each with a user validation gate: **1A
 - `app/src/lib/alerts.svelte.ts`: a small shared store.
   - `type Alert = { id: AlertId; level: "warn" | "info"; text: string; detail?: string; action?: { label: string; run: () => void }; dismissible: boolean }`.
   - `AlertId` is a fixed union in priority order: `"read-only" | "overdue" | "upgrade" | "newer-method" | "update" | "backup"`.
-  - `record: Alert[]` (set by `Shell`, cleared on close), `dismissed: Set<AlertId>` (session only), and a derived `visible` list = record alerts + the update alert from `update.svelte.ts`, minus dismissed, sorted by the union order.
+  - `record: Alert[]` (set by `Shell`, cleared on close), `dismissed` per record root (session only; the update dismissal is app-wide), and a derived `visible` list = record alerts + the update alert from `update.svelte.ts`, minus dismissed, sorted by the union order.
 - `app/src/lib/components/Alerts.svelte` renders `visible` in one region. On the record screen, `Shell` mounts it between its header and the tab bar; on every other screen, `+page.svelte` mounts it where `UpdateBanner` is today (there only the update alert can apply). Exactly one instance is mounted at a time.
 - `Shell` derives its alerts from `info` and `data`:
   - read-only (warn, with `read_only_reason` as detail);

@@ -23,22 +23,27 @@ export interface Alert {
 
 class Alerts {
   record: Alert[] = $state([]);
-  /** Dismissed for this session only. */
-  dismissed: AlertId[] = $state([]);
+  /** Root of the open record; dismissals are kept per record. */
+  root = $state("");
+  /** Dismissed alert ids by record root, for this app session only. */
+  private dismissed: Record<string, AlertId[]> = $state({});
 
   visible: Alert[] = $derived.by(() => {
     const all = [...this.record];
     const u = updateAlert();
     if (u) all.push(u);
     return all
-      .filter((a) => !this.dismissed.includes(a.id))
+      .filter((a) => !(this.dismissed[this.root] ?? []).includes(a.id))
       .sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
   });
 
   dismiss(id: AlertId) {
     // The update keeps its own flag, which a manual check in "Sobre" resets.
     if (id === "update") update.dismissed = true;
-    else if (!this.dismissed.includes(id)) this.dismissed.push(id);
+    else {
+      const list = (this.dismissed[this.root] ??= []);
+      if (!list.includes(id)) list.push(id);
+    }
   }
 }
 

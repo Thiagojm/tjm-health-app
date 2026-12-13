@@ -122,6 +122,7 @@
   onDestroy(() => {
     unlisten.forEach((u) => u());
     alerts.record = [];
+    alerts.root = "";
     backup.reset();
   });
 
@@ -163,6 +164,7 @@
         action: { label: t("alerts.backup.run"), run: runBackup }, dismissible: true,
       });
     }
+    alerts.root = info.root;
     alerts.record = list;
   });
 
