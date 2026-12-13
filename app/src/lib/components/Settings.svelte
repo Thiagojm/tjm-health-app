@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api, errorText, PROFILES, type Choice, type PlanView, type Profile, type RecordInfo, type Report } from "$lib/api";
-  import { label, t } from "$lib/i18n";
+  import { backup } from "$lib/backup.svelte";
+  import { fmtDate, fmtNumber, label, localISO, t } from "$lib/i18n";
   import PlanPreview from "./PlanPreview.svelte";
   import ReportView from "./ReportView.svelte";
 
@@ -92,6 +93,27 @@
   <button disabled={info.read_only || busy || !changed} onclick={() => run(() => api.planSettings(profile, git))}>
     {t("settings.save")}
   </button>
+
+  <!-- Works on read-only records too: it only reads the folder. -->
+  <h2>{t("settings.backup")}</h2>
+  <p>
+    {t("settings.backup_last", {
+      date: info.last_backup == null ? t("settings.backup_never") : fmtDate(localISO(new Date(info.last_backup * 1000))),
+    })}
+  </p>
+  <p class="muted">{t("settings.backup_advice")}</p>
+  <button disabled={backup.busy} onclick={() => backup.run(onchanged)}>
+    {backup.busy ? t("settings.backup_busy") : t("settings.backup_button")}
+  </button>
+  {#if backup.result}
+    {@const r = backup.result}
+    <div class="panel result">
+      <p>{t("settings.backup_done", { path: r.path, files: r.files, size: fmtNumber(Math.round(r.bytes / 1e4) / 100) })}</p>
+      {#if r.sync_warning}<p class="warn">{t("settings.backup_sync")}</p>{/if}
+      <p class="muted">{t("settings.backup_plain")}</p>
+    </div>
+  {/if}
+  {#if backup.error}<div class="error">{backup.error}</div>{/if}
 {/if}
 {#if error}<div class="error">{error}</div>{/if}
 

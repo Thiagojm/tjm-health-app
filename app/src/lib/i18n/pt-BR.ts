@@ -36,7 +36,7 @@ export const ptBR = {
   "notices.3":
     "O app verifica atualizações no GitHub (ligado por padrão; pode ser desligado nas configurações). Nenhum dado de saúde é enviado.",
   "notices.4":
-    "O app não criptografa nem faz backup dos seus dados. Use criptografia de disco (BitLocker/LUKS) e mantenha cópias de segurança.",
+    "O app não criptografa os seus dados. Use criptografia de disco (BitLocker/LUKS) e faça cópias de segurança em Configurações.",
   "notices.title": "Antes de começar",
   "notices.accept": "Li e entendi os avisos acima.",
   "notices.continue": "Continuar",
@@ -123,6 +123,16 @@ export const ptBR = {
   "update.not_now": "Agora não",
   "update.found": "Versão {version} disponível.",
   "update.latest": "Você já está na versão mais recente.",
+
+  // Alerts area
+  "alerts.region": "Avisos",
+  "alerts.dismiss": "Dispensar",
+  "alerts.overdue.one": "1 pendência vencida.",
+  "alerts.overdue.many": "{count} pendências vencidas.",
+  "alerts.see": "Ver",
+  "alerts.backup.never": "Você ainda não fez uma cópia de segurança deste registro.",
+  "alerts.backup.old": "A última cópia de segurança deste registro é de {date}.",
+  "alerts.backup.run": "Fazer cópia",
 
   // Create wizard
   "create.title": "Criar um registro novo",
@@ -253,6 +263,17 @@ export const ptBR = {
   "settings.rules_note.a": "Essas opções mudam as regras do agente (",
   "settings.rules_note.b": ").",
   "settings.save": "Salvar",
+  "settings.backup": "Cópia de segurança",
+  "settings.backup_last": "Última cópia deste registro: {date}.",
+  "settings.backup_never": "nunca",
+  "settings.backup_advice":
+    "A cópia é um arquivo .zip com a pasta inteira do registro. Feche o agente de IA antes, para nenhum arquivo mudar durante a cópia.",
+  "settings.backup_button": "Fazer cópia de segurança",
+  "settings.backup_busy": "Fazendo a cópia…",
+  "settings.backup_done": "Cópia salva em {path}: {files} arquivo(s), {size} MB.",
+  "settings.backup_sync":
+    "Esse local é sincronizado com a nuvem: a cópia, com os seus dados de saúde, será enviada ao provedor.",
+  "settings.backup_plain": "O arquivo .zip não é criptografado. Guarde-o em um local seguro.",
 
   // First steps
   "start.how": "Como usar",

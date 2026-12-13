@@ -1,5 +1,6 @@
 //! App-level state kept in the OS config directory (not in any record).
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -20,6 +21,8 @@ pub struct AppState {
     pub update_check: bool,
     /// Unix time of the last update check.
     pub last_update_check: Option<u64>,
+    /// Unix time of the last backup, by canonical record root.
+    pub last_backup: BTreeMap<String, u64>,
 }
 
 impl Default for AppState {
@@ -29,6 +32,7 @@ impl Default for AppState {
             recent: vec![],
             update_check: true,
             last_update_check: None,
+            last_backup: BTreeMap::new(),
         }
     }
 }
@@ -77,10 +81,20 @@ mod tests {
         assert_eq!(s.recent[0], "p5");
         assert_eq!(s.recent.iter().filter(|p| *p == "p5").count(), 1);
         s.notices_accepted = true;
+        s.last_backup.insert("D:\\r".into(), 1_700_000_000);
         s.save(&dir).unwrap();
         assert_eq!(AppState::load(&dir), s);
         fs::write(dir.join(FILE), "not json").unwrap();
         assert_eq!(AppState::load(&dir), AppState::default());
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn v0_1_1_state_loads_without_backups() {
+        let old = r#"{"notices_accepted":true,"recent":["D:\\r"],"update_check":false,"last_update_check":5}"#;
+        let s: AppState = serde_json::from_str(old).unwrap();
+        assert!(s.notices_accepted && !s.update_check);
+        assert_eq!(s.recent, ["D:\\r"]);
+        assert!(s.last_backup.is_empty());
     }
 }

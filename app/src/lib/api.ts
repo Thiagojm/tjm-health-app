@@ -100,6 +100,15 @@ export interface RecordInfo {
   git_available: boolean;
   /** Method version check (null when not installed or read-only). */
   upgrade: UpgradeStatus | null;
+  /** Unix seconds of this record's last backup made by the app. */
+  last_backup: number | null;
+}
+
+export interface BackupResult {
+  path: string;
+  files: number;
+  bytes: number;
+  sync_warning: boolean;
 }
 
 export interface UpgradeStatus {
@@ -257,6 +266,8 @@ export const api = {
   openRecord: (path: string) => invoke<RecordInfo>("open_record", { path }),
   recordInfo: () => invoke<RecordInfo>("record_info"),
   closeRecord: () => invoke<void>("close_record"),
+  /** Opens a save dialog in the backend; `null` when cancelled. `today` names the default file. */
+  backupRecord: (today: string) => invoke<BackupResult | null>("backup_record", { today }),
   copyToInbox: (paths: string[]) => invoke<CopyResult[]>("copy_to_inbox", { paths }),
   prompts: (person: string) => invoke<Prompt[]>("prompts", { person }),
   openFolder: () => invoke<void>("open_folder"),

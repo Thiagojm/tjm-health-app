@@ -1,6 +1,7 @@
 //! Personal health record desktop app (spec docs/specs/2026-12-12-desktop-app-design.md).
 
 pub mod appstate;
+pub mod backup;
 mod commands;
 pub mod confine;
 pub mod dashboard;
@@ -53,6 +54,7 @@ pub fn run() {
             commands::cancel_plan,
             commands::open_record,
             commands::record_info,
+            commands::backup_record,
             commands::close_record,
             commands::copy_to_inbox,
             commands::prompts,

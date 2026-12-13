@@ -15,7 +15,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::appstate::AppState;
 use crate::dashboard::{self, Document, PersonData};
 use crate::ops::{self, CopyResult, FolderInfo, Identity, PlanView, RecordInfo, Report};
-use crate::{confine, watch};
+use crate::{backup, confine, watch};
 
 /// The open record and the plan awaiting confirmation.
 #[derive(Default)]
@@ -281,12 +281,105 @@ pub fn open_record(
     log::info!("record opened (read_only = {})", info.read_only);
     set_root(&app, &session, &root);
     remember(&app, &root);
-    Ok(info)
+    Ok(with_backup(&app, &root, info))
 }
 
 #[tauri::command]
-pub fn record_info(session: State<SessionState>) -> Result<RecordInfo, String> {
-    ops::record_info(&root(&session)?)
+pub fn record_info(app: AppHandle, session: State<SessionState>) -> Result<RecordInfo, String> {
+    let root = root(&session)?;
+    Ok(with_backup(&app, &root, ops::record_info(&root)?))
+}
+
+/// Key of a record in `AppState::last_backup`.
+fn backup_key(root: &Path) -> String {
+    root.canonicalize()
+        .unwrap_or_else(|_| root.to_path_buf())
+        .to_string_lossy()
+        .into_owned()
+}
+
+fn with_backup(app: &AppHandle, root: &Path, mut info: RecordInfo) -> RecordInfo {
+    if let Ok(dir) = config_dir(app) {
+        info.last_backup = AppState::load(&dir)
+            .last_backup
+            .get(&backup_key(root))
+            .copied();
+    }
+    info
+}
+
+#[derive(Serialize)]
+pub struct BackupResult {
+    path: String,
+    files: u64,
+    bytes: u64,
+    /// The zip went to a OneDrive/Dropbox/Google Drive/iCloud folder.
+    sync_warning: bool,
+}
+
+/// Zips the open record to a place the user picks in a native save dialog
+/// opened here, so the webview never supplies the destination (roadmap
+/// phase 1 spec §4.3). `today` (YYYY-MM-DD, local) only names the default
+/// file. Cancel gives `None`.
+#[tauri::command]
+pub async fn backup_record(
+    app: AppHandle,
+    session: State<'_, SessionState>,
+    today: String,
+) -> Result<Option<BackupResult>, String> {
+    let root = root(&session)?;
+    tauri::async_runtime::spawn_blocking(move || run_backup(&app, &root, &today))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn run_backup(app: &AppHandle, root: &Path, today: &str) -> Result<Option<BackupResult>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let name = root
+        .file_name()
+        .map_or_else(|| "registro".into(), |n| n.to_string_lossy().into_owned());
+    let date = if today.len() == 10 && today.bytes().all(|b| b.is_ascii_digit() || b == b'-') {
+        today
+    } else {
+        "copia"
+    };
+    let mut dialog = app
+        .dialog()
+        .file()
+        .add_filter("Zip", &["zip"])
+        .set_file_name(format!("{name}-backup-{date}.zip"));
+    if let Ok(docs) = app.path().document_dir() {
+        dialog = dialog.set_directory(docs);
+    }
+    if let Some(w) = app.get_webview_window("main") {
+        dialog = dialog.set_parent(&w);
+    }
+    let Some(dest) = dialog.blocking_save_file() else {
+        return Ok(None);
+    };
+    let dest = dest.into_path().map_err(|e| e.to_string())?;
+    backup::check_destination(root, &dest)?;
+    let stats = backup::write_zip(root, &dest).inspect_err(|_| log::warn!("backup failed"))?;
+    log::info!(
+        "backup written: {} files, {:.1} MB",
+        stats.files,
+        stats.bytes as f64 / 1e6
+    );
+    let dir = config_dir(app)?;
+    let mut s = AppState::load(&dir);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    s.last_backup.insert(backup_key(root), now);
+    if let Err(e) = s.save(&dir) {
+        log::warn!("saving app state: {e}");
+    }
+    Ok(Some(BackupResult {
+        sync_warning: ops::is_sync_folder(&dest),
+        path: dest.to_string_lossy().into_owned(),
+        files: stats.files,
+        bytes: stats.bytes,
+    }))
 }
 
 #[tauri::command]

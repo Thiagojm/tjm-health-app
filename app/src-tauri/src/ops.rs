@@ -545,6 +545,8 @@ pub struct RecordInfo {
     pub git_available: bool,
     /// Method version check of an installed, writable folder.
     pub upgrade: Option<upgrade::Status>,
+    /// Unix time of this record's last backup (filled from the app state).
+    pub last_backup: Option<u64>,
 }
 
 #[derive(Deserialize)]
@@ -587,6 +589,7 @@ pub fn record_info(root: &Path) -> Result<RecordInfo, String> {
         violations,
         git_available: git_available(),
         upgrade: None,
+        last_backup: None,
     };
     match hr_core::load(&r, None) {
         Ok(rec) => {

@@ -14,7 +14,10 @@
   import Timeline from "./Timeline.svelte";
   import DocumentView from "./DocumentView.svelte";
   import Upgrade from "./Upgrade.svelte";
-  import { t } from "$lib/i18n";
+  import Alerts from "./Alerts.svelte";
+  import { alerts, type Alert } from "$lib/alerts.svelte";
+  import { backup } from "$lib/backup.svelte";
+  import { fmtDate, localISO, t } from "$lib/i18n";
 
   let { initial, version, onclose }: { initial: RecordInfo; version: string; onclose: () => void } = $props();
 
@@ -116,7 +119,57 @@
       }),
     );
   });
-  onDestroy(() => unlisten.forEach((u) => u()));
+  onDestroy(() => {
+    unlisten.forEach((u) => u());
+    alerts.record = [];
+    backup.reset();
+  });
+
+  const BACKUP_DAYS = 30;
+
+  // Spec §4.2: this record's alerts; the area adds the update alert and sorts.
+  $effect(() => {
+    const list: Alert[] = [];
+    const up = info.upgrade;
+    if (info.read_only) {
+      list.push({
+        id: "read-only", level: "warn", title: t("shell.read_only"), text: t("shell.read_only_text"),
+        detail: info.read_only_reason ?? undefined, dismissible: false,
+      });
+    }
+    const overdue = data?.actions.filter((a) => a.overdue).length ?? 0;
+    if (overdue) {
+      list.push({
+        id: "overdue", level: "warn",
+        text: overdue === 1 ? t("alerts.overdue.one") : t("alerts.overdue.many", { count: overdue }),
+        action: { label: t("alerts.see"), run: () => go("overview") }, dismissible: true,
+      });
+    }
+    if (up?.needed && tab !== "upgrade") {
+      list.push({
+        id: "upgrade", level: "info",
+        text: up.from === up.to ? t("shell.settings_changed") : t("shell.method_new", { from: up.from, to: up.to }),
+        action: { label: t("shell.review_upgrade"), run: () => go("upgrade") }, dismissible: false,
+      });
+    } else if (up?.newer) {
+      list.push({ id: "newer-method", level: "warn", text: t("shell.newer", { from: up.from }), dismissible: false });
+    }
+    const hasData = !!data && (data.timeline.length > 0 || data.labs.length > 0 || data.actions.length > 0);
+    const last = info.last_backup;
+    if (hasData && (last == null || Date.now() / 1000 - last > BACKUP_DAYS * 86400)) {
+      list.push({
+        id: "backup", level: "info",
+        text: last == null ? t("alerts.backup.never") : t("alerts.backup.old", { date: fmtDate(localISO(new Date(last * 1000))) }),
+        action: { label: t("alerts.backup.run"), run: runBackup }, dismissible: true,
+      });
+    }
+    alerts.record = list;
+  });
+
+  function runBackup() {
+    go("settings");
+    backup.run(refresh);
+  }
 
   const tabs = $derived([
     ["overview", t("tab.overview")],
@@ -153,27 +206,7 @@
   </div>
 </header>
 
-{#if info.read_only}
-  <div class="warn banner">
-    <strong>{t("shell.read_only")}</strong> {t("shell.read_only_text")}
-    {#if info.read_only_reason}<div class="muted">{info.read_only_reason}</div>{/if}
-  </div>
-{:else if info.upgrade?.needed && tab !== "upgrade"}
-  <div class="info banner row">
-    <span>
-      {#if info.upgrade.from === info.upgrade.to}
-        {t("shell.settings_changed")}
-      {:else}
-        {t("shell.method_new", { from: info.upgrade.from, to: info.upgrade.to })}
-      {/if}
-    </span>
-    <button class="primary" onclick={() => go("upgrade")}>{t("shell.review_upgrade")}</button>
-  </div>
-{:else if info.upgrade?.newer}
-  <div class="warn banner">
-    {t("shell.newer", { from: info.upgrade.from })}
-  </div>
-{/if}
+<Alerts />
 
 <nav>
   {#each tabs as [key, label]}
@@ -224,8 +257,6 @@
   nav { display: flex; gap: 0.25rem; padding: 0.5rem 1.25rem 0; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; position: sticky; top: 0; z-index: 2; }
   nav button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; }
   nav button.active { border-bottom-color: var(--accent); color: var(--accent); }
-  .banner { margin: 0; border-radius: 0; padding: 0.6rem 1.25rem; }
-  .info.banner { background: #eef5f2; border-bottom: 1px solid var(--line); justify-content: space-between; }
   main.wide { max-width: 1100px; }
   .dropzone { position: fixed; inset: 0; background: rgba(47, 111, 94, 0.15); border: 4px dashed var(--accent); display: grid; place-items: center; font-size: 1.4rem; color: var(--accent); pointer-events: none; }
 </style>

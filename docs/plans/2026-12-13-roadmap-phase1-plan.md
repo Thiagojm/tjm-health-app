@@ -6,12 +6,12 @@ Spec: [`docs/specs/2026-12-13-roadmap-phase1-design.md`](../specs/2026-12-13-roa
 
 | Field | Value |
 |-------|-------|
-| Approval | Spec approved 2026-12-13. Phase 1A authorized by the user 2026-12-13 ("Implementar 1A aqui"). |
-| Authorized phase | 1A only |
-| Completed phases | 1A implemented and committed on `feat/roadmap` 2026-12-13; user validation pending |
-| Verification status | 1A: `npm run check` (0 errors), `npm run build`, `cargo clippy --workspace --all-targets -D warnings`, `cargo test --workspace` passed; audit clean except `app/src/app.html` `<title>` (static HTML, product name); a missing key fails `npm run check` (confirmed). Agent walkthrough of the dev build 2026-12-13 (Home, Create step 1, record tabs, document view, upgrade banner, preview, diff and result): no missing keys or wording changes; dates DD/MM/YYYY. Create steps 2–5 and Adopt not reached (native folder dialog). Two v0.1.1 display defects found there were fixed in 1A at the user's request: the missing space before "·" in Problems and findings, and point decimals in the lab/measurement tables and chart y-axes (now `fmtDecimals`/`fmtNumber`). |
+| Approval | Spec approved 2026-12-13. Phase 1A authorized 2026-12-13 ("Implementar 1A aqui"); Phase 1B authorized 2026-12-13 ("Sim, siga para 1B"). |
+| Authorized phase | 1B |
+| Completed phases | 1A implemented and committed on `feat/roadmap` (`18e53fc`); user validation pending. 1B implemented 2026-12-13, uncommitted; user validation pending. |
+| Verification status | 1A: `npm run check` (0 errors), `npm run build`, `cargo clippy --workspace --all-targets -D warnings`, `cargo test --workspace` passed; audit clean except `app/src/app.html` `<title>` (static HTML, product name); a missing key fails `npm run check` (confirmed). Agent walkthrough of the dev build 2026-12-13 (Home, Create step 1, record tabs, document view, upgrade banner, preview, diff and result): no missing keys or wording changes; dates DD/MM/YYYY. Create steps 2–5 and Adopt not reached (native folder dialog). Two v0.1.1 display defects found there were fixed in 1A at the user's request: the missing space before "·" in Problems and findings, and point decimals in the lab/measurement tables and chart y-axes (now `fmtDecimals`/`fmtNumber`). 1B: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`, `cargo test --workspace` (new `appstate` and `backup` tests), `npm run check` (0 errors), `npm run build` passed; capabilities and `tauri.conf.json` unchanged (R17). Agent walkthrough of the dev build on Windows 2026-12-13 with a fixture record: the 1B.1 native save dialog opens from the async command with the default name `registro-teste-backup-2026-12-13.zip` in Documents (assumption confirmed, no new capability); alerts show in order overdue ("2 pendências vencidas."), method upgrade, backup reminder; a dismissed alert stays hidden across tabs; a destination inside the record is rejected with no file left; a save into a folder named `OneDrive` writes the zip (13 files, all entries under `registro-teste/`, `testzip` clean) and shows the sync warning; the reminder disappears, Settings shows the date, and both persist after reopening the record. Not run: tests on Linux, a real cloud-sync folder, and a large record. Note: alert dismissal lasts for the app run, so it also survives switching records. |
 | Blockers | None. The deferred base-plan Phase 7 checks (Linux AppImage update, traffic capture) do not block. |
-| Next action | User runs the Phase 1A walkthrough and confirms no visible change; then explicit authorization for Phase 1B. |
+| Next action | User reviews Phase 1B (tests 1–9 below as desired); then explicit authorization for Phase 1C. Commits only when the user asks. |
 
 ## Goal
 
@@ -92,12 +92,15 @@ Language selector, `en` dictionary, `ui_language`, translated Rust errors, Engli
 - `backup_record`: root from session (captured at start), backend save dialog (Documents default dir, default name `<root name>-backup-YYYY-MM-DD.zip`, `*.zip` filter), `check_destination`, `write_zip` in `spawn_blocking`, then `AppState.last_backup` update and save, `sync_warning = ops::is_sync_folder(dest)`, one log line (counts, size, outcome; no paths). Cancel → `None`.
 - `capabilities/default.json` unchanged.
 - Acceptance: `cargo test --workspace` green; `git diff app/src-tauri/capabilities app/src-tauri/tauri.conf.json` empty (R17).
+- Implementation note (2026-12-13, approved by the user 2026-12-13): the command takes `today` (local `YYYY-MM-DD`, from the webview) only to name the default file, because Rust std has no local date and a date crate would be a new dependency. Anything other than 10 digits/hyphens falls back to `copia`. The destination still comes only from the dialog.
+- Implementation note (2026-12-13): `zip` 9 with only `deflate-flate2-zlib-rs`; it was already in `Cargo.lock` through the updater, so no new crate is compiled. Entries keep file modification times (UTC).
 
 ### 1B.5 Alerts store and component
 - Files: create `app/src/lib/alerts.svelte.ts`, `app/src/lib/components/Alerts.svelte`; delete `app/src/lib/components/UpdateBanner.svelte`; modify `app/src/routes/+page.svelte`, `app/src/lib/components/Shell.svelte`, `app/src/lib/i18n/pt-BR.ts`.
 - Store per spec §4.2: `AlertId` order `read-only, overdue, upgrade, newer-method, update, backup`; `record` set by Shell (cleared in `onDestroy`), session `dismissed`, derived `visible` including the update alert built from `update.svelte.ts` (install now / download / not now, installing text, error detail).
 - `Alerts.svelte` renders `visible` (warn and info styles reuse the existing banner CSS). Mount in Shell between header and nav; in `+page.svelte` only for non-record screens.
 - Shell derives: read-only (+reason), upgrade pending (hidden on the upgrade tab; action to it), newer method, overdue count from `data.actions` (action "Ver" → overview, dismissible), backup reminder (spec §4.3 rule, action runs the backup, dismissible). Remove Shell's old banner block.
+- Implementation note (2026-12-13): the backup reminder's action opens Settings and starts the backup there, so its busy state and result are visible; run state is shared in `app/src/lib/backup.svelte.ts`.
 - Acceptance: `npm run check`, `npm run build`.
 
 ### 1B.6 Settings section and notices

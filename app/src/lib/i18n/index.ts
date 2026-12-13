@@ -25,6 +25,12 @@ export function fmtDate(iso: string): string {
   return iso.split("-").reverse().join("/");
 }
 
+/** Local calendar date of a JS date as `YYYY-MM-DD`. */
+export function localISO(d: Date = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 const numberFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 4 });
 
 export function fmtNumber(n: number): string {

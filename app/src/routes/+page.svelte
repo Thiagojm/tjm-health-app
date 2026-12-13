@@ -8,7 +8,7 @@
   import CreateWizard from "$lib/components/CreateWizard.svelte";
   import AdoptWizard from "$lib/components/AdoptWizard.svelte";
   import Shell from "$lib/components/Shell.svelte";
-  import UpdateBanner from "$lib/components/UpdateBanner.svelte";
+  import Alerts from "$lib/components/Alerts.svelte";
   import { update } from "$lib/update.svelte";
 
   type Screen =
@@ -72,12 +72,13 @@
 </script>
 
 <div class="app">
-  <UpdateBanner />
   {#if screen.name === "record"}
     {#key screen.info.root}
       <Shell initial={screen.info} version={app?.app_version ?? ""} onclose={close} />
     {/key}
   {:else}
+    <!-- The record screen mounts its own, below its header. -->
+    <Alerts />
     <main class="page">
       {#if screen.name === "notices"}
         <div class="panel">
