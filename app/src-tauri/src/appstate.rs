@@ -25,6 +25,19 @@ pub struct AppState {
     pub last_backup: BTreeMap<String, u64>,
     /// Hash of each catalog prompt when it was last copied, by prompt key.
     pub seen_prompts: BTreeMap<String, String>,
+    /// Onboarding choices by canonical record root, then by person id.
+    pub onboarding: BTreeMap<String, BTreeMap<String, OnboardingState>>,
+}
+
+/// What the user set on a person's onboarding checklist (roadmap phase 2
+/// spec §4.2); the rest of the progress is read from the files.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OnboardingState {
+    /// "Abrir esta pasta no agente" was ticked.
+    pub agent_done: bool,
+    /// "Dispensar" was chosen: the checklist no longer opens by itself.
+    pub dismissed: bool,
 }
 
 impl Default for AppState {
@@ -36,6 +49,7 @@ impl Default for AppState {
             last_update_check: None,
             last_backup: BTreeMap::new(),
             seen_prompts: BTreeMap::new(),
+            onboarding: BTreeMap::new(),
         }
     }
 }
@@ -87,6 +101,13 @@ mod tests {
         s.last_backup.insert("D:\\r".into(), 1_700_000_000);
         s.seen_prompts
             .insert("analysis".into(), "0123456789abcdef".into());
+        s.onboarding.entry("D:\\r".into()).or_default().insert(
+            "ana".into(),
+            OnboardingState {
+                agent_done: true,
+                dismissed: false,
+            },
+        );
         s.save(&dir).unwrap();
         assert_eq!(AppState::load(&dir), s);
         fs::write(dir.join(FILE), "not json").unwrap();
@@ -100,6 +121,6 @@ mod tests {
         let s: AppState = serde_json::from_str(old).unwrap();
         assert!(s.notices_accepted && !s.update_check);
         assert_eq!(s.recent, ["D:\\r"]);
-        assert!(s.last_backup.is_empty() && s.seen_prompts.is_empty());
+        assert!(s.last_backup.is_empty() && s.seen_prompts.is_empty() && s.onboarding.is_empty());
     }
 }

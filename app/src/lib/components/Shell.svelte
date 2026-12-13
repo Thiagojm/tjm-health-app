@@ -15,6 +15,7 @@
   import DocumentView from "./DocumentView.svelte";
   import Upgrade from "./Upgrade.svelte";
   import AddPerson from "./AddPerson.svelte";
+  import Onboarding, { onboardingSteps } from "./Onboarding.svelte";
   import Alerts from "./Alerts.svelte";
   import { alerts, type Alert } from "$lib/alerts.svelte";
   import { backup } from "$lib/backup.svelte";
@@ -37,7 +38,8 @@
   let adding = $state(false);
   let error = $state("");
   let loadError = $state("");
-  let first = true;
+  /** Person whose first load already decided whether to open the onboarding. */
+  let autoOpened = "";
   const unlisten: (() => void)[] = [];
 
   async function refresh() {
@@ -60,9 +62,12 @@
       latest = path ? await api.readDocument(path).catch(() => null) : null;
       data = d;
       loadError = "";
-      if (first) {
-        first = false;
-        if (!d.timeline.length && !d.labs.length && !d.actions.length) tab = "start";
+      // Spec R8: on record open and on person change, open the checklist
+      // while it is neither complete nor dismissed.
+      if (autoOpened !== d.id) {
+        autoOpened = d.id;
+        const s = onboardingOf(d.id);
+        if (!s.dismissed && !onboardingSteps(d.onboarding, s).every(Boolean)) go("start");
       }
     } catch (e) {
       loadError = errorText(e);
@@ -89,7 +94,18 @@
       }
     }).catch((e) => (promptsError = errorText(e)));
   });
-  const promptsPending = $derived(prompts.some((p) => badge(p) != null));
+  // Interview block prompts live in the checklist and do not mark the tab.
+  const promptsPending = $derived(prompts.some((p) => p.group !== "interview" && badge(p) != null));
+
+  const onboardingOf = (id: string) => info.onboarding[id] ?? { agent_done: false, dismissed: false };
+  async function setOnboarding(change: { agentDone?: boolean; dismissed?: boolean }) {
+    const p = person;
+    try {
+      info.onboarding = { ...info.onboarding, [p]: await api.setOnboarding(p, change) };
+    } catch (e) {
+      error = errorText(e);
+    }
+  }
   const prompt = (key: string) => prompts.find((p) => p.key === key);
   function onseen(p: Prompt) {
     const i = prompts.findIndex((x) => x.key === p.key);
@@ -267,6 +283,14 @@
     <Upgrade status={info.upgrade} ondone={refresh} oncancel={() => go("overview")} />
   {:else if tab === "start"}
     {#if person}
+      {#if data && data.id === person}
+        {#key person}
+          <Onboarding
+            progress={data.onboarding} choices={onboardingOf(person)} {prompts} {onseen}
+            onstate={setOnboarding} ontab={go}
+          />
+        {/key}
+      {/if}
       <FirstSteps
         {prompts} error={promptsError} {onseen}
         outdated={!!info.upgrade?.needed && info.upgrade.from !== info.upgrade.to}

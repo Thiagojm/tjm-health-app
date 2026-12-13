@@ -293,6 +293,28 @@ export const ptBR = {
   "settings.backup_plain": "O arquivo .zip não é criptografado. Guarde-o em um local seguro.",
 
   // First steps
+  // Onboarding checklist (roadmap phase 2 spec §4.2)
+  "onboarding.title": "Montar o prontuário",
+  "onboarding.progress": "{done} de {total} passos",
+  "onboarding.dismiss": "Dispensar",
+  "onboarding.show": "Ver os passos",
+  "onboarding.hide": "Esconder os passos",
+  "onboarding.done": "feito",
+  "onboarding.pending": "a fazer",
+  "onboarding.complete": "Prontuário inicial pronto. Daqui em diante, use os pedidos do dia a dia, abaixo.",
+  "onboarding.agent.title": "Abrir esta pasta no agente",
+  "onboarding.agent.text":
+    "No Claude Desktop, vá na aba Code e escolha esta pasta; outros agentes leem o AGENTS.md dela. Os detalhes estão em “Como usar”, abaixo.",
+  "onboarding.agent.done": "Feito: a pasta está aberta no agente",
+  "onboarding.interview.title": "Entrevista",
+  "onboarding.interview.text":
+    "Um pedido por bloco: copie, cole no agente e responda às perguntas. O bloco fica marcado quando o arquivo dele é preenchido.",
+  "onboarding.exams.title": "Exames antigos",
+  "onboarding.exams.text": "Coloque os laudos na Inbox (arraste os arquivos para a janela) e peça a importação.",
+  "onboarding.exams.inbox": "Ir para a Inbox",
+  "onboarding.analysis.title": "Primeira análise",
+  "onboarding.analysis.text": "Com os exames importados, peça uma análise do prontuário.",
+
   "start.how": "Como usar",
   "start.how_text.a":
     "O app não tem IA embutida. Quem lê os laudos e atualiza os arquivos é um agente de IA com acesso a esta pasta; as regras dele estão no",

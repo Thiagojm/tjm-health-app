@@ -2,6 +2,7 @@
 //! so they can be tested directly: inspect, install, adopt and config plans,
 //! inbox copy, git, and the read-only guard.
 
+use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::fs;
 use std::io;
@@ -14,6 +15,7 @@ use hr_core::plan::{self, Applied, Choice, Plan};
 use hr_core::upgrade;
 use serde::{Deserialize, Serialize};
 
+use crate::appstate::OnboardingState;
 use crate::confine;
 
 // ---------------------------------------------------------------- inspect
@@ -547,6 +549,8 @@ pub struct RecordInfo {
     pub upgrade: Option<upgrade::Status>,
     /// Unix time of this record's last backup (filled from the app state).
     pub last_backup: Option<u64>,
+    /// Onboarding choices by person id (filled from the app state).
+    pub onboarding: BTreeMap<String, OnboardingState>,
 }
 
 #[derive(Deserialize)]
@@ -590,6 +594,7 @@ pub fn record_info(root: &Path) -> Result<RecordInfo, String> {
         git_available: git_available(),
         upgrade: None,
         last_backup: None,
+        onboarding: BTreeMap::new(),
     };
     match hr_core::load(&r, None) {
         Ok(rec) => {

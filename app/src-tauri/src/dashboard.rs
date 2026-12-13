@@ -140,6 +140,7 @@ pub struct PersonData {
     pub measurements: Vec<MetricChart>,
     pub violations: Vec<String>,
     pub inbox_count: usize,
+    pub onboarding: Onboarding,
 }
 
 /// Today as `YYYY-MM-DD` (UTC), from the backup timestamp helper.
@@ -167,7 +168,78 @@ pub fn load_person(root: &Path, id: &str, today: &str) -> Result<PersonData, Str
         measurements: measurement_charts(&record.reference.metrics.rows, person),
         violations: record.violations.iter().map(|v| v.to_string()).collect(),
         inbox_count: record.inbox_count,
+        onboarding: onboarding(root, person),
     })
+}
+
+// ----------------------------------------------------------------- onboarding
+
+/// Interview blocks of the onboarding checklist (roadmap phase 2 spec §4.2):
+/// prompt key → the person files that block fills.
+pub const INTERVIEW_BLOCKS: [(&str, &[&str]); 5] = [
+    ("interview_personal", &["01-personal-data.md"]),
+    ("interview_history", &["02-past-history.md"]),
+    ("interview_family", &["03-family-history.md"]),
+    (
+        "interview_medications",
+        &["04-medications.md", "05-allergies-vaccines.md"],
+    ),
+    ("interview_habits", &["06-habits.md", "07-measurements.md"]),
+];
+
+/// Onboarding progress read from the files.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Onboarding {
+    /// Interview block key → every file of the block differs from its skeleton.
+    pub blocks: BTreeMap<String, bool>,
+    /// `lab-results.csv` has a row, or a document exists under `exams/`.
+    pub has_exams: bool,
+    /// A file exists in `analyses/`.
+    pub has_analysis: bool,
+}
+
+/// Line endings and trailing whitespace do not count as an edit.
+fn normalized(text: &str) -> String {
+    text.lines()
+        .map(str::trim_end)
+        .collect::<Vec<_>>()
+        .join("\n")
+        .trim_end()
+        .to_string()
+}
+
+/// A person file counts as filled when it differs from `templates/person/`;
+/// without a template (an adopted folder) it must exist and not be empty.
+fn filled(root: &Path, person: &Person, file: &str) -> bool {
+    let Ok(text) = std::fs::read_to_string(root.join(&person.path).join(file)) else {
+        return false;
+    };
+    match std::fs::read_to_string(root.join("templates/person").join(file)) {
+        Ok(skeleton) => normalized(&text) != normalized(&skeleton),
+        Err(_) => !text.trim().is_empty(),
+    }
+}
+
+pub fn onboarding(root: &Path, person: &Person) -> Onboarding {
+    let exams = format!("{}/exams/", person.path);
+    let has_analysis = std::fs::read_dir(root.join(&person.path).join("analyses"))
+        .map(|dir| {
+            dir.flatten()
+                .any(|e| !e.file_name().to_string_lossy().starts_with('.'))
+        })
+        .unwrap_or(false);
+    Onboarding {
+        blocks: INTERVIEW_BLOCKS
+            .iter()
+            .map(|(key, files)| {
+                let done = files.iter().all(|f| filled(root, person, f));
+                (key.to_string(), done)
+            })
+            .collect(),
+        has_exams: !person.lab_results.rows.is_empty()
+            || person.events.iter().any(|e| e.path.starts_with(&exams)),
+        has_analysis,
+    }
 }
 
 fn in_person(person: &Person, rel: &str) -> Option<String> {
@@ -711,6 +783,69 @@ mod tests {
         assert!(!is_overdue("2026-06", "2026-06-15"));
         assert!(is_overdue("2026-06-14", "2026-06-15"));
         assert!(!is_overdue("", "2026-06-15"));
+    }
+
+    #[test]
+    fn onboarding_progress() {
+        let root = std::env::temp_dir().join(format!("hr-onboarding-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let dir = root.join("people/ana");
+        let tpl = root.join("templates/person");
+        std::fs::create_dir_all(dir.join("analyses")).unwrap();
+        std::fs::create_dir_all(&tpl).unwrap();
+        for (_, files) in INTERVIEW_BLOCKS {
+            for f in files {
+                std::fs::write(tpl.join(f), "# T\n\n| a |\n").unwrap();
+                std::fs::write(dir.join(f), "# T\n\n| a |\n").unwrap();
+            }
+        }
+        std::fs::write(dir.join("analyses/.gitkeep"), "").unwrap();
+        let mut p = person();
+        let o = onboarding(&root, &p);
+        assert!(o.blocks.values().all(|done| !done) && o.blocks.len() == 5);
+        assert!(!o.has_exams && !o.has_analysis);
+
+        // CRLF and trailing spaces are not an edit.
+        std::fs::write(
+            dir.join("01-personal-data.md"),
+            "# T  \r\n\r\n| a |\r\n\r\n",
+        )
+        .unwrap();
+        assert!(!onboarding(&root, &p).blocks["interview_personal"]);
+        // A real edit is.
+        std::fs::write(dir.join("01-personal-data.md"), "# T\n\n| Ana |\n").unwrap();
+        assert!(onboarding(&root, &p).blocks["interview_personal"]);
+        // A two-file block needs both files.
+        std::fs::write(dir.join("04-medications.md"), "# T\n\n| x |\n").unwrap();
+        assert!(!onboarding(&root, &p).blocks["interview_medications"]);
+        std::fs::write(dir.join("05-allergies-vaccines.md"), "# T\n\n| y |\n").unwrap();
+        assert!(onboarding(&root, &p).blocks["interview_medications"]);
+        // Missing template: done when the person file is non-empty.
+        std::fs::remove_file(tpl.join("03-family-history.md")).unwrap();
+        assert!(onboarding(&root, &p).blocks["interview_family"]);
+        std::fs::write(dir.join("03-family-history.md"), " \n").unwrap();
+        assert!(!onboarding(&root, &p).blocks["interview_family"]);
+        // Missing person file: not done.
+        std::fs::remove_file(dir.join("02-past-history.md")).unwrap();
+        assert!(!onboarding(&root, &p).blocks["interview_history"]);
+
+        std::fs::write(dir.join("analyses/2026-06-20_review.md"), "x").unwrap();
+        assert!(onboarding(&root, &p).has_analysis);
+        p.lab_results
+            .rows
+            .push(row("2026-01-01", "1", "", ("", "")));
+        assert!(onboarding(&root, &p).has_exams);
+        p.lab_results.rows.clear();
+        p.events.push(Event {
+            path: "people/ana/exams/imaging/2026-02-01_us-abdomen.md".into(),
+            name: "2026-02-01_us-abdomen.md".into(),
+            folder_type: "imaging",
+            read_error: None,
+            problems: vec![],
+            frontmatter: None,
+        });
+        assert!(onboarding(&root, &p).has_exams);
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

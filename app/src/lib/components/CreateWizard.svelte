@@ -108,6 +108,12 @@
         git,
         identity: identityNeeded ? identity : null,
       });
+      // Spec R5: a clean install goes straight to the record, where the
+      // onboarding opens; warnings or violations keep the report on screen.
+      if (!report.warnings.length && !report.violations.length) {
+        onopen(folder.path);
+        return;
+      }
       step = 5;
     } catch (e) {
       error = errorText(e);

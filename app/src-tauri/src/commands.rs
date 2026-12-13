@@ -12,7 +12,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_log::log;
 use tauri_plugin_opener::OpenerExt;
 
-use crate::appstate::AppState;
+use crate::appstate::{AppState, OnboardingState};
 use crate::dashboard::{self, Document, PersonData};
 use crate::ops::{self, CopyResult, FolderInfo, Identity, PlanView, RecordInfo, Report};
 use crate::{backup, confine, watch};
@@ -290,7 +290,7 @@ pub fn record_info(app: AppHandle, session: State<SessionState>) -> Result<Recor
     Ok(with_backup(&app, &root, ops::record_info(&root)?))
 }
 
-/// Key of a record in `AppState::last_backup`.
+/// Key of a record in `AppState::last_backup` and `AppState::onboarding`.
 fn backup_key(root: &Path) -> String {
     root.canonicalize()
         .unwrap_or_else(|_| root.to_path_buf())
@@ -298,14 +298,44 @@ fn backup_key(root: &Path) -> String {
         .into_owned()
 }
 
+/// Fills the per-record parts of the app state (last backup, onboarding).
 fn with_backup(app: &AppHandle, root: &Path, mut info: RecordInfo) -> RecordInfo {
     if let Ok(dir) = config_dir(app) {
-        info.last_backup = AppState::load(&dir)
-            .last_backup
-            .get(&backup_key(root))
-            .copied();
+        let mut state = AppState::load(&dir);
+        let key = backup_key(root);
+        info.last_backup = state.last_backup.get(&key).copied();
+        info.onboarding = state.onboarding.remove(&key).unwrap_or_default();
     }
     info
+}
+
+/// Sets a person's onboarding choices; `None` keeps the stored value.
+#[tauri::command]
+pub fn set_onboarding(
+    app: AppHandle,
+    session: State<SessionState>,
+    person: String,
+    agent_done: Option<bool>,
+    dismissed: Option<bool>,
+) -> Result<OnboardingState, String> {
+    let root = root(&session)?;
+    let dir = config_dir(&app)?;
+    let mut state = AppState::load(&dir);
+    let entry = state
+        .onboarding
+        .entry(backup_key(&root))
+        .or_default()
+        .entry(person)
+        .or_default();
+    if let Some(v) = agent_done {
+        entry.agent_done = v;
+    }
+    if let Some(v) = dismissed {
+        entry.dismissed = v;
+    }
+    let out = *entry;
+    state.save(&dir).map_err(|e| e.to_string())?;
+    Ok(out)
 }
 
 #[derive(Serialize)]

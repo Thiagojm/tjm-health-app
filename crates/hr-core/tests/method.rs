@@ -260,6 +260,11 @@ fn prompts_are_filled_in() {
             "record_measurements",
             "prepare_visit",
             "fix_validation",
+            "interview_personal",
+            "interview_history",
+            "interview_family",
+            "interview_medications",
+            "interview_habits",
         ]
     );
     let groups: Vec<&str> = ps.iter().map(|p| p.group.as_str()).collect();
@@ -273,7 +278,12 @@ fn prompts_are_filled_in() {
             "routine",
             "routine",
             "routine",
-            "maintenance"
+            "maintenance",
+            "interview",
+            "interview",
+            "interview",
+            "interview",
+            "interview",
         ]
     );
     for p in &ps {

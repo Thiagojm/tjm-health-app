@@ -58,6 +58,8 @@ Files in `inbox/` may have been copied there by the app; the user's original sta
 
 Short thematic blocks, in order: personal data and attending physicians → past history → family history → medications, supplements, allergies, vaccines → habits and current measurements. Ask a few questions at a time. At the end of each block write the corresponding file(s), add known conditions to `problems.csv`, update `timeline.md` for dated events, validate, show the summary, and follow **Saving changes**.
 
+When the user asks for a single block, do only that block: write its file(s), show the summary, follow **Saving changes**, and stop.
+
 To resume an interview, read the person's existing files first and list what is already filled. Continue from the first incomplete block. Never ask again about items that are already filled, unless the user wants to review them.
 
 ## Recording a visit

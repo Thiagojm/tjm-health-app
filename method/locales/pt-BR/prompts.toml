@@ -2,7 +2,8 @@
 # A ordem do arquivo é a ordem na tela. {{name}} e {{person}} são substituídos pelo
 # nome e pelo id da pessoa selecionada. `sections` lista as seções do AGENTS.md que o
 # texto usa; um teste confere que elas existem em todas as variantes do AGENTS.md.
-# group: start | routine | maintenance
+# group: start | routine | maintenance | interview (os blocos da entrevista: aparecem só
+# no checklist de primeiros passos, fora do catálogo).
 
 [[prompt]]
 key = "interview"
@@ -77,3 +78,49 @@ when = "Quando a Visão geral mostra problemas na validação."
 expect = "O agente corrige cada problema, pergunta quando falta informação e roda o validador até não haver erros."
 sections = ["Validator"]
 text = "A validação do prontuário encontrou problemas. Siga a seção Validator do AGENTS.md para corrigi-los, começando pelos arquivos de {{name}} (people/{{person}}/). Não invente dados: se faltar informação, me pergunte."
+
+[[prompt]]
+key = "interview_personal"
+group = "interview"
+label = "Dados pessoais"
+when = "Nome, nascimento, tipo sanguíneo, contato de emergência e os médicos que acompanham."
+expect = "O agente faz poucas perguntas por vez, preenche 01-personal-data.md e mostra um resumo antes de salvar."
+sections = ["Interview"]
+text = "Vamos preencher só o bloco de dados pessoais e médicos assistentes do prontuário de {{name}} (people/{{person}}/), em 01-personal-data.md. Siga a seção Interview do AGENTS.md: poucas perguntas por vez, e mostre o resumo antes de salvar."
+
+[[prompt]]
+key = "interview_history"
+group = "interview"
+label = "Antecedentes pessoais"
+when = "Doenças, cirurgias, internações e traumas, com as datas aproximadas."
+expect = "O agente faz poucas perguntas por vez, preenche 02-past-history.md e mostra um resumo antes de salvar."
+sections = ["Interview"]
+text = "Vamos preencher só o bloco de doenças, cirurgias, internações e traumas do prontuário de {{name}} (people/{{person}}/), em 02-past-history.md. Siga a seção Interview do AGENTS.md: poucas perguntas por vez, e mostre o resumo antes de salvar."
+
+[[prompt]]
+key = "interview_family"
+group = "interview"
+label = "Antecedentes familiares"
+when = "Doenças de pais, irmãos e avós, e a idade em que começaram."
+expect = "O agente faz poucas perguntas por vez, preenche 03-family-history.md e mostra um resumo antes de salvar."
+sections = ["Interview"]
+text = "Vamos preencher só o bloco de doenças na família do prontuário de {{name}} (people/{{person}}/), em 03-family-history.md. Siga a seção Interview do AGENTS.md: poucas perguntas por vez, e mostre o resumo antes de salvar."
+
+[[prompt]]
+key = "interview_medications"
+group = "interview"
+label = "Medicações, alergias e vacinas"
+when = "Remédios e suplementos em uso e antigos, alergias, reações e a carteira de vacinação."
+before = "Tenha à mão as caixas ou receitas dos remédios e o cartão de vacina, se houver."
+expect = "O agente faz poucas perguntas por vez, preenche 04-medications.md e 05-allergies-vaccines.md e mostra um resumo antes de salvar."
+sections = ["Interview"]
+text = "Vamos preencher só o bloco de medicações, suplementos, alergias e vacinas do prontuário de {{name}} (people/{{person}}/), em 04-medications.md e 05-allergies-vaccines.md. Siga a seção Interview do AGENTS.md: poucas perguntas por vez, e mostre o resumo antes de salvar."
+
+[[prompt]]
+key = "interview_habits"
+group = "interview"
+label = "Hábitos e medidas"
+when = "Sono, atividade física, alimentação, álcool, tabaco, e medidas como peso, altura e pressão."
+expect = "O agente faz poucas perguntas por vez, preenche 06-habits.md e 07-measurements.md e mostra um resumo antes de salvar."
+sections = ["Interview"]
+text = "Vamos preencher só o bloco de hábitos e medidas atuais do prontuário de {{name}} (people/{{person}}/), em 06-habits.md e 07-measurements.md. Siga a seção Interview do AGENTS.md: poucas perguntas por vez, e mostre o resumo antes de salvar."

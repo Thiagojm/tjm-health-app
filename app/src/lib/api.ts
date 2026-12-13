@@ -102,6 +102,21 @@ export interface RecordInfo {
   upgrade: UpgradeStatus | null;
   /** Unix seconds of this record's last backup made by the app. */
   last_backup: number | null;
+  /** Onboarding choices by person id. */
+  onboarding: Record<string, OnboardingState>;
+}
+
+export interface OnboardingState {
+  agent_done: boolean;
+  dismissed: boolean;
+}
+
+/** Onboarding progress read from the files (roadmap phase 2 spec §4.2). */
+export interface Onboarding {
+  /** Interview block prompt key → done. */
+  blocks: Record<string, boolean>;
+  has_exams: boolean;
+  has_analysis: boolean;
 }
 
 export interface BackupResult {
@@ -120,7 +135,7 @@ export interface UpgradeStatus {
 
 export interface Prompt {
   key: string;
-  group: "start" | "routine" | "maintenance";
+  group: "start" | "routine" | "maintenance" | "interview";
   label: string;
   /** When to use it. */
   when: string;
@@ -236,6 +251,7 @@ export interface PersonData {
   measurements: MetricChart[];
   violations: string[];
   inbox_count: number;
+  onboarding: Onboarding;
 }
 
 export interface Document {
@@ -283,6 +299,8 @@ export const api = {
   copyToInbox: (paths: string[]) => invoke<CopyResult[]>("copy_to_inbox", { paths }),
   prompts: (person: string) => invoke<Prompt[]>("prompts", { person }),
   markPromptSeen: (key: string, hash: string) => invoke<void>("mark_prompt_seen", { key, hash }),
+  setOnboarding: (person: string, change: { agentDone?: boolean; dismissed?: boolean }) =>
+    invoke<OnboardingState>("set_onboarding", { person, agentDone: change.agentDone ?? null, dismissed: change.dismissed ?? null }),
   openFolder: () => invoke<void>("open_folder"),
   openLogDir: () => invoke<void>("open_log_dir"),
   loadPerson: (id: string) => invoke<PersonData>("load_person", { id }),
