@@ -1,22 +1,23 @@
 <script lang="ts">
   import { api } from "$lib/api";
   import { update } from "$lib/update.svelte";
+  import { t } from "$lib/i18n";
 </script>
 
 {#if update.available && !update.dismissed}
   {@const u = update.available}
   <div class="update">
     {#if update.installing}
-      <span>Baixando e instalando a versão {u.version}… O app vai reiniciar.</span>
+      <span>{t("update.installing", { version: u.version })}</span>
     {:else}
-      <span>Nova versão disponível: {u.version}.</span>
+      <span>{t("update.available", { version: u.version })}</span>
       <span class="actions">
         {#if u.can_install}
-          <button class="primary" onclick={() => update.install()}>Atualizar agora</button>
+          <button class="primary" onclick={() => update.install()}>{t("update.install_now")}</button>
         {:else}
-          <button class="primary" onclick={() => api.openExternal(u.releases_url)}>Baixar no GitHub</button>
+          <button class="primary" onclick={() => api.openExternal(u.releases_url)}>{t("update.download")}</button>
         {/if}
-        <button onclick={() => (update.dismissed = true)}>Agora não</button>
+        <button onclick={() => (update.dismissed = true)}>{t("update.not_now")}</button>
       </span>
     {/if}
     {#if update.error}<span class="err">{update.error}</span>{/if}

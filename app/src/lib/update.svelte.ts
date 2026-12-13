@@ -1,6 +1,7 @@
 // Shared update state: the startup check runs once per session; "Sobre" can
 // run a manual check, and the banner offers the update.
 import { api, errorText, type UpdateInfo } from "$lib/api";
+import { t } from "$lib/i18n";
 
 class UpdateState {
   available: UpdateInfo | null = $state(null);
@@ -22,7 +23,7 @@ class UpdateState {
     try {
       this.available = await api.updateCheck(true);
       this.dismissed = false;
-      return this.available ? `Versão ${this.available.version} disponível.` : "Você já está na versão mais recente.";
+      return this.available ? t("update.found", { version: this.available.version }) : t("update.latest");
     } catch (e) {
       return errorText(e);
     }

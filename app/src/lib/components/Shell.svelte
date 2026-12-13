@@ -14,6 +14,7 @@
   import Timeline from "./Timeline.svelte";
   import DocumentView from "./DocumentView.svelte";
   import Upgrade from "./Upgrade.svelte";
+  import { t } from "$lib/i18n";
 
   let { initial, version, onclose }: { initial: RecordInfo; version: string; onclose: () => void } = $props();
 
@@ -118,14 +119,14 @@
   onDestroy(() => unlisten.forEach((u) => u()));
 
   const tabs = $derived([
-    ["overview", "Visão geral"],
-    ["labs", "Exames"],
-    ["measurements", "Medidas"],
-    ["timeline", "Linha do tempo"],
-    ["inbox", `Inbox (${info.inbox_count})`],
-    ["start", "Primeiros passos"],
-    ["settings", "Configurações"],
-    ["about", "Sobre"],
+    ["overview", t("tab.overview")],
+    ["labs", t("tab.labs")],
+    ["measurements", t("tab.measurements")],
+    ["timeline", t("tab.timeline")],
+    ["inbox", t("tab.inbox", { count: info.inbox_count })],
+    ["start", t("tab.start")],
+    ["settings", t("tab.settings")],
+    ["about", t("tab.about")],
   ]);
 
   function go(key: string) {
@@ -136,42 +137,41 @@
 
 <header>
   <div class="row">
-    <strong>Registro de Saúde</strong>
+    <strong>{t("app.name")}</strong>
     <code class="path" title={info.root}>{info.root}</code>
   </div>
   <div class="row">
     {#if info.people.length > 1}
-      <select bind:value={person} aria-label="Pessoa">
+      <select bind:value={person} aria-label={t("shell.person")}>
         {#each info.people as p}<option value={p.id}>{p.name}</option>{/each}
       </select>
     {:else if info.people.length === 1}
       <span>{info.people[0].name}</span>
     {/if}
-    <button onclick={() => api.openFolder()}>Abrir pasta</button>
-    <button onclick={onclose}>Trocar registro</button>
+    <button onclick={() => api.openFolder()}>{t("common.open_folder")}</button>
+    <button onclick={onclose}>{t("shell.switch")}</button>
   </div>
 </header>
 
 {#if info.read_only}
   <div class="warn banner">
-    <strong>Somente leitura.</strong> Esta pasta foi gravada por uma versão mais nova do app; atualize o app.
-    Instalação, atualização e cópia para a inbox estão desativadas.
+    <strong>{t("shell.read_only")}</strong> {t("shell.read_only_text")}
     {#if info.read_only_reason}<div class="muted">{info.read_only_reason}</div>{/if}
   </div>
 {:else if info.upgrade?.needed && tab !== "upgrade"}
   <div class="info banner row">
     <span>
       {#if info.upgrade.from === info.upgrade.to}
-        As configurações deste registro mudaram fora do app; os arquivos do método podem ser regenerados.
+        {t("shell.settings_changed")}
       {:else}
-        Há uma versão nova do método ({info.upgrade.from} → {info.upgrade.to}).
+        {t("shell.method_new", { from: info.upgrade.from, to: info.upgrade.to })}
       {/if}
     </span>
-    <button class="primary" onclick={() => go("upgrade")}>Revisar atualização</button>
+    <button class="primary" onclick={() => go("upgrade")}>{t("shell.review_upgrade")}</button>
   </div>
 {:else if info.upgrade?.newer}
   <div class="warn banner">
-    Este registro foi atualizado por uma versão mais nova do app (método {info.upgrade.from}). Atualize o app; nada é alterado aqui.
+    {t("shell.newer", { from: info.upgrade.from })}
   </div>
 {/if}
 
@@ -193,7 +193,7 @@
   {:else if tab === "upgrade" && info.upgrade}
     <Upgrade status={info.upgrade} ondone={refresh} oncancel={() => go("overview")} />
   {:else if tab === "start"}
-    {#if person}<FirstSteps {person} />{:else}<p>Nenhuma pessoa em <code>people/</code>.</p>{/if}
+    {#if person}<FirstSteps {person} />{:else}<p>{t("shell.no_people.a")} <code>people/</code>{t("shell.no_people.b")}</p>{/if}
   {:else if tab === "inbox"}
     <Inbox readOnly={info.read_only} count={info.inbox_count} {results} oncopy={copy} />
   {:else if tab === "settings"}
@@ -201,9 +201,9 @@
   {:else if tab === "about"}
     <About {version} />
   {:else if loadError}
-    <div class="error">Não foi possível ler os dados: {loadError}</div>
+    <div class="error">{t("shell.load_error", { error: loadError })}</div>
   {:else if !data}
-    <p class="muted">Carregando…</p>
+    <p class="muted">{t("common.loading")}</p>
   {:else if tab === "overview"}
     <Overview {data} {latest} readOnly={info.read_only} onopen={open} ontab={go} />
   {:else if tab === "labs"}
@@ -216,7 +216,7 @@
   {#if error}<div class="error">{error}</div>{/if}
 </main>
 
-{#if dragging}<div class="dropzone">Solte para copiar para a inbox</div>{/if}
+{#if dragging}<div class="dropzone">{t("shell.drop")}</div>{/if}
 
 <style>
   header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.6rem 1.25rem; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }

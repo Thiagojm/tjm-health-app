@@ -1,26 +1,26 @@
 <script lang="ts">
   import type { TimelineItem } from "$lib/api";
-  import { brDate, KIND_LABEL } from "$lib/text";
+  import { fmtDate, label, t } from "$lib/i18n";
 
   let { items, onopen }: { items: TimelineItem[]; onopen: (path: string) => void } = $props();
 </script>
 
 {#if items.length === 0}
-  <p class="muted">Nada registrado ainda.</p>
+  <p class="muted">{t("common.nothing_yet")}</p>
 {:else}
   <ul class="plain timeline">
-    {#each items as t}
+    {#each items as item}
       <li>
-        <div class="date">{brDate(t.date)}</div>
+        <div class="date">{fmtDate(item.date)}</div>
         <div>
-          <span class="badge kind-{t.kind}">{KIND_LABEL[t.kind] ?? t.kind}</span>
-          {#if t.path}
-            <button class="link" onclick={() => t.path && onopen(t.path)}>{t.title}</button>
+          <span class="badge kind-{item.kind}">{label("kind", item.kind)}</span>
+          {#if item.path}
+            <button class="link" onclick={() => item.path && onopen(item.path)}>{item.title}</button>
           {:else}
-            {t.title}
+            {item.title}
           {/if}
-          {#if t.from_timeline}<span class="muted small">(de timeline.md)</span>{/if}
-          {#each t.attachments as att}
+          {#if item.from_timeline}<span class="muted small">{t("timeline.from_file")}</span>{/if}
+          {#each item.attachments as att}
             <div><button class="link small" onclick={() => onopen(att)}>📎 {att.split("/").pop()}</button></div>
           {/each}
         </div>

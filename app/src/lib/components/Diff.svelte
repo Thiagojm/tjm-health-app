@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   let { patch }: { patch: string } = $props();
   let sideBySide = $state(true);
 
@@ -41,9 +42,9 @@
 </script>
 
 {#if lines.every((l) => l.trim() === "")}
-  <p class="muted">Sem diferenças.</p>
+  <p class="muted">{t("diff.none")}</p>
 {:else}
-  <label class="row muted toggle"><input type="checkbox" bind:checked={sideBySide} /> Lado a lado (esquerda: o seu; direita: o que será escrito)</label>
+  <label class="row muted toggle"><input type="checkbox" bind:checked={sideBySide} /> {t("diff.side_by_side")}</label>
   {#if sideBySide}
     <div class="diff side">
       {#each rows as r}

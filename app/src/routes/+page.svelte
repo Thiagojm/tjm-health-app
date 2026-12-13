@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { api, errorText, type AppStateView, type FolderInfo, type RecordInfo } from "$lib/api";
-  import { DISCLAIMER } from "$lib/text";
+  import { t } from "$lib/i18n";
   import Notices from "$lib/components/Notices.svelte";
   import Home from "$lib/components/Home.svelte";
   import CreateWizard from "$lib/components/CreateWizard.svelte";
@@ -51,15 +51,15 @@
 
   async function pick() {
     error = "";
-    const path = await openDialog({ directory: true, title: "Abrir a pasta do registro" });
+    const path = await openDialog({ directory: true, title: t("page.pick_title") });
     if (typeof path !== "string") return;
     try {
       const f = await api.inspectFolder(path);
       if (f.kind === "record") await openRecord(f.path);
       else if (f.kind === "adoptable") screen = { name: "adopt", folder: f };
       else if (f.kind === "empty" || f.kind === "missing")
-        error = "Esta pasta está vazia. Use “Criar um registro novo”.";
-      else error = "Esta pasta não parece um registro de saúde (não tem .health/ nem people/).";
+        error = t("page.folder_empty");
+      else error = t("page.not_record");
     } catch (e) {
       error = errorText(e);
     }
@@ -81,7 +81,7 @@
     <main class="page">
       {#if screen.name === "notices"}
         <div class="panel">
-          <h1>Antes de começar</h1>
+          <h1>{t("notices.title")}</h1>
           <Notices onaccept={accept} />
         </div>
       {:else if screen.name === "home" && app}
@@ -99,7 +99,7 @@
       {#if error}<div class="error">{error}</div>{/if}
     </main>
   {/if}
-  <footer>{DISCLAIMER} Análises feitas por IA podem conter erros.</footer>
+  <footer>{t("disclaimer")} {t("footer.ai")}</footer>
 </div>
 
 <style>

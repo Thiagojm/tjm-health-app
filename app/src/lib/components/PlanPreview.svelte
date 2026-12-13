@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Choice, ItemView, PlanView } from "$lib/api";
-  import { ACTION_LABEL } from "$lib/text";
+  import { label, t } from "$lib/i18n";
   import Diff from "./Diff.svelte";
 
   let {
@@ -33,19 +33,19 @@
     switch (i.action) {
       case "conflict":
         return [
-          ["keep-mine", `Manter o meu (a versão nova fica em ${i.path}.new)`],
-          ["take-new", "Usar a versão nova (o meu vai para a cópia de segurança)"],
+          ["keep-mine", t("plan.keep_mine", { path: i.path })],
+          ["take-new", t("plan.take_new")],
         ];
       case "merge":
         return [
-          ["apply", "Mesclar (recomendado)"],
-          ["keep-mine", `Manter o meu (a versão nova fica em ${i.path}.new)`],
-          ["take-new", "Usar a versão nova (o meu vai para a cópia de segurança)"],
+          ["apply", t("plan.merge_recommended")],
+          ["keep-mine", t("plan.keep_mine", { path: i.path })],
+          ["take-new", t("plan.take_new")],
         ];
       case "restore":
         return [
-          ["apply", "Restaurar"],
-          ["keep-deleted", "Deixar apagado"],
+          ["apply", t("plan.restore")],
+          ["keep-deleted", t("plan.keep_deleted")],
         ];
       default:
         return [];
@@ -61,7 +61,7 @@
 </script>
 
 <p class="muted">
-  Nada foi escrito ainda. Revise cada arquivo; arquivos substituídos vão antes para
+  {t("plan.nothing_written")}
   <code>.health/backups/</code>.
 </p>
 
@@ -69,13 +69,13 @@
   {#each visible as i (i.path)}
     <li>
       <div class="row">
-        <span class="badge {i.action}">{ACTION_LABEL[i.action]}</span>
+        <span class="badge {i.action}">{label("action", i.action)}</span>
         <button class="link" onclick={() => (open[i.path] = !open[i.path])}>{i.path}</button>
       </div>
       {#if options(i).length}
         <div class="choices">
-          {#each options(i) as [value, label]}
-            <label class="row"><input type="radio" bind:group={choices[i.path]} {value} /> {label}</label>
+          {#each options(i) as [value, text]}
+            <label class="row"><input type="radio" bind:group={choices[i.path]} {value} /> {text}</label>
           {/each}
         </div>
       {/if}
@@ -84,20 +84,20 @@
   {/each}
 </ul>
 {#if hidden > 0}
-  <label class="row muted"><input type="checkbox" bind:checked={showUnchanged} /> Mostrar {hidden} arquivo(s) sem alteração</label>
+  <label class="row muted"><input type="checkbox" bind:checked={showUnchanged} /> {t("plan.show_unchanged", { count: hidden })}</label>
 {/if}
 
 {#if plan.create_if_absent.length}
-  <h3>Arquivos de dados criados (só os que faltam)</h3>
+  <h3>{t("plan.created_data")}</h3>
   <ul class="muted">
     {#each plan.create_if_absent as p}<li><code>{p}</code></li>{/each}
   </ul>
 {/if}
 
 <div class="actions">
-  <button onclick={oncancel} disabled={busy}>Cancelar</button>
+  <button onclick={oncancel} disabled={busy}>{t("common.cancel")}</button>
   <button class="primary" onclick={() => onapply(choices)} disabled={busy}>
-    {busy ? "Aplicando…" : "Aplicar"}
+    {busy ? t("plan.applying") : t("plan.apply")}
   </button>
 </div>
 

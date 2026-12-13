@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { AppStateView } from "$lib/api";
+  import { t } from "$lib/i18n";
   let {
     state,
     oncreate,
@@ -14,19 +15,19 @@
 </script>
 
 <div class="panel">
-  <h1>Registro de Saúde</h1>
-  <p>Organize prontuário, exames e análises numa pasta sua, mantida pelo seu agente de IA.</p>
+  <h1>{t("app.name")}</h1>
+  <p>{t("home.tagline")}</p>
   <div class="row start">
-    <button class="primary" onclick={oncreate}>Criar um registro novo</button>
-    <button onclick={onpick}>Abrir um registro existente…</button>
+    <button class="primary" onclick={oncreate}>{t("home.create")}</button>
+    <button onclick={onpick}>{t("home.open")}</button>
   </div>
   {#if state.recent.length}
-    <h2>Recentes</h2>
+    <h2>{t("home.recent")}</h2>
     <ul class="plain">
       {#each state.recent as r}
         <li>
           <button class="link" disabled={!r.exists} onclick={() => onopen(r.path)}>{r.path}</button>
-          {#if !r.exists}<span class="muted"> (não encontrado)</span>{/if}
+          {#if !r.exists}<span class="muted"> {t("home.not_found")}</span>{/if}
         </li>
       {/each}
     </ul>

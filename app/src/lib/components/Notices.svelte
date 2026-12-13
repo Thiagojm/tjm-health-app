@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { NOTICES } from "$lib/text";
+  import { t } from "$lib/i18n";
+
+  const NOTICES = ["notices.0", "notices.1", "notices.2", "notices.3", "notices.4"] as const;
 
   /** Without `onaccept` the notices are shown for reading only ("Sobre"). */
   let { onaccept }: { onaccept?: () => void } = $props();
@@ -8,16 +10,16 @@
 
 <ol class="notices">
   {#each NOTICES as n}
-    <li>{n}</li>
+    <li>{t(n)}</li>
   {/each}
 </ol>
 {#if onaccept}
   <label class="row accept">
     <input type="checkbox" bind:checked={accepted} />
-    Li e entendi os avisos acima.
+    {t("notices.accept")}
   </label>
   <div class="actions">
-    <button class="primary" disabled={!accepted} onclick={onaccept}>Continuar</button>
+    <button class="primary" disabled={!accepted} onclick={onaccept}>{t("notices.continue")}</button>
   </div>
 {/if}
 

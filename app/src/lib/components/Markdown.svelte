@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api, errorText, type Document } from "$lib/api";
   import { classifyLink, render } from "$lib/markdown";
+  import { t } from "$lib/i18n";
 
   let { doc, onopen }: { doc: Document; onopen: (path: string) => void } = $props();
   let error = $state("");
@@ -16,7 +17,7 @@
     error = "";
     if (target.kind === "external") api.openExternal(target.url).catch((x) => (error = errorText(x)));
     else if (target.kind === "document" || target.kind === "file") onopen(target.path);
-    else error = `link não suportado: ${href}`;
+    else error = t("markdown.unsupported", { href });
   }
 </script>
 

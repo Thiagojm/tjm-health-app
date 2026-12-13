@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Panel } from "$lib/api";
   import { labOption, FLAG_COLOR } from "$lib/charts";
-  import { brDate, FLAG_LABEL, PANEL_LABEL } from "$lib/text";
+  import { fmtDate, fmtDecimals, label, t } from "$lib/i18n";
   import Chart from "./Chart.svelte";
 
   let { panels, onopen }: { panels: Panel[]; onopen: (path: string) => void } = $props();
@@ -17,48 +17,48 @@
 </script>
 
 {#if panels.length === 0}
-  <p class="muted">Nenhum resultado em <code>exams/labs/lab-results.csv</code> ainda.</p>
+  <p class="muted">{t("labs.empty.a")} <code>exams/labs/lab-results.csv</code> {t("labs.empty.b")}</p>
 {:else}
   <div class="row top">
-    <input type="text" placeholder="Filtrar exames…" bind:value={filter} />
+    <input type="text" placeholder={t("labs.filter")} bind:value={filter} />
     <span class="legend muted">
-      <span class="dot" style="background:{FLAG_COLOR.H}"></span> alto
-      <span class="dot" style="background:{FLAG_COLOR.L}"></span> baixo
-      <span class="dot" style="background:{FLAG_COLOR.A}"></span> alterado
-      <span class="dot hollow"></span> valor “menor/maior que”
-      <span class="band"></span> faixa de referência do laudo
+      <span class="dot" style="background:{FLAG_COLOR.H}"></span> {t("flag.H")}
+      <span class="dot" style="background:{FLAG_COLOR.L}"></span> {t("flag.L")}
+      <span class="dot" style="background:{FLAG_COLOR.A}"></span> {t("flag.A")}
+      <span class="dot hollow"></span> {t("labs.comparator")}
+      <span class="band"></span> {t("labs.band")}
     </span>
   </div>
   <nav class="panels">
-    {#each shown as p}<a href="#panel-{p.panel}">{PANEL_LABEL[p.panel] ?? p.panel}</a>{/each}
+    {#each shown as p}<a href="#panel-{p.panel}">{label("panel", p.panel)}</a>{/each}
   </nav>
   {#each shown as p (p.panel)}
-    <h2 id="panel-{p.panel}">{PANEL_LABEL[p.panel] ?? p.panel}</h2>
+    <h2 id="panel-{p.panel}">{label("panel", p.panel)}</h2>
     {#each p.analytes as a (a.id)}
       <section class="panel analyte">
         <h3>{a.label} {#if a.unit}<span class="muted">({a.unit})</span>{/if}</h3>
         {#if a.points.length}
           <Chart option={labOption(a)} />
         {:else}
-          <p class="muted">Sem valores numéricos para o gráfico.</p>
+          <p class="muted">{t("labs.no_numbers")}</p>
         {/if}
         <table>
           <thead>
-            <tr><th>Data</th><th>Exame</th><th>Valor</th><th>Unidade</th><th>Referência</th><th>Laboratório</th><th>Fonte</th></tr>
+            <tr><th>{t("labs.col.date")}</th><th>{t("labs.col.exam")}</th><th>{t("labs.col.value")}</th><th>{t("labs.col.unit")}</th><th>{t("labs.col.reference")}</th><th>{t("labs.col.lab")}</th><th>{t("labs.col.source")}</th></tr>
           </thead>
           <tbody>
             {#each a.rows.toReversed() as r}
               <tr class:off={r.off_chart}>
-                <td>{brDate(r.date)}</td>
+                <td>{fmtDate(r.date)}</td>
                 <td>{r.label}</td>
                 <td class="value">
-                  {r.value}
-                  {#if r.flag}<span class="flag" style="color:{FLAG_COLOR[r.flag] ?? 'inherit'}">{FLAG_LABEL[r.flag] ?? r.flag}</span>{/if}
+                  {fmtDecimals(r.value)}
+                  {#if r.flag}<span class="flag" style="color:{FLAG_COLOR[r.flag] ?? 'inherit'}">{label("flag", r.flag)}</span>{/if}
                 </td>
                 <td>{r.unit}</td>
-                <td>{r.reference}</td>
+                <td>{fmtDecimals(r.reference)}</td>
                 <td>{r.lab}</td>
-                <td>{#if r.source}<button class="link" onclick={() => r.source && onopen(r.source)}>laudo</button>{/if}</td>
+                <td>{#if r.source}<button class="link" onclick={() => r.source && onopen(r.source)}>{t("labs.report")}</button>{/if}</td>
               </tr>
               {#if r.off_chart || r.notes}
                 <tr class="note"><td></td><td colspan="6" class="muted">{[r.off_chart, r.notes].filter(Boolean).join(" · ")}</td></tr>

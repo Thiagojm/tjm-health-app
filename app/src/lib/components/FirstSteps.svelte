@@ -1,6 +1,7 @@
 <script lang="ts">
   import { writeText } from "@tauri-apps/plugin-clipboard-manager";
   import { api, errorText, type Prompt } from "$lib/api";
+  import { t } from "$lib/i18n";
 
   let { person }: { person: string } = $props();
   let prompts: Prompt[] = $state([]);
@@ -22,37 +23,36 @@
   }
 </script>
 
-<h2>Como usar</h2>
+<h2>{t("start.how")}</h2>
 <p>
-  O app não tem IA embutida. Quem lê os laudos e atualiza os arquivos é um agente de IA com acesso a esta
-  pasta; as regras dele estão no <code>AGENTS.md</code>, que o app gerou.
+  {t("start.how_text.a")} <code>AGENTS.md</code>{t("start.how_text.b")}
 </p>
 <ol>
   <li>
-    <strong>Claude Desktop (recomendado):</strong> abra o Claude Desktop, vá na aba <em>Code</em> e escolha
-    esta pasta. <button class="link" onclick={() => api.openFolder()}>Abrir pasta</button> mostra onde ela está.
+    <strong>{t("start.claude.title")}</strong> {t("start.claude.a")} <em>Code</em> {t("start.claude.b")}
+    <button class="link" onclick={() => api.openFolder()}>{t("common.open_folder")}</button> {t("start.claude.c")}
   </li>
   <li>
-    <strong>Outros agentes</strong> (Codex, Cursor, Gemini CLI…): abra esta pasta no agente; ele lê o
-    <code>AGENTS.md</code>.
+    <strong>{t("start.others.title")}</strong> {t("start.others.a")}
+    <code>AGENTS.md</code>{t("start.others.b")}
   </li>
 </ol>
 
-<h2>Pedidos prontos</h2>
-<p class="muted">Copie e cole no agente, nesta ordem: primeiro a entrevista, depois os exames, por fim a análise.</p>
+<h2>{t("start.prompts")}</h2>
+<p class="muted">{t("start.prompts_order")}</p>
 <ol class="prompts">
   {#each prompts as p}
     <li>
       <div class="row">
         <strong>{p.label}</strong>
-        <button onclick={() => copy(p)}>{copied === p.key ? "Copiado!" : "Copiar pedido"}</button>
+        <button onclick={() => copy(p)}>{copied === p.key ? t("start.copied") : t("start.copy")}</button>
       </div>
       <p class="muted">{p.text}</p>
     </li>
   {/each}
 </ol>
 <p class="muted">
-  Para importar exames, coloque os PDFs na aba Inbox antes de usar o segundo pedido.
+  {t("start.inbox_note")}
 </p>
 {#if error}<div class="error">{error}</div>{/if}
 

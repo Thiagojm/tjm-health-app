@@ -3,6 +3,7 @@
   import { api, errorText, type Choice, type PlanView, type Report, type UpgradeStatus } from "$lib/api";
   import PlanPreview from "./PlanPreview.svelte";
   import ReportView from "./ReportView.svelte";
+  import { t } from "$lib/i18n";
 
   let { status, ondone, oncancel }: { status: UpgradeStatus; ondone: () => void; oncancel: () => void } = $props();
 
@@ -42,22 +43,21 @@
   }
 </script>
 
-<h2>Atualizar o método</h2>
+<h2>{t("upgrade.title")}</h2>
 {#if report}
-  <p>Atualização para o método {status.to} concluída.</p>
+  <p>{t("upgrade.done", { to: status.to })}</p>
   <ReportView {report} />
-  <div class="actions"><button class="primary" onclick={oncancel}>Voltar ao painel</button></div>
+  <div class="actions"><button class="primary" onclick={oncancel}>{t("upgrade.back_dashboard")}</button></div>
 {:else if plan}
   <p>
-    Este registro usa o método <strong>{status.from}</strong>; este app traz o método <strong>{status.to}</strong>.
-    {auto} arquivo(s) que você não editou serão atualizados automaticamente{#if review}, e {review} precisa(m) da sua decisão{/if}.
-    Cancelar não altera nada; o painel continua funcionando com o método atual.
+    {t("upgrade.uses.a")} <strong>{status.from}</strong>{t("upgrade.uses.b")} <strong>{status.to}</strong>{t("upgrade.uses.c")}
+    {t("upgrade.auto", { count: auto })}{#if review}{t("upgrade.review", { count: review })}{/if}{t("upgrade.cancel_note")}
   </p>
   <PlanPreview {plan} {busy} onapply={apply} oncancel={cancel} />
 {:else if !error}
-  <p class="muted">Calculando as alterações…</p>
+  <p class="muted">{t("upgrade.computing")}</p>
 {/if}
 {#if error}
   <div class="error">{error}</div>
-  <div class="actions"><button onclick={cancel}>Voltar</button></div>
+  <div class="actions"><button onclick={cancel}>{t("common.back")}</button></div>
 {/if}

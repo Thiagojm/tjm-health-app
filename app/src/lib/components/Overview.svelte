@@ -1,8 +1,6 @@
 <script lang="ts">
   import type { Document, PersonData } from "$lib/api";
-  import {
-    AI_BANNER, brDate, CATEGORY_LABEL, KIND_LABEL, ORIGIN_LABEL, PRIORITY_LABEL, STATUS_LABEL,
-  } from "$lib/text";
+  import { fmtDate, label, t } from "$lib/i18n";
   import Markdown from "./Markdown.svelte";
 
   let {
@@ -23,21 +21,21 @@
 
 <div class="grid">
   <section class="panel">
-    <h2>Ações pendentes</h2>
+    <h2>{t("overview.actions")}</h2>
     {#if data.actions.length === 0}
-      <p class="muted">Nenhuma ação em aberto.</p>
+      <p class="muted">{t("overview.no_actions")}</p>
     {:else}
       <ul class="plain list">
         {#each data.actions as a (a.id)}
           <li>
             <div class="row">
-              <span class="badge origin-{a.origin}">{ORIGIN_LABEL[a.origin] ?? a.origin}</span>
+              <span class="badge origin-{a.origin}">{label("origin", a.origin)}</span>
               <strong>{a.action}</strong>
             </div>
             <div class="muted small">
-              {CATEGORY_LABEL[a.category] ?? a.category} · prioridade {PRIORITY_LABEL[a.priority] ?? a.priority}
-              {#if a.due} · <span class:late={a.overdue}>até {brDate(a.due)}{a.overdue ? " (atrasada)" : ""}</span>{/if}
-              {#if a.source} · <button class="link" onclick={() => a.source && onopen(a.source)}>fonte</button>{/if}
+              {label("category", a.category)} · {t("overview.priority", { priority: label("priority", a.priority) })}
+              {#if a.due} · <span class:late={a.overdue}>{t("overview.due", { date: fmtDate(a.due) })}{a.overdue ? t("overview.late") : ""}</span>{/if}
+              {#if a.source} · <button class="link" onclick={() => a.source && onopen(a.source)}>{t("common.source")}</button>{/if}
             </div>
             {#if a.notes}<div class="muted small">{a.notes}</div>{/if}
           </li>
@@ -47,20 +45,20 @@
   </section>
 
   <section class="panel">
-    <h2>Problemas e achados</h2>
+    <h2>{t("overview.problems")}</h2>
     {#if data.problems.length === 0}
-      <p class="muted">Nenhum problema ativo ou em acompanhamento.</p>
+      <p class="muted">{t("overview.no_problems")}</p>
     {:else}
       <ul class="plain list">
         {#each data.problems as p (p.id)}
           <li>
             <div class="row">
-              <span class="badge {p.status}">{STATUS_LABEL[p.status] ?? p.status}</span>
+              <span class="badge {p.status}">{label("status", p.status)}</span>
               <strong>{p.title}</strong>
             </div>
             <div class="muted small">
-              {p.kind === "finding" ? "achado" : "problema"}{#if p.since} · desde {brDate(p.since)}{/if}
-              {#if p.source} · <button class="link" onclick={() => p.source && onopen(p.source)}>fonte</button>{/if}
+              {p.kind === "finding" ? t("overview.finding") : t("overview.problem")} {#if p.since}· {t("overview.since", { date: fmtDate(p.since) })}{/if}
+              {#if p.source} · <button class="link" onclick={() => p.source && onopen(p.source)}>{t("common.source")}</button>{/if}
             </div>
           </li>
         {/each}
@@ -70,57 +68,57 @@
 </div>
 
 <section class="panel">
-  <h2>Última análise</h2>
+  <h2>{t("overview.latest")}</h2>
   {#if latest && data.analyses.length}
-    <div class="warn">{AI_BANNER}</div>
-    <p class="muted">{brDate(data.analyses[0].date)} · {data.analyses[0].title}</p>
+    <div class="warn">{t("ai_banner")}</div>
+    <p class="muted">{fmtDate(data.analyses[0].date)} · {data.analyses[0].title}</p>
     <div class="analysis"><Markdown doc={latest} {onopen} /></div>
     {#if data.analyses.length > 1}
-      <h3>Análises anteriores</h3>
+      <h3>{t("overview.previous")}</h3>
       <ul>
         {#each data.analyses.slice(1) as a}
-          <li><button class="link" onclick={() => a.path && onopen(a.path)}>{brDate(a.date)} — {a.title}</button></li>
+          <li><button class="link" onclick={() => a.path && onopen(a.path)}>{fmtDate(a.date)} — {a.title}</button></li>
         {/each}
       </ul>
     {/if}
   {:else}
-    <p class="muted">Nenhuma análise ainda. Use o pedido “análise” em Primeiros passos.</p>
+    <p class="muted">{t("overview.no_analysis")}</p>
   {/if}
 </section>
 
 <div class="grid">
   <section class="panel">
-    <h2>Validação</h2>
+    <h2>{t("overview.validation")}</h2>
     {#if readOnly}
-      <p class="muted">Não disponível em modo somente leitura.</p>
+      <p class="muted">{t("overview.read_only")}</p>
     {:else if data.violations.length === 0}
-      <div class="ok">Nenhum problema nos arquivos.</div>
+      <div class="ok">{t("overview.valid")}</div>
     {:else}
       <div class="error">
-        {data.violations.length} problema(s) nos arquivos. Peça ao agente para corrigi-los.
-        <button class="link" onclick={() => (showViolations = !showViolations)}>{showViolations ? "ocultar" : "ver lista"}</button>
+        {t("overview.violations", { count: data.violations.length })}
+        <button class="link" onclick={() => (showViolations = !showViolations)}>{showViolations ? t("overview.hide") : t("overview.show_list")}</button>
       </div>
       {#if showViolations}<pre class="violations">{data.violations.join("\n")}</pre>{/if}
     {/if}
     <p>
-      <button class="link" onclick={() => ontab("inbox")}>{data.inbox_count} arquivo(s) na inbox</button>
+      <button class="link" onclick={() => ontab("inbox")}>{t("common.files_in_inbox", { count: data.inbox_count })}</button>
     </p>
   </section>
 
   <section class="panel">
-    <h2>Linha do tempo recente</h2>
+    <h2>{t("overview.recent")}</h2>
     {#if data.timeline.length === 0}
-      <p class="muted">Nada registrado ainda.</p>
+      <p class="muted">{t("common.nothing_yet")}</p>
     {:else}
       <ul class="plain list">
-        {#each data.timeline.slice(0, 5) as t}
+        {#each data.timeline.slice(0, 5) as item}
           <li>
-            <span class="muted small">{brDate(t.date)} · {KIND_LABEL[t.kind] ?? t.kind}</span><br />
-            {#if t.path}<button class="link" onclick={() => t.path && onopen(t.path)}>{t.title}</button>{:else}{t.title}{/if}
+            <span class="muted small">{fmtDate(item.date)} · {label("kind", item.kind)}</span><br />
+            {#if item.path}<button class="link" onclick={() => item.path && onopen(item.path)}>{item.title}</button>{:else}{item.title}{/if}
           </li>
         {/each}
       </ul>
-      <button class="link" onclick={() => ontab("timeline")}>ver tudo</button>
+      <button class="link" onclick={() => ontab("timeline")}>{t("overview.see_all")}</button>
     {/if}
   </section>
 </div>

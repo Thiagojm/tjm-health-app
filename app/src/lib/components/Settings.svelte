@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { api, errorText, type Choice, type PlanView, type Profile, type RecordInfo, type Report } from "$lib/api";
-  import { PROFILE_LABEL } from "$lib/text";
+  import { api, errorText, PROFILES, type Choice, type PlanView, type Profile, type RecordInfo, type Report } from "$lib/api";
+  import { label, t } from "$lib/i18n";
   import PlanPreview from "./PlanPreview.svelte";
   import ReportView from "./ReportView.svelte";
 
@@ -64,33 +64,33 @@
 </script>
 
 {#if plan}
-  <h2>Prévia das alterações</h2>
-  <p class="muted">Você editou arquivos que esta mudança também altera. Escolha o que fazer com cada um.</p>
+  <h2>{t("common.preview_title")}</h2>
+  <p class="muted">{t("settings.preview_note")}</p>
   <PlanPreview {plan} {busy} onapply={apply} oncancel={cancel} />
 {:else}
   {#if report}<div class="panel result"><ReportView {report} /></div>{/if}
 
-  <h2>Adicionar pessoa</h2>
+  <h2>{t("settings.add_person")}</h2>
   <div class="row">
-    <label class="field"><span>Nome</span><input type="text" bind:value={name} oninput={onName} disabled={info.read_only} /></label>
-    <label class="field"><span>Id</span><input type="text" bind:value={id} oninput={() => (idEdited = true)} disabled={info.read_only} /></label>
+    <label class="field"><span>{t("common.name")}</span><input type="text" bind:value={name} oninput={onName} disabled={info.read_only} /></label>
+    <label class="field"><span>{t("settings.id")}</span><input type="text" bind:value={id} oninput={() => (idEdited = true)} disabled={info.read_only} /></label>
   </div>
   <button
     disabled={info.read_only || busy || !name.trim() || !/^[a-z0-9-]+$/.test(id)}
     onclick={() => run(() => api.planAddPerson(id, name)).then(() => { name = ""; id = ""; idEdited = false; })}
-  >Adicionar</button>
+  >{t("settings.add")}</button>
 
-  <h2>Perfil e git</h2>
-  {#each Object.entries(PROFILE_LABEL) as [value, label]}
-    <label class="row"><input type="radio" bind:group={profile} {value} disabled={info.read_only} /> {label}</label>
+  <h2>{t("settings.profile_git")}</h2>
+  {#each PROFILES as value}
+    <label class="row"><input type="radio" bind:group={profile} {value} disabled={info.read_only} /> {label("profile", value)}</label>
   {/each}
   <label class="row git">
     <input type="checkbox" bind:checked={git} disabled={info.read_only || (!info.git_available && !git)} />
-    Versionar com git
+    {t("settings.git_toggle")}
   </label>
-  <p class="muted">Essas opções mudam as regras do agente (<code>AGENTS.md</code>).</p>
+  <p class="muted">{t("settings.rules_note.a")}<code>AGENTS.md</code>{t("settings.rules_note.b")}</p>
   <button disabled={info.read_only || busy || !changed} onclick={() => run(() => api.planSettings(profile, git))}>
-    Salvar
+    {t("settings.save")}
   </button>
 {/if}
 {#if error}<div class="error">{error}</div>{/if}

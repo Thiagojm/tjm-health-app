@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { api, errorText } from "$lib/api";
   import { update } from "$lib/update.svelte";
+  import { t } from "$lib/i18n";
   import Notices from "./Notices.svelte";
   let { version }: { version: string } = $props();
 
@@ -29,15 +30,15 @@
   }
 </script>
 
-<h2>Sobre</h2>
-<p>Registro de Saúde, versão {version}. Código aberto (licença MIT).</p>
-<h3>Atualizações</h3>
+<h2>{t("about.title")}</h2>
+<p>{t("about.version", { version })}</p>
+<h3>{t("about.updates")}</h3>
 <label class="row">
   <input type="checkbox" bind:checked={enabled} onchange={toggle} />
-  Verificar atualizações no GitHub ao abrir o app (no máximo uma vez por dia)
+  {t("about.check_toggle")}
 </label>
-<p class="muted">A verificação baixa só a lista de versões publicadas; nenhum dado de saúde é enviado. Desligada, o app não faz nenhuma conexão de rede.</p>
-<p><button onclick={checkNow} disabled={checking}>{checking ? "Verificando…" : "Verificar agora"}</button> {#if message}<span>{message}</span>{/if}</p>
-<h3>Avisos</h3>
+<p class="muted">{t("about.check_note")}</p>
+<p><button onclick={checkNow} disabled={checking}>{checking ? t("about.checking") : t("about.check_now")}</button> {#if message}<span>{message}</span>{/if}</p>
+<h3>{t("about.notices")}</h3>
 <Notices />
-<p><button class="link" onclick={() => api.openLogDir()}>Abrir a pasta de logs</button> <span class="muted">(só eventos do app, sem dados de saúde)</span></p>
+<p><button class="link" onclick={() => api.openLogDir()}>{t("about.open_logs")}</button> <span class="muted">{t("about.logs_note")}</span></p>

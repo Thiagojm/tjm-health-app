@@ -12,7 +12,7 @@ import {
 } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
 import type { AnalyteSeries, MetricChart, Point } from "./api";
-import { brDate, FLAG_LABEL } from "./text";
+import { fmtDate, fmtNumber, label, t } from "./i18n";
 
 echarts.use([
   LineChart,
@@ -35,10 +35,6 @@ const DAY = 86_400_000;
 
 const ms = (d: string) => Date.parse(d.length === 7 ? `${d}-01` : d);
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
-
-function fmt(n: number): string {
-  return n.toLocaleString("pt-BR", { maximumFractionDigits: 4 });
-}
 
 /** End of each point's reference segment: the next point's date, or a margin after the last. */
 function segmentEnds(points: Point[]): string[] {
@@ -94,12 +90,13 @@ export function labOption(s: AnalyteSeries): Option {
       type: "time",
       min: ms(pts[0].date) - 10 * DAY,
       max: ms(ends[ends.length - 1]),
-      axisLabel: { formatter: (v: number) => brDate(iso(v)) },
+      axisLabel: { formatter: (v: number) => fmtDate(iso(v)) },
     },
     yAxis: {
       type: "value",
       name: s.unit,
       nameTextStyle: { align: "right" },
+      axisLabel: { formatter: (v: number) => fmtNumber(v) },
       min: lo >= 0 && lo - pad < 0 ? 0 : Number((lo - pad).toPrecision(3)),
       max: Number((hi + pad).toPrecision(3)),
     },
@@ -109,11 +106,11 @@ export function labOption(s: AnalyteSeries): Option {
         const p = params.data?.point;
         if (!p) return "";
         const parts = [
-          `<b>${brDate(p.date)}</b>`,
-          `${p.comparator ?? ""}${fmt(p.value)} ${s.unit}`,
+          `<b>${fmtDate(p.date)}</b>`,
+          `${p.comparator ?? ""}${fmtNumber(p.value)} ${s.unit}`,
         ];
-        if (p.flag) parts.push(FLAG_LABEL[p.flag] ?? p.flag);
-        if (p.converted) parts.push("valor convertido pelo laboratório");
+        if (p.flag) parts.push(label("flag", p.flag));
+        if (p.converted) parts.push(t("charts.converted"));
         return parts.join("<br>");
       },
     },
@@ -146,9 +143,9 @@ export function metricOption(c: MetricChart): Option {
     color: colors,
     grid: { left: 56, right: 24, top: c.lines.length > 1 ? 32 : 16, bottom: 32 },
     legend: c.lines.length > 1 ? { top: 0 } : undefined,
-    xAxis: { type: "time", axisLabel: { formatter: (v: number) => brDate(iso(v)) } },
-    yAxis: { type: "value", name: c.unit, scale: true, nameTextStyle: { align: "right" } },
-    tooltip: { trigger: "axis", valueFormatter: (v: number) => `${fmt(v)} ${c.unit}` },
+    xAxis: { type: "time", axisLabel: { formatter: (v: number) => fmtDate(iso(v)) } },
+    yAxis: { type: "value", name: c.unit, scale: true, nameTextStyle: { align: "right" }, axisLabel: { formatter: (v: number) => fmtNumber(v) } },
+    tooltip: { trigger: "axis", valueFormatter: (v: number) => `${fmtNumber(v)} ${c.unit}` },
     series: c.lines.map((l) => ({
       type: "line",
       name: l.label,

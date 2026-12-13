@@ -1,6 +1,7 @@
 <script lang="ts">
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { api, errorText, type CopyResult } from "$lib/api";
+  import { t } from "$lib/i18n";
 
   let {
     readOnly,
@@ -17,7 +18,7 @@
 
   async function pick() {
     try {
-      const p = await openDialog({ multiple: true, title: "Arquivos para a inbox" });
+      const p = await openDialog({ multiple: true, title: t("inbox.pick_title") });
       if (Array.isArray(p) && p.length) oncopy(p);
       else if (typeof p === "string") oncopy([p]);
     } catch (e) {
@@ -26,18 +27,18 @@
   }
 </script>
 
-<h2>Inbox</h2>
+<h2>{t("inbox.title")}</h2>
 <p>
-  Arraste laudos e documentos para esta janela, ou escolha os arquivos. O app <strong>copia</strong> para
-  <code>inbox/</code>; o original fica onde está. Depois peça ao agente para importar.
+  {t("inbox.intro.a")} <strong>{t("inbox.intro.copies")}</strong> {t("inbox.intro.b")}
+  <code>inbox/</code>{t("inbox.intro.c")}
 </p>
-<p class="muted">{count} arquivo(s) na inbox. A pasta <code>inbox/</code> não entra no git.</p>
+<p class="muted">{t("inbox.count.a", { count })} <code>inbox/</code> {t("inbox.count.b")}</p>
 <div class="drop" class:disabled={readOnly}>
   {#if readOnly}
-    Somente leitura: a cópia para a inbox está desativada.
+    {t("inbox.read_only")}
   {:else}
-    Solte os arquivos aqui
-    <div><button onclick={pick}>Adicionar à inbox…</button></div>
+    {t("inbox.drop")}
+    <div><button onclick={pick}>{t("inbox.add")}</button></div>
   {/if}
 </div>
 {#if results.length}

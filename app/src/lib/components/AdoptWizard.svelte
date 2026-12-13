@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { api, errorText, type Choice, type FolderInfo, type Identity, type PlanView, type Profile, type Report } from "$lib/api";
-  import { PROFILE_LABEL, SYNC_WARNING } from "$lib/text";
+  import { api, errorText, PROFILES, type Choice, type FolderInfo, type Identity, type PlanView, type Profile, type Report } from "$lib/api";
+  import { label, t } from "$lib/i18n";
   import IdentityFields from "./IdentityFields.svelte";
   import PlanPreview from "./PlanPreview.svelte";
   import ReportView from "./ReportView.svelte";
@@ -63,41 +63,39 @@
 </script>
 
 <div class="panel">
-  <h1>Adotar um registro existente</h1>
+  <h1>{t("adopt.title")}</h1>
   <p><code>{folder.path}</code></p>
-  {#if folder.sync_warning}<div class="warn">{SYNC_WARNING}</div>{/if}
+  {#if folder.sync_warning}<div class="warn">{t("sync_warning")}</div>{/if}
 
   {#if report}
-    <h2>Registro adotado</h2>
+    <h2>{t("adopt.done")}</h2>
     <ReportView {report} />
-    <div class="actions"><button class="primary" onclick={() => onopen(folder.path)}>Abrir o registro</button></div>
+    <div class="actions"><button class="primary" onclick={() => onopen(folder.path)}>{t("common.open_record")}</button></div>
   {:else if plan}
-    <h2>Prévia das alterações</h2>
+    <h2>{t("common.preview_title")}</h2>
     {#if git && identityMissing}<IdentityFields bind:identity />{/if}
     <PlanPreview {plan} {busy} onapply={apply} oncancel={cancel} />
   {:else}
     <p>
-      Esta pasta tem um registro no formato do protótipo. A adoção acrescenta as regras e os arquivos do
-      app; os seus dados em <code>people/</code> não são alterados. Você verá a lista de arquivos antes de
-      qualquer escrita.
+      {t("adopt.intro.a")} <code>people/</code> {t("adopt.intro.b")}
     </p>
-    <h2>Pessoas encontradas</h2>
+    <h2>{t("adopt.people")}</h2>
     {#each folder.people as id}
-      <label class="field"><span>Nome de <code>people/{id}</code></span><input type="text" placeholder={id} bind:value={names[id]} /></label>
+      <label class="field"><span>{t("adopt.name_of")} <code>people/{id}</code></span><input type="text" placeholder={id} bind:value={names[id]} /></label>
     {/each}
-    <h2>Perfil</h2>
-    {#each Object.entries(PROFILE_LABEL) as [value, label]}
-      <label class="row"><input type="radio" bind:group={profile} {value} /> {label}</label>
+    <h2>{t("adopt.profile")}</h2>
+    {#each PROFILES as value}
+      <label class="row"><input type="radio" bind:group={profile} {value} /> {label("profile", value)}</label>
     {/each}
-    <h2>git</h2>
+    <h2>{t("adopt.git")}</h2>
     <label class="row">
       <input type="checkbox" bind:checked={git} disabled={!gitAvailable} />
-      Versionar com git {folder.git_repo ? "(a pasta já é um repositório)" : ""}
+      {t("adopt.git_toggle")} {folder.git_repo ? t("adopt.git_repo") : ""}
     </label>
     <div class="actions">
-      <button onclick={oncancel}>Cancelar</button>
+      <button onclick={oncancel}>{t("common.cancel")}</button>
       <button class="primary" onclick={preview} disabled={busy || folder.people.length === 0}>
-        {busy ? "Calculando…" : "Ver prévia"}
+        {busy ? t("adopt.computing") : t("adopt.preview")}
       </button>
     </div>
   {/if}

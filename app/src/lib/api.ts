@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 export type Profile = "lay" | "health-professional";
+export const PROFILES: Profile[] = ["lay", "health-professional"];
 export type Choice = "apply" | "keep-mine" | "take-new" | "keep-deleted";
 export type Action =
   | "unchanged"
