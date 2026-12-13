@@ -58,6 +58,28 @@ Files in `inbox/` may have been copied there by the app; the user's original sta
 
 Short thematic blocks, in order: personal data and attending physicians → past history → family history → medications, supplements, allergies, vaccines → habits and current measurements. Ask a few questions at a time. At the end of each block write the corresponding file(s), add known conditions to `problems.csv`, update `timeline.md` for dated events, validate, show the summary, and follow **Saving changes**.
 
+To resume an interview, read the person's existing files first and list what is already filled. Continue from the first incomplete block. Never ask again about items that are already filled, unless the user wants to review them.
+
+## Recording a visit
+
+The user gives notes, prescriptions, or orders from a visit, typed in the chat or as files in `inbox/` (files follow steps 1–2 of **Ingesting a report** for the originals).
+
+1. Confirm the person, the date, and the specialty. If the date is unknown, ask.
+2. Create `people/<id>/visits/YYYY-MM-DD_<specialty>.md` from `templates/visit.md`, keeping its sections; write only what the user gave, `—` for the rest.
+3. Update `04-medications.md` for medications started, stopped, or changed; `problems.csv` for new or changed problems; `actions.csv` for exams, referrals, and follow-ups ordered, with `origin` = `clinician`; `timeline.md` with the visit.
+4. Run the validator, present the review summary (what was recorded and the changed files), and follow **Saving changes**.
+
+## Recording measurements
+
+1. Append one row per value to `people/<id>/measurements.csv`, following `.health/docs/format.md`: ISO date, `metric` from `reference/metrics.csv`, value as a number, unit, and `context` when it matters (for example fasting or after exercise).
+2. If a metric is not in `reference/metrics.csv`, **propose a new entry** in the review summary; never map to a "close enough" metric.
+3. Update `07-measurements.md` when the new values change what it says.
+4. Run the validator, present the review summary, and follow **Saving changes**.
+
+## Preparing for a visit
+
+Read the person's record and answer **in the chat** with a short list: current medications, active problems, recent abnormal results with their dates, open actions, and questions to ask at the visit. **Write nothing** unless the user asks to save it; if they do, save it where they say and follow **Saving changes**.
+
 ## Quality
 
 - **Never invent data.** Absent data is `—` in Markdown and empty in CSV.
@@ -106,3 +128,5 @@ Run from the folder root:
 - Linux: `./.health/bin/hr-validate`
 
 Optional flag `-person <id>`. Exit 0 = valid; 1 = violations, listed as `path:line: message`; 2 = validation could not run (for example, the folder was written by a newer version of the app: ask the user to update the app, and do not edit `.health/`).
+
+To fix violations: run the validator, fix each violation following the section that covers that file, and run it again until it exits 0. Never invent data to silence a violation; ask the user instead. Then present the summary of the fixes and follow **Saving changes**.

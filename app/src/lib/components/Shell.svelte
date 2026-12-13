@@ -2,7 +2,7 @@
   import { onDestroy, onMount } from "svelte";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import {
-    api, errorText, type Change, type CopyResult, type Document, type PersonData, type RecordInfo,
+    api, errorText, type Change, type CopyResult, type Document, type PersonData, type Prompt, type RecordInfo,
   } from "$lib/api";
   import FirstSteps from "./FirstSteps.svelte";
   import Inbox from "./Inbox.svelte";
@@ -18,6 +18,7 @@
   import { alerts, type Alert } from "$lib/alerts.svelte";
   import { backup } from "$lib/backup.svelte";
   import { fmtDate, localISO, t } from "$lib/i18n";
+  import { badge } from "$lib/prompts";
 
   let { initial, version, onclose }: { initial: RecordInfo; version: string; onclose: () => void } = $props();
 
@@ -70,6 +71,27 @@
     docs = [];
     loadData();
   });
+
+  // Prompt catalog (spec §4.4): loaded once per person; copying marks it seen.
+  let prompts: Prompt[] = $state([]);
+  let promptsError = $state("");
+  $effect(() => {
+    const p = person;
+    prompts = [];
+    if (!p) return;
+    api.prompts(p).then((list) => {
+      if (p === person) {
+        prompts = list;
+        promptsError = "";
+      }
+    }).catch((e) => (promptsError = errorText(e)));
+  });
+  const promptsPending = $derived(prompts.some((p) => badge(p) != null));
+  const prompt = (key: string) => prompts.find((p) => p.key === key);
+  function onseen(p: Prompt) {
+    const i = prompts.findIndex((x) => x.key === p.key);
+    if (i >= 0) prompts[i] = { ...prompts[i], seen: prompts[i].hash };
+  }
 
   async function onChange(c: Change) {
     if (c.all) await refresh();
@@ -179,7 +201,7 @@
     ["measurements", t("tab.measurements")],
     ["timeline", t("tab.timeline")],
     ["inbox", t("tab.inbox", { count: info.inbox_count })],
-    ["start", t("tab.start")],
+    ["start", promptsPending ? t("tab.start_pending") : t("tab.start")],
     ["settings", t("tab.settings")],
     ["about", t("tab.about")],
   ]);
@@ -228,9 +250,15 @@
   {:else if tab === "upgrade" && info.upgrade}
     <Upgrade status={info.upgrade} ondone={refresh} oncancel={() => go("overview")} />
   {:else if tab === "start"}
-    {#if person}<FirstSteps {person} />{:else}<p>{t("shell.no_people.a")} <code>people/</code>{t("shell.no_people.b")}</p>{/if}
+    {#if person}
+      <FirstSteps
+        {prompts} error={promptsError} {onseen}
+        outdated={!!info.upgrade?.needed && info.upgrade.from !== info.upgrade.to}
+        onupgrade={() => go("upgrade")}
+      />
+    {:else}<p>{t("shell.no_people.a")} <code>people/</code>{t("shell.no_people.b")}</p>{/if}
   {:else if tab === "inbox"}
-    <Inbox readOnly={info.read_only} count={info.inbox_count} {results} oncopy={copy} />
+    <Inbox readOnly={info.read_only} count={info.inbox_count} {results} oncopy={copy} prompt={prompt("import_inbox")} {onseen} />
   {:else if tab === "settings"}
     <Settings {info} onchanged={refresh} />
   {:else if tab === "about"}
@@ -240,7 +268,7 @@
   {:else if !data}
     <p class="muted">{t("common.loading")}</p>
   {:else if tab === "overview"}
-    <Overview {data} {latest} readOnly={info.read_only} onopen={open} ontab={go} />
+    <Overview {data} {latest} readOnly={info.read_only} onopen={open} ontab={go} analysis={prompt("analysis")} {onseen} />
   {:else if tab === "labs"}
     <Labs panels={data.labs} onopen={open} />
   {:else if tab === "measurements"}

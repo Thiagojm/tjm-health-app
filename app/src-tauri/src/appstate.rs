@@ -23,6 +23,8 @@ pub struct AppState {
     pub last_update_check: Option<u64>,
     /// Unix time of the last backup, by canonical record root.
     pub last_backup: BTreeMap<String, u64>,
+    /// Hash of each catalog prompt when it was last copied, by prompt key.
+    pub seen_prompts: BTreeMap<String, String>,
 }
 
 impl Default for AppState {
@@ -33,6 +35,7 @@ impl Default for AppState {
             update_check: true,
             last_update_check: None,
             last_backup: BTreeMap::new(),
+            seen_prompts: BTreeMap::new(),
         }
     }
 }
@@ -82,6 +85,8 @@ mod tests {
         assert_eq!(s.recent.iter().filter(|p| *p == "p5").count(), 1);
         s.notices_accepted = true;
         s.last_backup.insert("D:\\r".into(), 1_700_000_000);
+        s.seen_prompts
+            .insert("analysis".into(), "0123456789abcdef".into());
         s.save(&dir).unwrap();
         assert_eq!(AppState::load(&dir), s);
         fs::write(dir.join(FILE), "not json").unwrap();
@@ -95,6 +100,6 @@ mod tests {
         let s: AppState = serde_json::from_str(old).unwrap();
         assert!(s.notices_accepted && !s.update_check);
         assert_eq!(s.recent, ["D:\\r"]);
-        assert!(s.last_backup.is_empty());
+        assert!(s.last_backup.is_empty() && s.seen_prompts.is_empty());
     }
 }

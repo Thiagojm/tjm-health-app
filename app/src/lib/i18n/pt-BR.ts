@@ -250,6 +250,7 @@ export const ptBR = {
   "tab.timeline": "Linha do tempo",
   "tab.inbox": "Inbox ({count})",
   "tab.start": "Primeiros passos",
+  "tab.start_pending": "Primeiros passos •",
   "tab.settings": "Configurações",
   "tab.about": "Sobre",
 
@@ -288,10 +289,20 @@ export const ptBR = {
   "start.others.a": "(Codex, Cursor, Gemini CLI…): abra esta pasta no agente; ele lê o",
   "start.others.b": ".",
   "start.prompts": "Pedidos prontos",
-  "start.prompts_order": "Copie e cole no agente, nesta ordem: primeiro a entrevista, depois os exames, por fim a análise.",
+  "start.prompts_intro": "Copie um pedido e cole no agente. Cada pedido diz ao agente qual seção do AGENTS.md seguir.",
   "start.copied": "Copiado!",
   "start.copy": "Copiar pedido",
-  "start.inbox_note": "Para importar exames, coloque os PDFs na aba Inbox antes de usar o segundo pedido.",
+  "start.group.start": "Para começar",
+  "start.group.start_note": "Nesta ordem: entrevista, importação dos exames e análise. A importação e a análise também servem no dia a dia, sempre que chegam exames novos.",
+  "start.group.routine": "No dia a dia",
+  "start.group.maintenance": "Manutenção",
+  "start.badge.new": "Novo",
+  "start.badge.updated": "Atualizado",
+  "start.when": "Quando usar:",
+  "start.before": "Antes:",
+  "start.expect": "O agente devolve:",
+  "start.show_text": "Ver o texto do pedido",
+  "start.outdated": "Aplique a atualização do método para os pedidos ficarem alinhados às regras do agente.",
 
   // Inbox
   "inbox.title": "Inbox",
@@ -305,6 +316,8 @@ export const ptBR = {
   "inbox.read_only": "Somente leitura: a cópia para a inbox está desativada.",
   "inbox.drop": "Solte os arquivos aqui",
   "inbox.add": "Adicionar à inbox…",
+  "inbox.import": "Com os arquivos na inbox, peça ao agente para importá-los:",
+  "inbox.import_copy": "Copiar pedido de importação",
 
   // Overview
   "overview.actions": "Ações pendentes",
@@ -318,6 +331,8 @@ export const ptBR = {
   "overview.problem": "problema",
   "overview.since": "desde {date}",
   "overview.latest": "Última análise",
+  "overview.new_labs": "Há exames novos desde a última análise.",
+  "overview.analysis_copy": "Copiar pedido de análise",
   "overview.previous": "Análises anteriores",
   "overview.no_analysis": "Nenhuma análise ainda. Use o pedido “análise” em Primeiros passos.",
   "overview.validation": "Validação",

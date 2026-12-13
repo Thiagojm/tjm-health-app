@@ -120,8 +120,20 @@ export interface UpgradeStatus {
 
 export interface Prompt {
   key: string;
+  group: "start" | "routine" | "maintenance";
   label: string;
+  /** When to use it. */
+  when: string;
+  /** What to do first, if anything. */
+  before: string | null;
+  /** What the agent returns. */
+  expect: string;
+  sections: string[];
   text: string;
+  /** Fingerprint of the wording. */
+  hash: string;
+  /** Hash when the user last copied it; null if never. */
+  seen: string | null;
 }
 
 export interface CopyResult {
@@ -270,6 +282,7 @@ export const api = {
   backupRecord: (today: string) => invoke<BackupResult | null>("backup_record", { today }),
   copyToInbox: (paths: string[]) => invoke<CopyResult[]>("copy_to_inbox", { paths }),
   prompts: (person: string) => invoke<Prompt[]>("prompts", { person }),
+  markPromptSeen: (key: string, hash: string) => invoke<void>("mark_prompt_seen", { key, hash }),
   openFolder: () => invoke<void>("open_folder"),
   openLogDir: () => invoke<void>("open_log_dir"),
   loadPerson: (id: string) => invoke<PersonData>("load_person", { id }),

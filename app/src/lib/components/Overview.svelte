@@ -1,6 +1,8 @@
 <script lang="ts">
-  import type { Document, PersonData } from "$lib/api";
+  import type { Document, PersonData, Prompt } from "$lib/api";
   import { fmtDate, label, t } from "$lib/i18n";
+  import { isAfter } from "$lib/prompts";
+  import CopyPrompt from "./CopyPrompt.svelte";
   import Markdown from "./Markdown.svelte";
 
   let {
@@ -9,14 +11,28 @@
     readOnly,
     onopen,
     ontab,
+    analysis,
+    onseen,
   }: {
     data: PersonData;
     latest: Document | null;
     readOnly: boolean;
     onopen: (path: string) => void;
     ontab: (tab: string) => void;
+    /** The `analysis` prompt, when loaded. */
+    analysis: Prompt | undefined;
+    onseen: (p: Prompt) => void;
   } = $props();
   let showViolations = $state(false);
+
+  // Spec §4.4: labs newer than the newest analysis (or labs and no analysis).
+  const newLabs = $derived.by(() => {
+    const labs = data.timeline.filter((i) => i.kind === "lab").map((i) => i.date);
+    if (!labs.length) return false;
+    const lab = labs.reduce((a, b) => (isAfter(b, a) ? b : a));
+    const last = data.analyses.map((a) => a.date).reduce((a, b) => (isAfter(b, a) ? b : a), "");
+    return !last || isAfter(lab, last);
+  });
 </script>
 
 <div class="grid">
@@ -66,6 +82,13 @@
     {/if}
   </section>
 </div>
+
+{#if newLabs && analysis}
+  <section class="panel row new-labs">
+    <span>{t("overview.new_labs")}</span>
+    <CopyPrompt prompt={analysis} text={t("overview.analysis_copy")} primary {onseen} />
+  </section>
+{/if}
 
 <section class="panel">
   <h2>{t("overview.latest")}</h2>
@@ -126,6 +149,7 @@
 <style>
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
   section.panel { margin-bottom: 1rem; }
+  .new-labs { justify-content: space-between; background: #eef5f2; }
   .grid section.panel { margin-bottom: 0; }
   h2 { margin-top: 0; }
   .list li { padding: 0.45rem 0; border-bottom: 1px solid var(--line); }

@@ -1,18 +1,24 @@
 <script lang="ts">
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
-  import { api, errorText, type CopyResult } from "$lib/api";
+  import { api, errorText, type CopyResult, type Prompt } from "$lib/api";
   import { t } from "$lib/i18n";
+  import CopyPrompt from "./CopyPrompt.svelte";
 
   let {
     readOnly,
     count,
     results,
     oncopy,
+    prompt,
+    onseen,
   }: {
     readOnly: boolean;
     count: number;
     results: CopyResult[];
     oncopy: (paths: string[]) => void;
+    /** The `import_inbox` prompt, when loaded. */
+    prompt: Prompt | undefined;
+    onseen: (p: Prompt) => void;
   } = $props();
   let error = $state("");
 
@@ -50,9 +56,16 @@
     {/each}
   </ul>
 {/if}
+{#if count > 0 && prompt}
+  <div class="row import">
+    <span>{t("inbox.import")}</span>
+    <CopyPrompt {prompt} text={t("inbox.import_copy")} primary {onseen} />
+  </div>
+{/if}
 {#if error}<div class="error">{error}</div>{/if}
 
 <style>
+  .import { margin: 1rem 0; }
   .drop { border: 2px dashed var(--line); border-radius: 10px; padding: 2rem; text-align: center; color: var(--muted); margin: 1rem 0; }
   .drop div { margin-top: 0.75rem; }
   .drop.disabled { background: #f0f0ee; }

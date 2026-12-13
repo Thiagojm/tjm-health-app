@@ -249,16 +249,88 @@ fn gitignore_excludes_local_only_paths() {
 fn prompts_are_filled_in() {
     let ps = hr_core::method::prompts("pt-BR", "joao", "João").unwrap();
     let keys: Vec<&str> = ps.iter().map(|p| p.key.as_str()).collect();
-    assert_eq!(keys, ["interview", "import_inbox", "analysis"]);
+    assert_eq!(
+        keys,
+        [
+            "interview",
+            "import_inbox",
+            "analysis",
+            "interview_resume",
+            "record_visit",
+            "record_measurements",
+            "prepare_visit",
+            "fix_validation",
+        ]
+    );
+    let groups: Vec<&str> = ps.iter().map(|p| p.group.as_str()).collect();
+    assert_eq!(
+        groups,
+        [
+            "start",
+            "start",
+            "start",
+            "routine",
+            "routine",
+            "routine",
+            "routine",
+            "maintenance"
+        ]
+    );
     for p in &ps {
         assert!(
             p.text.contains("João (people/joao/)") && !p.text.contains("{{"),
             "{}",
             p.key
         );
-        assert!(!p.label.is_empty());
+        assert!(!p.label.is_empty() && !p.when.is_empty() && !p.expect.is_empty());
+        assert!(!p.sections.is_empty(), "{}", p.key);
+        assert!(p.before.as_deref() != Some(""), "{}", p.key);
+        assert_eq!(p.hash.len(), 16);
     }
     assert!(hr_core::method::prompts("xx", "a", "A").is_err());
+}
+
+#[test]
+fn prompt_hash_ignores_person_and_tracks_wording() {
+    let a = hr_core::method::prompts("pt-BR", "joao", "João").unwrap();
+    let b = hr_core::method::prompts("pt-BR", "ana", "Ana").unwrap();
+    for (x, y) in a.iter().zip(&b) {
+        assert_eq!(x.hash, y.hash, "{}", x.key);
+    }
+    use hr_core::method::prompt_hash;
+    let h = prompt_hash("Análise", "Faça uma análise de {{name}}.");
+    assert_eq!(h, prompt_hash("Análise", "Faça uma análise de {{name}}."));
+    assert_ne!(
+        h,
+        prompt_hash("Análise", "Faça uma análise completa de {{name}}.")
+    );
+    assert_ne!(
+        h,
+        prompt_hash("Análise nova", "Faça uma análise de {{name}}.")
+    );
+}
+
+/// Every section a prompt relies on exists as a heading in every generated
+/// `AGENTS.md` variant, and the prompt's text names it (R13).
+#[test]
+fn prompt_sections_exist_in_agents_md() {
+    let ps = hr_core::method::prompts("pt-BR", "ana", "Ana").unwrap();
+    for (name, config) in cases() {
+        let agents = String::from_utf8(generate(&config).unwrap()["AGENTS.md"].clone()).unwrap();
+        for p in &ps {
+            for s in &p.sections {
+                let heading = format!("## {s}");
+                assert!(
+                    agents
+                        .lines()
+                        .any(|l| l == heading || l.starts_with(&format!("{heading} "))),
+                    "{name}: prompt {} needs the section {s}",
+                    p.key
+                );
+                assert!(p.text.contains(s.as_str()), "{}: text must name {s}", p.key);
+            }
+        }
+    }
 }
 
 #[test]

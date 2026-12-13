@@ -1,14 +1,79 @@
-# Pedidos que o app copia para a área de transferência.
-# {{name}} e {{person}} são substituídos pelo nome e pelo id da pessoa selecionada.
+# Pedidos que o app mostra em "Primeiros passos" e copia para a área de transferência.
+# A ordem do arquivo é a ordem na tela. {{name}} e {{person}} são substituídos pelo
+# nome e pelo id da pessoa selecionada. `sections` lista as seções do AGENTS.md que o
+# texto usa; um teste confere que elas existem em todas as variantes do AGENTS.md.
+# group: start | routine | maintenance
 
-[interview]
+[[prompt]]
+key = "interview"
+group = "start"
 label = "Entrevista"
+when = "Para preencher o prontuário pela primeira vez: dados pessoais, histórico, família, medicações, alergias e hábitos."
+expect = "O agente faz poucas perguntas por vez, escreve cada bloco nos arquivos e mostra um resumo antes de salvar."
+sections = ["Interview"]
 text = "Vamos preencher o prontuário de {{name}} (people/{{person}}/). Siga a seção Interview do AGENTS.md: blocos curtos, poucas perguntas por vez, e mostre o resumo antes de salvar."
 
-[import_inbox]
+[[prompt]]
+key = "import_inbox"
+group = "start"
 label = "Importar exames da inbox"
+when = "Quando há laudos novos para registrar."
+before = "Arraste os arquivos para a janela do app ou copie para a pasta inbox/."
+expect = "Um resumo de revisão com os valores lidos e as dúvidas. Nada é salvo antes do seu OK."
+sections = ["Ingesting a report"]
 text = "Importe os arquivos da pasta inbox/ para o prontuário de {{name}} (people/{{person}}/), seguindo a seção Ingesting a report do AGENTS.md. Mostre o resumo de revisão e espere o meu OK antes de salvar."
 
-[analysis]
+[[prompt]]
+key = "analysis"
+group = "start"
 label = "Análise"
+when = "Depois de importar exames novos, ou quando quiser uma revisão do prontuário."
+expect = "Um arquivo em analyses/ que separa fatos de interpretação, e as sugestões registradas como pendências."
+sections = ["Analysis"]
 text = "Faça uma análise do prontuário de {{name}} (people/{{person}}/) seguindo a seção Analysis do AGENTS.md: separe fatos de interpretação, cite datas, valores e fontes, e registre cada sugestão em actions.csv com origin ai."
+
+[[prompt]]
+key = "interview_resume"
+group = "routine"
+label = "Continuar a entrevista"
+when = "Quando a entrevista parou no meio, ou para completar o que faltou."
+expect = "O agente lista o que já está preenchido e continua do primeiro bloco incompleto, sem repetir perguntas."
+sections = ["Interview"]
+text = "Vamos continuar a entrevista do prontuário de {{name}} (people/{{person}}/). Siga a seção Interview do AGENTS.md: leia primeiro o que já está preenchido, me diga o que falta e continue do primeiro bloco incompleto."
+
+[[prompt]]
+key = "record_visit"
+group = "routine"
+label = "Registrar uma consulta"
+when = "Depois de uma consulta, com as anotações, receitas ou pedidos de exame."
+before = "Tenha à mão o que o médico disse ou escreveu. Receitas e pedidos em arquivo podem ir para a inbox/."
+expect = "Um arquivo em visits/, as medicações, problemas e pendências atualizados, e um resumo antes de salvar."
+sections = ["Recording a visit"]
+text = "Quero registrar uma consulta de {{name}} (people/{{person}}/). Siga a seção Recording a visit do AGENTS.md. Vou te passar a data, a especialidade e o que foi dito; se houver arquivos, eles estão na inbox/."
+
+[[prompt]]
+key = "record_measurements"
+group = "routine"
+label = "Registrar medidas"
+when = "Para anotar peso, pressão, glicemia ou outras medidas feitas em casa."
+expect = "Novas linhas em measurements.csv e um resumo antes de salvar."
+sections = ["Recording measurements"]
+text = "Quero registrar medidas de {{name}} (people/{{person}}/). Siga a seção Recording measurements do AGENTS.md. Vou te passar a data, as medidas e os valores."
+
+[[prompt]]
+key = "prepare_visit"
+group = "routine"
+label = "Preparar para uma consulta"
+when = "Antes de uma consulta, para levar um resumo e as perguntas."
+expect = "Uma lista curta na conversa: medicações, problemas ativos, resultados alterados recentes, pendências e perguntas. Nada é gravado."
+sections = ["Preparing for a visit"]
+text = "Vou a uma consulta com {{name}} (people/{{person}}/). Siga a seção Preparing for a visit do AGENTS.md e me dê o resumo na conversa, sem gravar nada."
+
+[[prompt]]
+key = "fix_validation"
+group = "maintenance"
+label = "Corrigir problemas nos arquivos"
+when = "Quando a Visão geral mostra problemas na validação."
+expect = "O agente corrige cada problema, pergunta quando falta informação e roda o validador até não haver erros."
+sections = ["Validator"]
+text = "A validação do prontuário encontrou problemas. Siga a seção Validator do AGENTS.md para corrigi-los, começando pelos arquivos de {{name}} (people/{{person}}/). Não invente dados: se faltar informação, me pergunte."

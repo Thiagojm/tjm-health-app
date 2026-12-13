@@ -302,40 +302,73 @@ pub fn generate(config: &Config) -> Result<Files, Error> {
     Ok(files)
 }
 
-/// A copy-prompt button of the first-steps screen (`prompts.toml`).
+/// A prompt of the catalog (`prompts.toml`, roadmap phase 1 spec §4.4).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Prompt {
     pub key: String,
+    /// `start`, `routine`, or `maintenance`.
+    pub group: String,
     pub label: String,
+    /// When to use it.
+    pub when: String,
+    /// What to do first, if anything.
+    pub before: Option<String>,
+    /// What the agent returns.
+    pub expect: String,
+    /// `AGENTS.md` sections the text relies on.
+    pub sections: Vec<String>,
     /// Text with `{{name}}` and `{{person}}` filled in.
     pub text: String,
+    /// Fingerprint of the wording, the same for every person.
+    pub hash: String,
 }
 
-/// The copy prompts for `language`, in display order, filled in for a person.
+/// First 16 hex chars of SHA-256 over the label and the raw text (before
+/// placeholders are filled), so it changes only when the wording does.
+pub fn prompt_hash(label: &str, raw_text: &str) -> String {
+    sha256_hex(format!("{label}\n{raw_text}").as_bytes())[..16].to_string()
+}
+
+/// The prompt catalog for `language`, in file order, filled in for a person.
 pub fn prompts(language: &str, person_id: &str, name: &str) -> Result<Vec<Prompt>, Error> {
     #[derive(Deserialize)]
     struct Entry {
+        key: String,
+        group: String,
         label: String,
+        when: String,
+        before: Option<String>,
+        expect: String,
+        sections: Vec<String>,
         text: String,
+    }
+    #[derive(Deserialize)]
+    struct Catalog {
+        prompt: Vec<Entry>,
     }
     let path = format!("locales/{language}/prompts.toml");
     let bytes = assets()
         .get(&path)
         .copied()
         .ok_or_else(|| Error::UnsupportedLanguage(language.into()))?;
-    let table: BTreeMap<String, Entry> = toml::from_str(std::str::from_utf8(bytes).expect("UTF-8"))
+    let catalog: Catalog = toml::from_str(std::str::from_utf8(bytes).expect("UTF-8"))
         .expect("embedded prompts.toml parses");
-    Ok(["interview", "import_inbox", "analysis"]
-        .iter()
-        .filter_map(|k| {
-            table.get(*k).map(|e| Prompt {
-                key: (*k).into(),
-                label: e.label.clone(),
-                text: e
-                    .text
-                    .replace("{{name}}", name)
-                    .replace("{{person}}", person_id),
-            })
+    Ok(catalog
+        .prompt
+        .into_iter()
+        .map(|e| Prompt {
+            hash: prompt_hash(&e.label, &e.text),
+            text: e
+                .text
+                .replace("{{name}}", name)
+                .replace("{{person}}", person_id),
+            key: e.key,
+            group: e.group,
+            label: e.label,
+            when: e.when,
+            before: e.before,
+            expect: e.expect,
+            sections: e.sections,
         })
         .collect())
 }
