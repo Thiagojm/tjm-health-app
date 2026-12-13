@@ -30,6 +30,10 @@ npm run tauri dev      # development window
 npx tauri build        # installers in target/release/bundle/
 ```
 
+### Releases and updates
+
+Updates are signed with the updater key pair; its private half is kept by the maintainer, offline, and stored in the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. To release: bump the version in `app/src-tauri/tauri.conf.json`, `app/src-tauri/Cargo.toml` and `app/package.json`, push, run `gh workflow run release.yml`, check the draft release `v<version>`, then publish it (`gh release edit v<version> --draft=false`). Installed apps see it at their next daily check. Windows (NSIS) and the AppImage update in place; a `.deb` install shows a download link instead.
+
 `tauri build` first runs `app/scripts/sidecar.mjs`, which builds the validator (`hr-validate`) and bundles it next to the app. Tests: `cargo test --workspace` and `npm run check` (in `app/`). `scripts/upgrade-test.ps1` builds two app versions to test the method upgrade by hand.
 
 ## `prototype/`
@@ -45,7 +49,7 @@ The prototype's Go validator (`tools/validate/`) was removed after the Rust port
 
 ## Privacy
 
-The app makes no network connections: no telemetry, no crash reports, no update check (an opt-in update check is planned). The record folder stays where the user puts it.
+The only network use is the update check: at startup, at most once a day, the app downloads `latest.json` from this repository's GitHub Releases. It is on by default and can be turned off under **Sobre**; turned off, the app makes no network connections. No telemetry, no crash reports, and no health data is ever sent. The record folder stays where the user puts it.
 
 Public repository (MIT). It contains no personal health data: `prototype/` holds only the generic method and fictitious fixtures. Never read or copy files from the private prototype repository's `people/` folder.
 

@@ -28,6 +28,7 @@ hr-core = { version = "0.1.0", path = "../../crates/hr-core" }
 toml = "1"
 diffy = "0.5"
 notify-debouncer-mini = "0.7"
+tauri-plugin-updater = "2"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"

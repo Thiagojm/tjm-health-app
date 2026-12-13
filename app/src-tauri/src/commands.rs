@@ -46,7 +46,7 @@ fn set_root(app: &AppHandle, session: &State<SessionState>, root: &Path) {
 
 pub type SessionState = Mutex<Session>;
 
-fn config_dir(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn config_dir(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().app_config_dir().map_err(|e| e.to_string())
 }
 
@@ -81,6 +81,7 @@ pub struct AppStateView {
     recent: Vec<Recent>,
     git_available: bool,
     app_version: String,
+    update_check: bool,
 }
 
 #[tauri::command]
@@ -98,6 +99,7 @@ pub fn app_state(app: AppHandle) -> Result<AppStateView, String> {
             .collect(),
         git_available: ops::git_available(),
         app_version: app.package_info().version.to_string(),
+        update_check: s.update_check,
     })
 }
 

@@ -16,9 +16,9 @@ pub struct AppState {
     pub notices_accepted: bool,
     /// Recently opened record folders, most recent first.
     pub recent: Vec<String>,
-    /// Reserved for the updater (Phase 7): check GitHub at startup.
+    /// Check GitHub for updates at startup (at most once per 24 h).
     pub update_check: bool,
-    /// Reserved for the updater: Unix time of the last check.
+    /// Unix time of the last update check.
     pub last_update_check: Option<u64>,
 }
 

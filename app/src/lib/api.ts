@@ -26,6 +26,14 @@ export interface AppStateView {
   recent: Recent[];
   git_available: boolean;
   app_version: string;
+  update_check: boolean;
+}
+
+export interface UpdateInfo {
+  version: string;
+  notes: string | null;
+  can_install: boolean;
+  releases_url: string;
 }
 
 export type FolderInfo = { path: string; sync_warning: boolean } & (
@@ -256,6 +264,9 @@ export const api = {
   readDocument: (path: string) => invoke<Document>("read_document", { path }),
   openAttachment: (path: string) => invoke<void>("open_attachment", { path }),
   openExternal: (url: string) => invoke<void>("open_external", { url }),
+  updateCheck: (manual: boolean) => invoke<UpdateInfo | null>("update_check", { manual }),
+  updateInstall: () => invoke<void>("update_install"),
+  setUpdateCheck: (enabled: boolean) => invoke<void>("set_update_check", { enabled }),
   onRecordChanged: (f: (c: Change) => void): Promise<UnlistenFn> =>
     listen<Change>("record-changed", (e) => f(e.payload)),
 };

@@ -1,0 +1,66 @@
+name: Release
+
+# Builds signed installers and the updater manifest (`latest.json`) for the
+# version in app/src-tauri/tauri.conf.json and attaches them to a DRAFT
+# GitHub release `v<version>`. Nothing reaches installed apps until the draft
+# is published (`gh release edit v<version> --draft=false`), because the
+# updater reads `releases/latest/download/latest.json`.
+#
+# Run only on an explicit request: `gh workflow run release.yml`.
+# Needs the repository secrets TAURI_SIGNING_PRIVATE_KEY and
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD (the updater key pair's private half).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: release (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            bundles: nsis
+          - os: ubuntu-22.04
+            bundles: appimage,deb
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Linux system packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev file
+
+      - name: npm ci
+        working-directory: app
+        run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: app
+          tauriScript: npx tauri
+          args: --bundles ${{ matrix.bundles }} --config src-tauri/tauri.release.conf.json
+          tagName: v__VERSION__
+          releaseName: v__VERSION__
+          releaseBody: "Instaladores: Windows (setup.exe) e Linux (AppImage ou .deb). Veja o README para instruções."
+          releaseDraft: true
+          prerelease: false
+          updaterJsonPreferNsis: true

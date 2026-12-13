@@ -5,6 +5,7 @@ mod commands;
 pub mod confine;
 pub mod dashboard;
 pub mod ops;
+pub mod updater;
 pub mod watch;
 
 use tauri::Manager;
@@ -34,7 +35,9 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(commands::SessionState::default())
+        .manage(updater::Pending::default())
         .invoke_handler(tauri::generate_handler![
             commands::app_state,
             commands::accept_notices,
@@ -59,6 +62,9 @@ pub fn run() {
             commands::read_document,
             commands::open_attachment,
             commands::open_external,
+            updater::update_check,
+            updater::update_install,
+            updater::set_update_check,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

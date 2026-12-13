@@ -8,6 +8,8 @@
   import CreateWizard from "$lib/components/CreateWizard.svelte";
   import AdoptWizard from "$lib/components/AdoptWizard.svelte";
   import Shell from "$lib/components/Shell.svelte";
+  import UpdateBanner from "$lib/components/UpdateBanner.svelte";
+  import { update } from "$lib/update.svelte";
 
   type Screen =
     | { name: "loading" }
@@ -24,6 +26,8 @@
   async function home() {
     app = await api.appState();
     screen = app.notices_accepted ? { name: "home" } : { name: "notices" };
+    // The notices disclose the check, so it waits for them.
+    if (app.notices_accepted) update.startup();
   }
 
   onMount(() => {
@@ -68,6 +72,7 @@
 </script>
 
 <div class="app">
+  <UpdateBanner />
   {#if screen.name === "record"}
     {#key screen.info.root}
       <Shell initial={screen.info} version={app?.app_version ?? ""} onclose={close} />
