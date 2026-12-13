@@ -17,6 +17,13 @@ Ideias de features para as próximas versões, com uma análise de viabilidade f
 | 3 | Criação de usuário mais clara + wizard de conta nova | Sim | Médio | Item 2 (os pedidos que o wizard usa) |
 | 4 | Recomendações (genéricas, específicas, urgentes, checkup) | Sim, adaptada ao fluxo de copiar e colar | Médio, reaproveitando análises e `actions.csv` | Itens 2 e 3 |
 | 5 | Aba de laudos de imagem | Sim; os dados já existem | Pequeno | Nada |
+| 6 | Cópia de segurança | Sim | Pequeno | Nada |
+| 7 | Resumo para consulta (para imprimir) | Sim | Médio | Nada; fica melhor depois do item 4 |
+| 8 | Aviso de pendências vencidas | Sim | Pequeno | Nada; divide a faixa de aviso com os urgentes do item 4 |
+| 9 | Busca no prontuário | Sim | Médio | Nada |
+| 10 | Modo demonstração | Sim | Pequeno a médio | Nada; o registro fictício precisa de versão em inglês no item 1 |
+
+Os itens 6 a 10 foram sugeridos na análise e aprovados por Thiago em 13/12/2026.
 
 **Sobreposições:**
 
@@ -24,13 +31,16 @@ Ideias de features para as próximas versões, com uma análise de viabilidade f
 - **Recomendações "genéricas" e "checkup" se sobrepõem:** ambas partem de idade e sexo e ajustam pelo histórico.
 - **Recomendações "específicas" e a "Análise" que já existe** fazem quase a mesma coisa: olham o histórico todo e geram sugestões em `actions.csv`.
 - **A troca de idioma toca todas as telas,** inclusive as novas. Se as telas novas forem feitas antes da estrutura de idiomas, os textos delas terão de ser refeitos.
+- **Pendências vencidas (8) e urgentes (4)** usam a mesma faixa de aviso no topo do app.
+- **Modo demonstração (10) e wizard (3)** fazem parte da mesma primeira experiência: quem ainda não tem dados pode olhar a demonstração antes de criar o registro.
+- **Resumo para consulta (7)** fica mais útil quando já há recomendações (4) para incluir.
 
-## Ordem sugerida
+## Ordem aprovada
 
-1. **Fase 1 — Base:** estrutura de idiomas na interface (item 1, parte A) e catálogo de pedidos versionado (item 2). Destrava todo o resto e não muda nada visível para quem já usa, a não ser o guia de pedidos melhor.
-2. **Fase 2 — Primeira experiência:** wizard de conta nova e dicas na criação (item 3) e aba de imagem (item 5, pequena e independente, pode entrar em qualquer fase).
-3. **Fase 3 — Recomendações** (item 4), usando o catálogo e o mesmo padrão de "copiar o pedido para atualizar".
-4. **Fase 4 — Inglês completo:** traduzir a interface e criar o registro em inglês (item 1, parte B). Fica por último porque traduz tudo de uma vez, já com as telas novas. Pode subir para a fase 2 se houver usuários de língua inglesa antes.
+1. **Fase 1 — Base:** estrutura de idiomas na interface (item 1, parte A), catálogo de pedidos versionado (item 2) e cópia de segurança (item 6). Destrava o resto e protege os dados antes das features novas.
+2. **Fase 2 — Primeira experiência:** wizard de conta nova e dicas (item 3), modo demonstração (item 10), aba de imagem (item 5) e aviso de pendências vencidas (item 8).
+3. **Fase 3 — Recomendações e consulta:** recomendações (item 4), reaproveitando a faixa de aviso do item 8, e resumo para consulta (item 7).
+4. **Fase 4 — Busca e inglês completo:** busca no prontuário (item 9) e tradução da interface e do registro (item 1, parte B). O inglês fica por último porque traduz tudo de uma vez, já com as telas novas. Pode subir se houver usuários de língua inglesa antes.
 
 ---
 
@@ -115,7 +125,7 @@ Ideias de features para as próximas versões, com uma análise de viabilidade f
 >
 > Os prompts para essas abas devem fazer pesquisas sobre essas recomendações em fontes confiáveis e atualizadas de medicina, levando em conta as principais especialidades e também se tiver especialidades relacionadas às doenças ou antecedentes do usuário.
 
-**Versão prática (proposta):** uma aba **"Recomendações"** com três blocos, no lugar de quatro abas separadas:
+**Versão prática (aprovada por Thiago em 13/12/2026):** uma aba **"Recomendações"** com três blocos, no lugar de quatro abas separadas:
 
 1. **Urgente** (no topo, só aparece quando há algo): itens de prioridade máxima, com a orientação de procurar atendimento. Também aparece como faixa de aviso na Visão geral.
 2. **Prevenção e checkup:** o que é indicado para a idade e o sexo, ajustado pelo histórico (junta "genéricas" e "checkup").
@@ -129,7 +139,7 @@ Cada bloco mostra a data da última atualização e um botão **"Copiar pedido p
 - **Recomendações não se atualizam sozinhas.** São uma foto da data em que o agente rodou. O app pode avisar "desatualizada" quando entram exames novos depois dessa data ou depois de 12 meses, e oferecer o pedido para atualizar.
 - **Urgentes não podem ser um alerta em tempo real,** porque o app não analisa nada. A urgência é decidida pelo agente no momento em que importa um exame ou faz uma análise. Hoje isso já acontece só no perfil leigo (`method/rules/profile-lay.md` manda avisar na hora quando o laudo marca um valor crítico). A proposta é valer para todos os perfis e, além de avisar na conversa, gravar o item como urgente, para o app mostrar na faixa de aviso.
 
-**Por que três blocos e não quatro abas:** genéricas e checkup se sobrepõem; urgentes funcionam melhor como aviso que aparece sozinho do que como aba que a pessoa precisa lembrar de abrir. A decisão entre três e quatro continua com o Thiago; o esboço técnico serve para as duas.
+**Por que três blocos e não quatro abas:** genéricas e checkup se sobrepõem; urgentes funcionam melhor como aviso que aparece sozinho do que como aba que a pessoa precisa lembrar de abrir.
 
 **Esforço:** médio, porque quase tudo já existe:
 
@@ -147,7 +157,7 @@ Cada bloco mostra a data da última atualização e um botão **"Copiar pedido p
 - App: aba nova em `Shell.svelte` lendo análises por `scope` e `actions.csv` pelo `dashboard.rs`; faixa de aviso na Visão geral para itens `urgent` em aberto; o aviso fixo de conteúdo gerado por IA (`AI_BANNER`).
 - Opcional: o validador passar a conferir os valores de `scope`.
 
-**Sugestões em aberto (ainda não decididas):** juntar genéricas e checkup; urgentes como aviso em vez de aba; fonte e motivo em cada item; formato fixo de resposta para o app mostrar tudo igual (aqui, o formato fixo é o próprio `actions.csv` mais a análise); enviar só o perfil na pesquisa web.
+**Decidido (13/12/2026):** genéricas e checkup juntas em "Prevenção e checkup"; urgentes como bloco e aviso, não como aba própria; fonte e motivo em cada item; formato fixo de resposta (o próprio `actions.csv` mais a análise); só o perfil vai na pesquisa web.
 
 ## 5. Aba de laudos de exames de imagem
 
@@ -162,6 +172,77 @@ Cada bloco mostra a data da última atualização e um botão **"Copiar pedido p
 - Componente `Imaging.svelte` e aba em `Shell.svelte`, listando os eventos de tipo `imaging` que o `dashboard.rs` já carrega, com o trecho da Conclusão.
 - Filtro por região ou modalidade a partir de `tags` ou do nome do arquivo (`modalidade-regiao`). Para filtros confiáveis, tornar `modality` e `region` campos do frontmatter no modelo (pede regra nova no validador e um ajuste no pedido de importação).
 - Sem mudança de schema na versão simples.
+
+## 6. Cópia de segurança
+
+**Versão prática:** um botão "Fazer cópia de segurança" em Configurações, que salva a pasta inteira do registro (com os PDFs originais) num arquivo `.zip` no local que o usuário escolher, por exemplo um pendrive ou HD externo. O app mostra a data da última cópia e lembra quando passar de 30 dias.
+
+**Por que:** os dados ficam só neste computador, em texto puro, e hoje o app não faz backup (está nos avisos iniciais, `NOTICES` em `app/src/lib/text.ts`). Perder o computador é perder o prontuário.
+
+**Viabilidade:** factível e pequena. O app escreve só fora da pasta do registro, então não muda a regra de que ele não mexe em `people/` (spec §4.8).
+
+**Esboço técnico:**
+
+- Comando Tauri novo em `app/src-tauri/src/commands.rs` que compacta a pasta do registro no destino escolhido pelo diálogo de pasta (`@tauri-apps/plugin-dialog`, já usado). Precisa de uma biblioteca de zip no Rust (dependência nova).
+- Data da última cópia por registro guardada em `AppState` (`appstate.rs`), e lembrete na faixa de aviso (item 8) quando passar de 30 dias.
+- Avisar que a cópia não é criptografada, como a própria pasta, e sugerir guardá-la num disco criptografado. Atualizar o texto dos avisos iniciais.
+- Opcional, depois: restaurar a partir de uma cópia (abrir o `.zip` numa pasta nova e abrir o registro).
+
+## 7. Resumo para consulta
+
+**Versão prática:** um botão "Resumo para consulta" que monta uma página para imprimir ou salvar em PDF, com remédios em uso, alergias, problemas ativos, exames alterados recentes, últimas medidas e pendências. O usuário leva ao médico ou mostra no celular.
+
+**Por que:** é o uso mais comum do prontuário numa consulta, e hoje essas informações estão espalhadas em várias abas.
+
+**Viabilidade:** factível, sem IA e sem escrever no registro: o app só junta o que já carrega.
+
+**Esboço técnico:**
+
+- Componente `ConsultSummary.svelte` com os dados que o `dashboard.rs` já entrega (problemas, pendências, exames com `flag`, medidas). Remédios e alergias estão em Markdown (`04-medications.md`, `05-allergies-vaccines.md`), então entram como o texto desses arquivos, renderizado.
+- Impressão pelo próprio WebView (`window.print()`) com CSS de impressão, que também permite "salvar como PDF".
+- Data de geração e o aviso de que não substitui avaliação médica no rodapé.
+- Depois do item 4, incluir os itens urgentes e as recomendações em aberto.
+
+## 8. Aviso de pendências vencidas
+
+**Versão prática:** ao abrir o app, uma faixa no topo mostra quantas pendências passaram do prazo (por exemplo, "2 pendências vencidas"), com um clique que leva até elas. A mesma faixa mostra os itens urgentes do item 4 e o lembrete de cópia de segurança do item 6.
+
+**Por que:** hoje as pendências vencidas só aparecem ordenadas na Visão geral (`Overview.svelte`); quem abre outra aba não vê.
+
+**Viabilidade:** factível e pequena. O app só lê `actions.csv` (`due` e `status`), que já carrega.
+
+**Esboço técnico:**
+
+- Componente `Alerts.svelte` no topo de `Shell.svelte`, alimentado pelos dados do `dashboard.rs` (pendências em aberto com `due` anterior a hoje).
+- Opcional: notificação do sistema operacional ao abrir o app, com o plugin de notificação do Tauri (dependência e permissão novas em `capabilities/default.json`). Sem rede, sem lembretes com o app fechado.
+
+## 9. Busca no prontuário
+
+**Versão prática:** uma caixa de busca no topo do app que procura um termo (por exemplo, "tireoide" ou "ferritina") em consultas, laudos, análises e tabelas de exames ao mesmo tempo, e mostra os trechos encontrados com a data. Um clique abre o documento.
+
+**Por que:** com o tempo o prontuário cresce, e achar quando algo apareceu pela primeira vez fica difícil navegando aba por aba.
+
+**Viabilidade:** factível. Os arquivos são texto (Markdown e CSV) e o volume é pequeno. Não busca dentro dos PDFs originais, só no que o agente transcreveu.
+
+**Esboço técnico:**
+
+- Comando Tauri que percorre `people/<id>/` (Markdown e CSV), sem ler `attachments/`, e devolve arquivo, linha e trecho. Respeitar o confinamento de caminhos que já existe (`app/src-tauri/src/confine.rs`).
+- Busca sem diferenciar acentos e maiúsculas; nos exames, procurar também pelos sinônimos de `reference/analytes.csv`.
+- Resultado abre no `DocumentView` que já existe.
+
+## 10. Modo demonstração
+
+**Versão prática:** na tela inicial, um botão "Ver demonstração" que abre um registro com uma pessoa fictícia, com exames, gráficos, linha do tempo e análise, para conhecer o app antes de ter dados próprios. Uma faixa avisa que os dados são fictícios.
+
+**Por que:** um registro novo começa vazio, e fica difícil entender para que serve o app antes de passar pela entrevista e pela importação.
+
+**Viabilidade:** factível. Já existe um registro fictício completo nos testes (`crates/hr-core/tests/fixtures/v1/`, pessoa "ana").
+
+**Esboço técnico:**
+
+- Embutir uma cópia desse registro fictício no app e, ao clicar, copiá-la para uma pasta temporária e abri-la em modo só leitura (`read_only`, que o `Shell` já respeita).
+- Faixa fixa "Demonstração com dados fictícios" e botão "Criar meu registro", que leva ao wizard (item 3).
+- Registro fictício em inglês quando o item 1 (parte B) for feito.
 
 ---
 
