@@ -11,6 +11,7 @@ Phases 1-5 of the plan are implemented: the Rust validator (ported from the prot
 
 - Design: [`docs/specs/2026-12-12-desktop-app-design.md`](docs/specs/2026-12-12-desktop-app-design.md)
 - Plan and execution state: [`docs/plans/2026-12-12-desktop-app-plan.md`](docs/plans/2026-12-12-desktop-app-plan.md)
+- Feature ideas (pt-BR): [`ROADMAP.md`](ROADMAP.md)
 
 ## Install (test builds)
 
