@@ -14,6 +14,7 @@
   import Timeline from "./Timeline.svelte";
   import DocumentView from "./DocumentView.svelte";
   import Upgrade from "./Upgrade.svelte";
+  import AddPerson from "./AddPerson.svelte";
   import Alerts from "./Alerts.svelte";
   import { alerts, type Alert } from "$lib/alerts.svelte";
   import { backup } from "$lib/backup.svelte";
@@ -32,6 +33,8 @@
   let docs: Document[] = $state([]);
   let results: CopyResult[] = $state([]);
   let dragging = $state(false);
+  /** The "+ Pessoa" form is shown in place of the tab. */
+  let adding = $state(false);
   let error = $state("");
   let loadError = $state("");
   let first = true;
@@ -209,6 +212,14 @@
   function go(key: string) {
     tab = key;
     docs = [];
+    adding = false;
+  }
+
+  // Spec R9: select the new person and open its first steps.
+  async function added(id: string) {
+    await refresh();
+    if (info.people.some((p) => p.id === id)) person = id;
+    go("start");
   }
 </script>
 
@@ -225,6 +236,9 @@
     {:else if info.people.length === 1}
       <span>{info.people[0].name}</span>
     {/if}
+    {#if !info.read_only}
+      <button onclick={() => { adding = true; docs = []; }} title={t("person.add_title")}>{t("person.add")}</button>
+    {/if}
     <button onclick={() => api.openFolder()}>{t("common.open_folder")}</button>
     <button onclick={onclose}>{t("shell.switch")}</button>
   </div>
@@ -234,12 +248,14 @@
 
 <nav>
   {#each tabs as [key, label]}
-    <button class:active={tab === key && !docs.length} onclick={() => go(key)}>{label}</button>
+    <button class:active={tab === key && !docs.length && !adding} onclick={() => go(key)}>{label}</button>
   {/each}
 </nav>
 
 <main class="page" class:wide={tab === "labs" || tab === "measurements" || tab === "overview"}>
-  {#if docs.length}
+  {#if adding}
+    <AddPerson onadded={added} oncancel={() => (adding = false)} />
+  {:else if docs.length}
     <DocumentView
       doc={docs[docs.length - 1]}
       canBack={docs.length > 1}

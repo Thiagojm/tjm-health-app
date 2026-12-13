@@ -26,6 +26,28 @@ export const ptBR = {
   "common.nothing_yet": "Nada registrado ainda.",
   "common.files_in_inbox": "{count} arquivo(s) na inbox",
   "common.id_invalid": "Use só letras minúsculas sem acento, números e hífen.",
+  "common.advanced": "Opções avançadas",
+
+  // Person form and tips (roadmap phase 2 spec §4.1)
+  "person.id": "Id (nome da pasta em people/)",
+  "person.add": "+ Pessoa",
+  "person.add_title": "Adicionar pessoa",
+  "person.add_text": "A pessoa ganha uma pasta própria em people/ e os primeiros passos para preencher o prontuário dela.",
+  "person.add_submit": "Adicionar",
+  "tip.show": "Mostrar explicação",
+  "tip.location":
+    "A pasta do registro é criada dentro deste local. Documentos é um bom lugar: fica na sua conta do computador e é fácil de achar depois.",
+  "tip.folder_name": "A pasta que guarda o registro inteiro: os dados de cada pessoa, a inbox e as regras do agente.",
+  "tip.sync":
+    "Serviços de sincronização copiam os arquivos para a nuvem deles. Se não quiser seus dados de saúde fora deste computador, escolha um local fora dessas pastas.",
+  "tip.person_name": "O nome que aparece no app e nos pedidos ao agente. Pode ser só o primeiro nome ou um apelido.",
+  "tip.person_id":
+    "O nome da pasta desta pessoa dentro de people/. É sugerido a partir do nome e não muda depois: só letras minúsculas sem acento, números e hífen.",
+  "tip.profile":
+    "Define como o agente escreve. No perfil leigo ele usa linguagem simples, explica os termos e nunca sugere mudar remédios.",
+  "tip.git":
+    "Com o git, cada alteração aprovada vira um commit local, e dá para ver ou desfazer mudanças antigas. Nada é enviado para a internet.",
+  "tip.git_identity": "O git anota um nome e um e-mail em cada commit. Eles ficam só neste computador e podem ser um apelido.",
 
   // Spec §4.9 notices
   "notices.0":
@@ -136,15 +158,18 @@ export const ptBR = {
 
   // Create wizard
   "create.title": "Criar um registro novo",
-  "create.step": "Passo {n} de 5",
+  "create.step": "Passo {n} de {total}",
   "create.where": "Onde guardar",
   "create.where_text": "O registro é uma pasta comum com arquivos Markdown e CSV. Escolha onde criá-la.",
   "create.pick_title": "Onde criar a pasta do registro?",
-  "create.pick": "Escolher local…",
+  "create.location": "Local",
+  "create.pick": "Escolher outro local…",
   "create.no_location": "nenhum local escolhido",
   "create.folder_name": "Nome da pasta",
   "create.default_folder": "Registro de Saúde",
   "create.will_create": "Será criada em",
+  "create.tree": "Pastas e arquivos que serão criados",
+  "create.tree_person": "pessoa",
   "create.adoptable.a": "Esta pasta já tem um registro no formato antigo (sem",
   "create.adoptable.b": ").",
   "create.adopt": "Adotar esta pasta",
@@ -152,21 +177,15 @@ export const ptBR = {
   "create.other": "Esta pasta já existe e não está vazia. Escolha outro nome ou local.",
   "create.person": "Primeira pessoa",
   "create.person_text": "Você pode adicionar outras pessoas depois.",
-  "create.id_label": "Id (nome da pasta em people/: minúsculas, números e hífen)",
-  "create.lang_profile": "Idioma e perfil",
-  "create.language": "Idioma",
-  "create.language_ptbr": "Português (Brasil)",
-  "create.country": "País",
-  "create.country_br": "Brasil",
+  "create.profile": "Perfil",
   "create.who": "Quem vai usar",
-  "create.lay_note": "No perfil leigo o agente usa linguagem simples, explica os termos e nunca sugere mudar remédios.",
-  "create.history": "Histórico de versões",
+  "create.profile_desc.lay": "Linguagem simples, com os termos explicados.",
+  "create.profile_desc.health-professional": "Linguagem técnica, para quem trabalha na área da saúde.",
   "create.git_toggle": "Versionar com git (cada alteração aprovada vira um commit local)",
   "create.no_git": "O git não foi encontrado neste computador. Instale-o se quiser histórico de versões.",
   "create.summary": "Resumo",
   "create.sum_folder": "Pasta:",
   "create.sum_person": "Pessoa:",
-  "create.sum_language": "Idioma: português (Brasil); país: Brasil",
   "create.sum_profile": "Perfil:",
   "create.sum_git": "git:",
   "create.installing": "Instalando…",
@@ -256,9 +275,6 @@ export const ptBR = {
 
   // Settings
   "settings.preview_note": "Você editou arquivos que esta mudança também altera. Escolha o que fazer com cada um.",
-  "settings.add_person": "Adicionar pessoa",
-  "settings.id": "Id",
-  "settings.add": "Adicionar",
   "settings.profile_git": "Perfil e git",
   "settings.git_toggle": "Versionar com git",
   "settings.rules_note.a": "Essas opções mudam as regras do agente (",
