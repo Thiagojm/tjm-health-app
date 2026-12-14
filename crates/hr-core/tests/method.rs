@@ -237,8 +237,28 @@ fn demo_record_validates_clean() {
     assert!(p.lab_results.rows.iter().any(|r| !r.flag.is_empty()));
     assert!(!p.measurements.rows.is_empty());
     let kinds = |t: &str| p.events.iter().filter(|e| e.folder_type == t).count();
-    assert_eq!(kinds("imaging"), 2);
+    assert_eq!(kinds("imaging"), 3);
     assert!(kinds("visit") >= 1 && kinds("analysis") >= 1);
+    // Phase 3 (spec §4.3): a stale prevention analysis (older than the newest
+    // lab), a fresh specific one, and one open urgent action citing an exam.
+    let newest_lab = lab_dates.iter().max().unwrap().to_string();
+    let analysis = |kind: &str| {
+        p.events
+            .iter()
+            .find(|e| e.folder_type == "analysis" && e.get("kind") == Some(kind))
+            .map(|e| e.get("date").unwrap().to_string())
+            .unwrap()
+    };
+    assert!(analysis("prevention") < newest_lab);
+    assert!(analysis("specific") > newest_lab);
+    let urgent: Vec<_> = p
+        .actions
+        .rows
+        .iter()
+        .filter(|a| a.priority == "urgent")
+        .collect();
+    assert_eq!(urgent.len(), 1);
+    assert!(urgent[0].status == "open" && urgent[0].source.starts_with("exams/"));
     assert!(
         p.actions
             .rows

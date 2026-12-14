@@ -4,3 +4,7 @@ ldl-cardiology,2026-06-22,Levar a série de LDL ao cardiologista,visit,high,2026
 vitamin-d-repeat,2026-06-22,Repetir 25-OH vitamina D,exam,medium,2026-09-30,open,ai,analyses/2026-06-22_revisao-semestral.md,vitamin-d-deficiency,
 lipid-profile,2026-03-05,Repetir perfil lipídico,exam,medium,2026-06,done,clinician,visits/2026-03-05_cardiologia.md,dyslipidemia,
 walk,2025-07-20,Caminhar 150 minutos por semana,lifestyle,medium,,open,user,,,
+mammography,2026-05-10,Fazer mamografia de rastreamento,exam,medium,2026-08,open,ai,analyses/2026-05-10_prevention.md,,"Motivo: mulher de 45 anos sem mamografia registrada. Fonte: diretriz de rastreamento de câncer de mama (fictícia), 2024."
+pap-smear,2026-05-10,Fazer o exame preventivo do colo do útero,exam,low,2026-10,open,ai,analyses/2026-05-10_prevention.md,,"Motivo: sem exame preventivo registrado. Fonte: diretriz de rastreamento de câncer do colo do útero (fictícia), 2024."
+lung-nodule,2026-06-30,Procurar atendimento médico para avaliar o nódulo pulmonar,visit,urgent,2026-06-30,open,ai,exams/imaging/2026-06-30_rx-torax.md,lung-nodule,"Nódulo pulmonar de 12 mm novo na radiografia. Laudo: ""Recomenda-se avaliação médica breve e complementação com tomografia de tórax."""
+us-abdomen-repeat,2026-07-05,Repetir o ultrassom de abdome,exam,low,2027-02,open,ai,analyses/2026-07-05_specific.md,fatty-liver,"Motivo: esteatose leve estável em 2026-02-20. Fonte: diretriz de esteatose hepática (fictícia), 2025."

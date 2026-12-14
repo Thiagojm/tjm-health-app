@@ -53,7 +53,7 @@ fn current_folder_needs_nothing() {
     let (root, _) = installed(&t);
     let st = status(&root).unwrap();
     assert_eq!(st.from, METHOD_VERSION);
-    assert!(!st.needed && !st.newer);
+    assert!(!st.needed && !st.newer && !st.schema_outdated);
     assert!(plan_upgrade(&root).unwrap().is_noop());
 }
 
@@ -87,7 +87,7 @@ fn schema_v1_folder_is_upgraded_to_v2() {
     assert_eq!(hr_core::load(r, None).unwrap().schema_version, 1);
 
     let st = status(&root).unwrap();
-    assert!(st.needed && !st.newer);
+    assert!(st.needed && !st.newer && st.schema_outdated);
     let p = plan_upgrade(&root).unwrap();
     assert!(p.is_noop() && p.is_automatic(), "only .health/ changes");
     let applied = apply(&root, &p, None).unwrap();

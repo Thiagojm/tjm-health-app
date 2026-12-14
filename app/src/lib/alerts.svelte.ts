@@ -5,12 +5,12 @@ import { t } from "$lib/i18n";
 import { update } from "$lib/update.svelte";
 
 /** Priority order: earlier ids show first. */
-const ORDER = ["read-only", "demo", "overdue", "upgrade", "newer-method", "update", "backup"] as const;
+const ORDER = ["read-only", "demo", "urgent", "overdue", "upgrade", "newer-method", "update", "backup"] as const;
 export type AlertId = (typeof ORDER)[number];
 
 export interface Alert {
   id: AlertId;
-  level: "warn" | "info";
+  level: "urgent" | "warn" | "info";
   title?: string;
   text: string;
   detail?: string;

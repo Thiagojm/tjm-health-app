@@ -133,6 +133,8 @@ export interface UpgradeStatus {
   to: string;
   needed: boolean;
   newer: boolean;
+  /** The record's data format is older than this app's (schema migration). */
+  schema_outdated: boolean;
 }
 
 export interface Prompt {
@@ -189,6 +191,8 @@ export interface TimelineItem {
   path: string | null;
   attachments: string[];
   from_timeline: boolean;
+  /** Analyses only: frontmatter `kind` (`prevention` or `specific`). */
+  analysis_kind: string | null;
 }
 
 export interface Point {

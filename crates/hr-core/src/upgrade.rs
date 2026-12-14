@@ -44,6 +44,9 @@ pub struct Status {
     pub needed: bool,
     /// The folder was written by a newer app: nothing is offered.
     pub newer: bool,
+    /// The folder's `schema_version` is below this build's: applying the
+    /// plan migrates the data format (Phase 3 spec §4.1).
+    pub schema_outdated: bool,
 }
 
 /// Upgrade status of an installed folder (one with `.health/method.toml`
@@ -57,15 +60,14 @@ pub fn status(root: &Path) -> Result<Status, Error> {
     let newer = order == Ordering::Greater;
     // Applying any upgrade plan stamps this build's `schema_version` into
     // `method.toml`, which is the whole schema 1 → 2 migration.
-    let needed = !newer
-        && (order == Ordering::Less
-            || manifest.schema_version < SCHEMA_VERSION
-            || base_outdated(root)?);
+    let schema_outdated = !newer && manifest.schema_version < SCHEMA_VERSION;
+    let needed = !newer && (order == Ordering::Less || schema_outdated || base_outdated(root)?);
     Ok(Status {
         from,
         to: METHOD_VERSION.into(),
         needed,
         newer,
+        schema_outdated,
     })
 }
 

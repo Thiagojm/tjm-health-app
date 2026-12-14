@@ -49,7 +49,7 @@
               <strong>{a.action}</strong>
             </div>
             <div class="muted small">
-              {label("category", a.category)} · {t("overview.priority", { priority: label("priority", a.priority) })}
+              {label("category", a.category)} · <span class:urgent={a.priority === "urgent"}>{t("overview.priority", { priority: label("priority", a.priority) })}</span>
               {#if a.due} · <span class:late={a.overdue}>{t("overview.due", { date: fmtDate(a.due) })}{a.overdue ? t("overview.late") : ""}</span>{/if}
               {#if a.source} · <button class="link" onclick={() => a.source && onopen(a.source)}>{t("common.source")}</button>{/if}
             </div>
@@ -155,7 +155,7 @@
   .list li { padding: 0.45rem 0; border-bottom: 1px solid var(--line); }
   .list li:last-child { border-bottom: none; }
   .small { font-size: 0.85rem; }
-  .late { color: var(--danger); font-weight: 600; }
+  .late, .urgent { color: var(--danger); font-weight: 600; }
   .badge.origin-ai { background: #efe6f7; color: #6c3483; }
   .badge.origin-clinician { background: #e3edf9; color: #1f4e89; }
   .badge.active { background: var(--danger-soft); color: var(--danger); }

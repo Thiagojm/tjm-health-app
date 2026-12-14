@@ -50,7 +50,11 @@
   <div class="actions"><button class="primary" onclick={oncancel}>{t("upgrade.back_dashboard")}</button></div>
 {:else if plan}
   <p>
-    {t("upgrade.uses.a")} <strong>{status.from}</strong>{t("upgrade.uses.b")} <strong>{status.to}</strong>{t("upgrade.uses.c")}
+    {#if status.schema_outdated && status.from === status.to}
+      {t("upgrade.schema")}
+    {:else}
+      {t("upgrade.uses.a")} <strong>{status.from}</strong>{t("upgrade.uses.b")} <strong>{status.to}</strong>{t("upgrade.uses.c")}
+    {/if}
     {t("upgrade.auto", { count: auto })}{#if review}{t("upgrade.review", { count: review })}{/if}{t("upgrade.cancel_note")}
   </p>
   <PlanPreview {plan} {busy} onapply={apply} oncancel={cancel} />

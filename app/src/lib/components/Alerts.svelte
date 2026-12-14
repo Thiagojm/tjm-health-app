@@ -26,6 +26,7 @@
 <style>
   .alert { margin: 0; border-radius: 0; padding: 0.6rem 1.25rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
   .alert.info { background: #eef5f2; }
+  .alert.urgent { background: var(--danger-soft); color: var(--danger); border-left: 4px solid var(--danger); }
   .detail { display: block; }
   .actions { display: flex; gap: 0.5rem; }
   .err { color: #a33; flex-basis: 100%; }

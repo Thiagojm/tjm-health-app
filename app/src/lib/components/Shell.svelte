@@ -9,6 +9,7 @@
   import Settings from "./Settings.svelte";
   import About from "./About.svelte";
   import Overview from "./Overview.svelte";
+  import Recommendations from "./Recommendations.svelte";
   import Labs from "./Labs.svelte";
   import Measurements from "./Measurements.svelte";
   import Timeline from "./Timeline.svelte";
@@ -200,6 +201,15 @@
         detail: info.read_only_reason ?? undefined, dismissible: false,
       });
     }
+    // Phase 3 spec §4.3: shown on every tab while an urgent action is open.
+    const urgent = data?.actions.filter((a) => a.priority === "urgent").length ?? 0;
+    if (urgent) {
+      list.push({
+        id: "urgent", level: "urgent",
+        text: urgent === 1 ? t("alerts.urgent.one") : t("alerts.urgent.many", { count: urgent }),
+        action: { label: t("alerts.see"), run: () => go("recommendations") }, dismissible: false,
+      });
+    }
     const overdue = data?.actions.filter((a) => a.overdue).length ?? 0;
     if (overdue) {
       list.push({
@@ -211,7 +221,11 @@
     if (up?.needed && tab !== "upgrade") {
       list.push({
         id: "upgrade", level: "info",
-        text: up.from === up.to ? t("shell.settings_changed") : t("shell.method_new", { from: up.from, to: up.to }),
+        text: up.schema_outdated
+          ? t("shell.schema_new")
+          : up.from === up.to
+            ? t("shell.settings_changed")
+            : t("shell.method_new", { from: up.from, to: up.to }),
         action: { label: t("shell.review_upgrade"), run: () => go("upgrade") }, dismissible: false,
       });
     } else if (up?.newer) {
@@ -237,6 +251,7 @@
 
   const tabs = $derived([
     ["overview", t("tab.overview")],
+    ["recommendations", t("tab.recommendations")],
     ["labs", t("tab.labs")],
     ["imaging", t("tab.imaging")],
     ["measurements", t("tab.measurements")],
@@ -316,7 +331,7 @@
       {/if}
       <FirstSteps
         {prompts} error={promptsError} {onseen}
-        outdated={!!info.upgrade?.needed && info.upgrade.from !== info.upgrade.to}
+        outdated={!!info.upgrade?.needed && (info.upgrade.from !== info.upgrade.to || info.upgrade.schema_outdated)}
         onupgrade={() => go("upgrade")}
       />
     {:else}<p>{t("shell.no_people.a")} <code>people/</code>{t("shell.no_people.b")}</p>{/if}
@@ -332,6 +347,8 @@
     <p class="muted">{t("common.loading")}</p>
   {:else if tab === "overview"}
     <Overview {data} {latest} readOnly={info.read_only} onopen={open} ontab={go} analysis={prompt("analysis")} {onseen} />
+  {:else if tab === "recommendations"}
+    <Recommendations {data} {prompt} onopen={open} {onseen} />
   {:else if tab === "labs"}
     <Labs panels={data.labs} onopen={open} />
   {:else if tab === "measurements"}

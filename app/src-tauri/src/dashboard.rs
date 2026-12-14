@@ -49,6 +49,8 @@ pub struct TimelineItem {
     pub attachments: Vec<String>,
     /// True for lines read from `timeline.md` only.
     pub from_timeline: bool,
+    /// Frontmatter `kind` of an analysis (`prevention`, `specific`), when set.
+    pub analysis_kind: Option<String>,
 }
 
 // ----------------------------------------------------------------------- labs
@@ -383,10 +385,11 @@ fn in_person(person: &Person, rel: &str) -> Option<String> {
 
 fn priority_rank(p: &str) -> u8 {
     match p {
-        "high" => 0,
-        "medium" => 1,
-        "low" => 2,
-        _ => 3,
+        "urgent" => 0,
+        "high" => 1,
+        "medium" => 2,
+        "low" => 3,
+        _ => 4,
     }
 }
 
@@ -399,7 +402,8 @@ pub fn is_overdue(due: &str, today: &str) -> bool {
     }
 }
 
-/// Open actions: overdue first, then by due date (empty last), then priority.
+/// Open actions: overdue first, then priority (urgent first), then due date
+/// (empty last) — roadmap phase 3 spec §4.3.
 pub fn open_actions(person: &Person, today: &str) -> Vec<ActionView> {
     let mut v: Vec<ActionView> = person
         .actions
@@ -422,9 +426,9 @@ pub fn open_actions(person: &Person, today: &str) -> Vec<ActionView> {
     v.sort_by(|a, b| {
         b.overdue
             .cmp(&a.overdue)
+            .then_with(|| priority_rank(&a.priority).cmp(&priority_rank(&b.priority)))
             .then_with(|| a.due.is_empty().cmp(&b.due.is_empty()))
             .then_with(|| a.due.cmp(&b.due))
-            .then_with(|| priority_rank(&a.priority).cmp(&priority_rank(&b.priority)))
     });
     v
 }
@@ -470,6 +474,11 @@ fn event_item(person: &Person, e: &Event) -> TimelineItem {
         path: Some(e.path.clone()),
         attachments,
         from_timeline: false,
+        analysis_kind: (e.folder_type == "analysis")
+            .then(|| e.get("kind"))
+            .flatten()
+            .filter(|k| !k.is_empty())
+            .map(str::to_string),
     }
 }
 
@@ -494,6 +503,7 @@ pub fn timeline(person: &Person) -> (Vec<TimelineItem>, Vec<TimelineItem>) {
             path: path.filter(|p| p.ends_with(".md")),
             attachments: vec![],
             from_timeline: true,
+            analysis_kind: None,
         });
     }
     items.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| a.title.cmp(&b.title)));
@@ -1008,6 +1018,92 @@ mod tests {
         let c = conclusion(&long, "Conclusão");
         assert!(c.ends_with("palavra…"), "{c}");
         assert!(c.chars().count() <= EXCERPT_MAX + 1);
+    }
+
+    fn action(id: &str, priority: &str, due: &str, status: &str) -> model::Action {
+        model::Action {
+            line: 2,
+            id: id.into(),
+            created: "2026-01-01".into(),
+            action: id.into(),
+            category: "exam".into(),
+            priority: priority.into(),
+            due: due.into(),
+            status: status.into(),
+            origin: "ai".into(),
+            source: "analyses/2026-01-01_prevention.md".into(),
+            problem_id: "".into(),
+            notes: "".into(),
+        }
+    }
+
+    #[test]
+    fn open_actions_order() {
+        let mut p = person();
+        p.actions.rows = vec![
+            action("low-soon", "low", "2026-07", "open"),
+            action("high-late", "high", "2026-12", "open"),
+            action("medium-none", "medium", "", "open"),
+            action("urgent", "urgent", "2026-06-20", "open"),
+            action("high-soon", "high", "2026-08", "open"),
+            action("overdue-low", "low", "2026-05", "open"),
+            action("closed", "urgent", "", "done"),
+        ];
+        let ids: Vec<String> = open_actions(&p, "2026-06-15")
+            .into_iter()
+            .map(|a| a.id)
+            .collect();
+        assert_eq!(
+            ids,
+            [
+                "overdue-low",
+                "urgent",
+                "high-soon",
+                "high-late",
+                "medium-none",
+                "low-soon"
+            ]
+        );
+    }
+
+    #[test]
+    fn analysis_kind() {
+        let mut p = person();
+        for (folder, name, kind) in [
+            ("analyses", "2026-01-01_prevention.md", "kind: prevention\n"),
+            ("analyses", "2026-02-01_review.md", ""),
+            ("visits", "2026-03-01_cardio.md", "kind: prevention\n"),
+        ] {
+            let ty = if folder == "analyses" {
+                "analysis"
+            } else {
+                "visit"
+            };
+            let (fm, _) = hr_core::frontmatter::parse(&format!(
+                "---\ntype: {ty}\ndate: {}\ntitle: T\n{kind}---\n",
+                &name[..10]
+            ));
+            p.events.push(Event {
+                path: format!("people/ana/{folder}/{name}"),
+                name: name.into(),
+                folder_type: if folder == "analyses" {
+                    "analysis"
+                } else {
+                    "visit"
+                },
+                read_error: None,
+                problems: vec![],
+                frontmatter: fm,
+            });
+        }
+        let (analyses, items) = timeline(&p);
+        let kinds: Vec<Option<&str>> = analyses
+            .iter()
+            .map(|a| a.analysis_kind.as_deref())
+            .collect();
+        assert_eq!(kinds, [None, Some("prevention")]);
+        let visit = items.iter().find(|i| i.kind == "visit").unwrap();
+        assert_eq!(visit.analysis_kind, None);
     }
 
     #[test]
