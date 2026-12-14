@@ -10,6 +10,7 @@
   import About from "./About.svelte";
   import Overview from "./Overview.svelte";
   import Recommendations from "./Recommendations.svelte";
+  import ConsultSummary from "./ConsultSummary.svelte";
   import Labs from "./Labs.svelte";
   import Measurements from "./Measurements.svelte";
   import Timeline from "./Timeline.svelte";
@@ -49,6 +50,8 @@
   let dragging = $state(false);
   /** The "+ Pessoa" form is shown in place of the tab. */
   let adding = $state(false);
+  /** The visit summary is shown in place of the Overview tab. */
+  let summary = $state(false);
   let error = $state("");
   let loadError = $state("");
   /** Person whose first load already decided whether to open the onboarding. */
@@ -267,6 +270,7 @@
     docs = [];
     compare = null;
     adding = false;
+    summary = false;
   }
 
   // Spec R9: select the new person and open its first steps.
@@ -345,8 +349,16 @@
     <div class="error">{t("shell.load_error", { error: loadError })}</div>
   {:else if !data}
     <p class="muted">{t("common.loading")}</p>
+  {:else if tab === "overview" && summary}
+    <ConsultSummary
+      {data} name={info.people.find((p) => p.id === data?.id)?.name ?? data.id}
+      onopen={open} onback={() => (summary = false)}
+    />
   {:else if tab === "overview"}
-    <Overview {data} {latest} readOnly={info.read_only} onopen={open} ontab={go} analysis={prompt("analysis")} {onseen} />
+    <Overview
+      {data} {latest} readOnly={info.read_only} onopen={open} ontab={go} analysis={prompt("analysis")} {onseen}
+      onsummary={() => (summary = true)}
+    />
   {:else if tab === "recommendations"}
     <Recommendations {data} {prompt} onopen={open} {onseen} />
   {:else if tab === "labs"}

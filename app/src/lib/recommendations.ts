@@ -20,7 +20,7 @@ export function urgentActions(data: PersonData): ActionView[] {
 }
 
 /** `YYYY-MM-DD` twelve months before `today`. */
-function yearBefore(today: string): string {
+export function yearBefore(today: string): string {
   return `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
 }
 

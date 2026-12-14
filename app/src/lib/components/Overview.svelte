@@ -13,6 +13,7 @@
     ontab,
     analysis,
     onseen,
+    onsummary,
   }: {
     data: PersonData;
     latest: Document | null;
@@ -22,6 +23,8 @@
     /** The `analysis` prompt, when loaded. */
     analysis: Prompt | undefined;
     onseen: (p: Prompt) => void;
+    /** Opens the visit summary. */
+    onsummary: () => void;
   } = $props();
   let showViolations = $state(false);
 
@@ -34,6 +37,8 @@
     return isAfter(newest(labs), newest(data.analyses.map((a) => a.date)));
   });
 </script>
+
+<div class="summary-bar"><button onclick={onsummary}>{t("summary.open")}</button></div>
 
 <div class="grid">
   <section class="panel">
@@ -147,6 +152,7 @@
 </div>
 
 <style>
+  .summary-bar { display: flex; justify-content: flex-end; margin-bottom: 0.75rem; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
   section.panel { margin-bottom: 1rem; }
   .new-labs { justify-content: space-between; background: #eef5f2; }
