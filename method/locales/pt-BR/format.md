@@ -1,4 +1,4 @@
-# Formato dos dados (schema v1)
+# Formato dos dados (schema v2)
 
 Referência completa do formato desta pasta, para agentes de IA e para pessoas. Estrutura (pastas, chaves, colunas, ids) em inglês; conteúdo em português.
 
@@ -38,7 +38,7 @@ tags: [check-up]          # opcional
 ---
 ```
 
-Só são aceitos pares `chave: valor`, listas `[a, b]` e listas `- item`. Análises aceitam também `scope` (lista das áreas cobertas) e `generated_by` (agente/modelo).
+Só são aceitos pares `chave: valor`, listas `[a, b]` e listas `- item`. Análises aceitam também `scope` (lista das áreas cobertas), `generated_by` (agente/modelo) e `kind` (`prevention` ou `specific`, nas recomendações).
 
 ## `exams/labs/lab-results.csv`
 
@@ -99,17 +99,19 @@ id,created,action,category,priority,due,status,origin,source,problem_id,notes
 | `created` | Obrigatório, `YYYY-MM-DD`. |
 | `action` | Obrigatório, no imperativo. |
 | `category` | `screening`, `exam`, `visit`, `medication`, `lifestyle` ou `other`. |
-| `priority` | `high`, `medium` ou `low`. |
+| `priority` | `urgent` (só para achados urgentes), `high`, `medium` ou `low`. |
 | `due` | Vazio, `YYYY-MM` ou `YYYY-MM-DD`. |
 | `status` | `open`, `done` ou `dismissed`. Só muda com a confirmação do usuário. |
-| `origin` | `ai` (sugerida em uma análise), `user` ou `clinician` (pedida em consulta). |
-| `source` | Caminho que deve existir. Obrigatório quando `origin` = `ai`, e então aponta para `analyses/`. |
+| `origin` | `ai` (sugerida em uma análise ou achado urgente de um laudo), `user` ou `clinician` (pedida em consulta). |
+| `source` | Caminho que deve existir. Obrigatório quando `origin` = `ai`, e então aponta para `analyses/` ou `exams/`. |
 | `problem_id` | Vazio ou um `id` de `problems.csv`. |
-| `notes` | Texto livre (nível de evidência ou diretriz, nas sugestões da IA). |
+| `notes` | Texto livre (nível de evidência ou diretriz, nas sugestões da IA; nas recomendações, `Motivo: <dados do registro>. Fonte: <diretriz, ano>.`). |
 
 ## `analyses/YYYY-MM-DD_<tema>.md`
 
 Seções do modelo `templates/analysis.md`: `## Fatos registrados` (datas, valores e links para as fontes), `## Interpretação`, `## Sugestões` (cada uma também em `actions.csv`), `## Fontes e nível de evidência` e a linha fixa de aviso.
+
+Recomendações são análises com `kind` no frontmatter: `kind: prevention` em `YYYY-MM-DD_prevention.md` (rastreamento, vacinas e check-up) e `kind: specific` em `YYYY-MM-DD_specific.md` (acompanhamento por especialidade). Outro valor de `kind` é uma violação.
 
 ## `timeline.md`
 

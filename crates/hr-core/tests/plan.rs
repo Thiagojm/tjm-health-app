@@ -104,7 +104,10 @@ fn adoption_keeps_existing_files() {
     assert!(applied.backup.is_none(), "nothing was replaced");
     assert_eq!(validate(r, "").unwrap(), violations_before);
     assert_eq!(read_config(&root).unwrap(), config);
-    assert_eq!(hr_core::load(r, None).unwrap().schema_version, 1);
+    assert_eq!(
+        hr_core::load(r, None).unwrap().schema_version,
+        hr_core::SCHEMA_VERSION
+    );
 }
 
 #[test]

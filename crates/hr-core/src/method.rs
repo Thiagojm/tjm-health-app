@@ -255,6 +255,7 @@ fn agents_md(config: &Config) -> String {
         &text,
         &[
             ("language", &language),
+            ("country", &r.country),
             ("people", &people),
             ("person_example", example),
         ],

@@ -18,7 +18,7 @@ use crate::primitives::{quote, valid_date};
 use crate::validate::{Error, check};
 
 /// Highest `schema_version` this build understands.
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
 
 /// Event folder (relative to the person folder) and its required `type`.
 pub const EVENT_DIRS: &[(&str, &str)] = &[

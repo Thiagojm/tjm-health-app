@@ -189,7 +189,7 @@ fn new_record_validates_clean() {
         let r = root.to_str().unwrap();
         assert_eq!(validate(r, "").unwrap(), vec![], "{name}");
         let rec = hr_core::load(r, None).unwrap();
-        assert_eq!(rec.schema_version, 1);
+        assert_eq!(rec.schema_version, hr_core::SCHEMA_VERSION);
         assert_eq!(rec.people.len(), 1);
         assert!(root.join("inbox").is_dir());
         assert!(root.join("people/ana/analyses/.gitkeep").is_file());
@@ -307,6 +307,8 @@ fn prompts_are_filled_in() {
             "record_visit",
             "record_measurements",
             "prepare_visit",
+            "recommend_prevention",
+            "recommend_specific",
             "fix_validation",
             "interview_personal",
             "interview_history",
@@ -322,6 +324,8 @@ fn prompts_are_filled_in() {
             "start",
             "start",
             "start",
+            "routine",
+            "routine",
             "routine",
             "routine",
             "routine",

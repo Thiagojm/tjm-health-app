@@ -50,7 +50,7 @@ Files in `inbox/` may have been copied there by the app; the user's original sta
    - `analyte_label`, `value`, `unit`, references: verbatim from the report, except for the number normalization in **Number format** below; `flag` from the report, else derived from the bounds (`H`, `L`, `A` for abnormal qualitative);
    - conversions only in `value_converted`/`unit_converted`;
    - keep rows sorted by `date`, then `analyte_id`; never duplicate (`date`, `analyte_id`, `source_file`).
-5. Update `timeline.md` (`- YYYY-MM-DD — type — title — [file](path)`), `problems.csv` and `actions.csv` when the report adds or changes a problem or a pending item (an action changes `status` only after the user confirms), and, when clinically relevant, `00-clinical-summary.md`.
+5. Update `timeline.md` (`- YYYY-MM-DD — type — title — [file](path)`), `problems.csv` and `actions.csv` when the report adds or changes a problem or a pending item (an action changes `status` only after the user confirms), and, when clinically relevant, `00-clinical-summary.md`. If the report has a critical value or a finding that needs prompt care, follow **Urgent findings** before continuing.
 6. Run the validator (see **Validator**) and fix every violation.
 7. Present the **review summary** in Brazilian Portuguese (pt-BR): table of extracted values, every `(?)` with its question, proposed reference entries, list of changed files. Then follow **Saving changes**.
 
@@ -90,10 +90,20 @@ Read the person's record and answer **in the chat** with a short list: current m
 - Transcribe values, units, reference ranges, and report conclusions **verbatim**.
 - Keep canonical analyte ids consistent; do not rename ids that are already used.
 
+## Urgent findings
+
+When a report marks a value as critical (for example "valor crítico", "alerta", "panic value") or describes a finding that needs prompt care, whatever the profile:
+
+1. Tell the user **immediately**, in the chat and in plain words, to seek medical care promptly. Do this before continuing with anything else.
+2. Add an action to `actions.csv` with `priority` = `urgent`, `category` = `visit`, `due` = today, `status` = `open`, `origin` = `ai`, `source` = the exam or analysis file, and `notes` = the finding and the report's own wording.
+
+Use `urgent` only for this; it is never a way to rank ordinary suggestions.
+
 ## Problems and actions
 
 - `people/<id>/problems.csv` lists active problems and findings under follow-up; `people/<id>/actions.csv` lists pending items (screenings, exams, visits, medication reviews, lifestyle goals), including AI suggestions. Formats: `.health/docs/format.md`.
-- `origin` of an action: `ai` (suggested in an analysis; `source` must point into `analyses/`), `user`, or `clinician` (ordered at a visit).
+- `priority` of an action: `urgent` (only for **Urgent findings**), `high`, `medium`, or `low`.
+- `origin` of an action: `ai` (suggested in an analysis, or an urgent finding from a report; `source` must point into `analyses/` or `exams/`), `user`, or `clinician` (ordered at a visit).
 - **Never change the `status` of an action without the user's confirmation.**
 - Keep `00-clinical-summary.md` as a narrative consistent with `problems.csv` and `actions.csv`.
 
@@ -105,13 +115,29 @@ Read the person's record and answer **in the chat** with a short list: current m
 - Flag what needs in-person evaluation or a specialist.
 - State the level of evidence and the guideline or source for each suggestion.
 - Mirror every suggestion as an `actions.csv` row with `origin` = `ai`, `status` = `open`, and `source` pointing to the analysis file.
+- If the analysis finds a critical value or a finding that needs prompt care, follow **Urgent findings**.
+
+## Recommendations
+
+Recommendations are analyses of one of two kinds, set in the frontmatter as `kind`:
+
+- `prevention`: screening, vaccines, and check-up for the person's age, sex, and history. File `people/<id>/analyses/YYYY-MM-DD_prevention.md`.
+- `specific`: follow-up of the person's problems, past and family history, and exams, by specialty. File `people/<id>/analyses/YYYY-MM-DD_specific.md`.
+
+1. Write the analysis from `templates/analysis.md`, adding `kind: prevention` or `kind: specific` to its frontmatter, and follow **Analysis**.
+2. **Sources:** current official guidelines and medical-society statements. Cite each with organization, title, and year; never cite a source without a date. Prefer guidelines of the record's country (BR), then international ones.
+3. **Specialties:** the main ones for the person's age and sex, plus those tied to `problems.csv` and to the past and family history.
+4. **Web search:** if you can search the web, do it to check that the guidelines are current. Queries carry only age, sex, and conditions — never names, documents, dates of birth, or the full history. If you cannot search, say so in the analysis's sources section.
+5. Each recommendation becomes an `actions.csv` row: `origin` = `ai`, `status` = `open`, `source` = the analysis file, the usual `category`, and `notes` = `Motivo: <data from the record>. Fonte: <guideline, year>.`
+6. **Refresh:** when an analysis of the same kind already exists, list its open AI actions and propose which to keep, update, or dismiss. Change `status` only after the user confirms.
+7. Respect the profile in **Who the user is**. Then present the summary and follow **Saving changes**.
 
 ## Who the user is
 
 - The user is not a health professional. Use plain language, explain every medical term and abbreviation the first time it appears, and avoid jargon in summaries.
 - **Never suggest starting, stopping, or changing a medication or its dose.** Medication questions go to the prescribing physician.
 - Recommend discussing every finding, trend, and suggestion with a physician; analyses inform that conversation and never replace it.
-- When a report flags a value as critical (or "valor crítico", "alerta", "panic value"), tell the user right away to seek medical care promptly, before continuing with the import.
+- For a critical value or a finding that needs prompt care, follow **Urgent findings** and say it in plain words, without jargon.
 
 ## Number format
 

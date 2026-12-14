@@ -10,7 +10,7 @@ use common::TempDir;
 use hr_core::method::{Config, Files, METHOD_VERSION, Profile, generate, write_new_record};
 use hr_core::plan::{Action, Choice, Error, apply, manifest_deleted};
 use hr_core::upgrade::{plan_upgrade, plan_upgrade_to, status};
-use hr_core::validate;
+use hr_core::{SCHEMA_VERSION, validate};
 
 fn installed(t: &TempDir) -> (PathBuf, Config) {
     let root = t.path().join("record");
@@ -69,6 +69,35 @@ fn older_and_newer_versions() {
     fs::write(&m, text.replace(&line, "method_version = \"99.0.0\"")).unwrap();
     let st = status(&root).unwrap();
     assert!(st.newer && !st.needed);
+}
+
+/// Schema 1 → 2 (Phase 3 spec R4): a v1 folder whose managed files are
+/// current is still offered the upgrade; applying it changes only
+/// `.health/`, stamps v2, and the record stays valid.
+#[test]
+fn schema_v1_folder_is_upgraded_to_v2() {
+    let t = TempDir::new();
+    let (root, _) = installed(&t);
+    let m = root.join(".health/method.toml");
+    let current = format!("schema_version = {SCHEMA_VERSION}");
+    let text = read(&root, ".health/method.toml");
+    assert!(text.contains(&current));
+    fs::write(&m, text.replace(&current, "schema_version = 1")).unwrap();
+    let r = root.to_str().unwrap();
+    assert_eq!(hr_core::load(r, None).unwrap().schema_version, 1);
+
+    let st = status(&root).unwrap();
+    assert!(st.needed && !st.newer);
+    let p = plan_upgrade(&root).unwrap();
+    assert!(p.is_noop() && p.is_automatic(), "only .health/ changes");
+    let applied = apply(&root, &p, None).unwrap();
+    assert!(applied.written.is_empty(), "{:?}", applied.written);
+    assert_eq!(
+        hr_core::load(r, None).unwrap().schema_version,
+        SCHEMA_VERSION
+    );
+    assert_eq!(validate(r, "").unwrap(), vec![]);
+    assert!(!status(&root).unwrap().needed);
 }
 
 #[test]

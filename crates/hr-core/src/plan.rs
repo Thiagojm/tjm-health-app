@@ -294,6 +294,8 @@ fn migrates(from: u32, path: &str) -> bool {
     const STEPS: &[(u32, &[&str])] = &[
         // 0 → 1: adopted prototype folders get the v1 per-person files.
         (0, &["/problems.csv", "/actions.csv", "/analyses/.gitkeep"]),
+        // 1 → 2 creates no file: applying the plan rewrites `schema_version`
+        // in `.health/method.toml` (Phase 3 spec §4.1).
     ];
     STEPS
         .iter()

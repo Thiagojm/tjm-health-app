@@ -1,6 +1,7 @@
 //! Method upgrades between app versions (spec §4.6): when a folder's
-//! `method_version` is older than this build's, or its managed files no
-//! longer match what its config generates, a three-way plan is offered.
+//! `method_version` is older than this build's, its `schema_version` is
+//! below this build's, or its managed files no longer match what its config
+//! generates, a three-way plan is offered.
 
 use std::cmp::Ordering;
 use std::fs;
@@ -8,6 +9,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use crate::SCHEMA_VERSION;
 use crate::method::{Files, METHOD_VERSION, MethodManifest, generate};
 use crate::plan::{self, Error, Plan, PlanKind, read_config};
 
@@ -53,7 +55,12 @@ pub fn status(root: &Path) -> Result<Status, Error> {
     let from = manifest.method_version;
     let order = compare_versions(&from, METHOD_VERSION);
     let newer = order == Ordering::Greater;
-    let needed = !newer && (order == Ordering::Less || base_outdated(root)?);
+    // Applying any upgrade plan stamps this build's `schema_version` into
+    // `method.toml`, which is the whole schema 1 → 2 migration.
+    let needed = !newer
+        && (order == Ordering::Less
+            || manifest.schema_version < SCHEMA_VERSION
+            || base_outdated(root)?);
     Ok(Status {
         from,
         to: METHOD_VERSION.into(),

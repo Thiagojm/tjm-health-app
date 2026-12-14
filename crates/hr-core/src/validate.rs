@@ -2,7 +2,9 @@
 //! prototype's Go validator (`tools/validate/main.go`, retired after a
 //! byte-for-byte parity check on Windows and Linux): messages, their order
 //! and their line numbers are unchanged.
-//! The schema v1 rules (problems, actions, analyses) are Rust-only.
+//! The schema v1 rules (problems, actions, analyses) and the schema v2
+//! additions (`urgent` priority, analysis `kind`, AI actions sourced from
+//! exams) are Rust-only; a folder below v2 keeps the v1 rules.
 //!
 //! The checks run over the structures `load` builds, so the app and the CLI
 //! share one parser.
@@ -110,10 +112,15 @@ fn valid_partial_date(s: &str) -> bool {
     }
 }
 
+/// True when the slash path names something inside the folder `dir/`.
+fn points_into(dir: &str, src: &str) -> bool {
+    let mut segs = src.split('/').filter(|s| !s.is_empty() && *s != ".");
+    segs.next() == Some(dir) && segs.clone().next().is_some() && segs.all(|s| s != "..")
+}
+
 /// True when the slash path names something inside `analyses/`.
 fn points_into_analyses(src: &str) -> bool {
-    let mut segs = src.split('/').filter(|s| !s.is_empty() && *s != ".");
-    segs.next() == Some("analyses") && segs.clone().next().is_some() && segs.all(|s| s != "..")
+    points_into("analyses", src)
 }
 
 fn file_exists(path: &str) -> bool {
@@ -125,6 +132,8 @@ fn file_exists(path: &str) -> bool {
 /// lexical join when the file system is touched.
 struct Checker<'a> {
     root: &'a str,
+    /// `schema_version` of the folder: the v2 rules apply from 2.
+    schema: u32,
     vs: Vec<Violation>,
 }
 
@@ -390,6 +399,18 @@ impl Checker<'_> {
                 }
             }
         }
+        if self.schema >= 2
+            && ev.folder_type == "analysis"
+            && let Some(f) = fm.get("kind")
+            && (f.is_list || !matches!(f.value.as_str(), "prevention" | "specific"))
+        {
+            let v = if f.is_list { "[…]" } else { f.value.as_str() };
+            self.add(
+                path,
+                f.line,
+                format!("kind {} must be prevention or specific", quote(v)),
+            );
+        }
     }
 
     /// Reports a missing, malformed or duplicate kebab-case id; records the
@@ -488,6 +509,11 @@ impl Checker<'_> {
             if r.action.is_empty() {
                 self.add(path, ln, "action is required");
             }
+            let priorities: &[&str] = if self.schema >= 2 {
+                &["urgent", "high", "medium", "low"]
+            } else {
+                &["high", "medium", "low"]
+            };
             let enums: [(&str, &str, &[&str]); 4] = [
                 (
                     "category",
@@ -501,7 +527,7 @@ impl Checker<'_> {
                         "other",
                     ],
                 ),
-                ("priority", &r.priority, &["high", "medium", "low"]),
+                ("priority", &r.priority, priorities),
                 ("status", &r.status, &["open", "done", "dismissed"]),
                 ("origin", &r.origin, &["ai", "user", "clinician"]),
             ];
@@ -534,12 +560,20 @@ impl Checker<'_> {
                         format!("source {} does not exist", quote(&r.source)),
                     );
                 }
-                if r.origin == "ai" && !points_into_analyses(&r.source) {
+                let v2 = self.schema >= 2;
+                let allowed =
+                    points_into_analyses(&r.source) || (v2 && points_into("exams", &r.source));
+                if r.origin == "ai" && !allowed {
+                    let dirs = if v2 {
+                        "analyses/ or exams/"
+                    } else {
+                        "analyses/"
+                    };
                     self.add(
                         path,
                         ln,
                         format!(
-                            "source {} must point into analyses/ when origin is ai",
+                            "source {} must point into {dirs} when origin is ai",
                             quote(&r.source)
                         ),
                     );
@@ -561,6 +595,7 @@ impl Checker<'_> {
 pub(crate) fn check(record: &Record) -> Vec<Violation> {
     let mut c = Checker {
         root: &record.root,
+        schema: record.schema_version,
         vs: vec![],
     };
     let analytes = c.reference_ids(&record.reference.analytes, |r| (r.line, &r.id));

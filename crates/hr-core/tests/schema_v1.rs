@@ -328,10 +328,8 @@ fn schema_version() {
     assert!(
         matches!(
             err,
-            Error::SchemaTooNew {
-                found: 2,
-                supported: 1
-            }
+            Error::SchemaTooNew { found, supported }
+                if found == SCHEMA_VERSION + 1 && supported == SCHEMA_VERSION
         ),
         "{err}"
     );

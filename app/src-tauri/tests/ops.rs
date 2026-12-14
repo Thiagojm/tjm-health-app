@@ -76,7 +76,7 @@ fn install_without_git() {
     assert_eq!(
         ops::inspect(&root).unwrap().kind,
         FolderKind::Record {
-            schema_version: 1,
+            schema_version: hr_core::SCHEMA_VERSION,
             read_only: false
         }
     );
@@ -247,9 +247,10 @@ fn newer_schema_is_read_only() {
     )
     .unwrap();
     let m = root.join(".health/method.toml");
-    let text = fs::read_to_string(&m)
-        .unwrap()
-        .replace("schema_version = 1", "schema_version = 99");
+    let text = fs::read_to_string(&m).unwrap().replace(
+        &format!("schema_version = {}", hr_core::SCHEMA_VERSION),
+        "schema_version = 99",
+    );
     fs::write(&m, text).unwrap();
 
     assert_eq!(

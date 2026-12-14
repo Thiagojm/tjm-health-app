@@ -71,6 +71,26 @@ sections = ["Preparing for a visit"]
 text = "Vou a uma consulta com {{name}} (people/{{person}}/). Siga a seção Preparing for a visit do AGENTS.md e me dê o resumo na conversa, sem gravar nada."
 
 [[prompt]]
+key = "recommend_prevention"
+group = "routine"
+label = "Recomendações de prevenção e checkup"
+when = "Para saber quais rastreamentos, vacinas e exames de rotina cabem na idade, no sexo e no histórico, ou para atualizar essa lista."
+before = "Se o seu agente puder pesquisar na web, deixe a pesquisa ativada para ele conferir as diretrizes atuais."
+expect = "Um arquivo analyses/AAAA-MM-DD_prevention.md com as fontes citadas e cada recomendação registrada como pendência, com o motivo e a fonte. Nada é salvo antes do seu OK."
+sections = ["Recommendations", "Privacy"]
+text = "Faça as recomendações de prevenção e checkup de {{name}} (people/{{person}}/), seguindo a seção Recommendations do AGENTS.md com kind prevention. Use diretrizes atuais e cite organização, título e ano de cada fonte. Se pesquisar na web, siga também a seção Privacy: envie só idade, sexo e condições, nunca nomes ou documentos. Se já houver recomendações desse tipo, diga o que manter, atualizar ou dispensar. Mostre o resumo e espere o meu OK antes de salvar."
+
+[[prompt]]
+key = "recommend_specific"
+group = "routine"
+label = "Recomendações específicas"
+when = "Para saber qual acompanhamento os problemas, o histórico e os exames pedem, por especialidade, ou para atualizar essa lista."
+before = "Se o seu agente puder pesquisar na web, deixe a pesquisa ativada para ele conferir as diretrizes atuais."
+expect = "Um arquivo analyses/AAAA-MM-DD_specific.md com as fontes citadas e cada recomendação registrada como pendência, com o motivo e a fonte. Nada é salvo antes do seu OK."
+sections = ["Recommendations", "Privacy"]
+text = "Faça as recomendações específicas de {{name}} (people/{{person}}/), seguindo a seção Recommendations do AGENTS.md com kind specific: acompanhamento dos problemas, do histórico pessoal e familiar e dos exames, por especialidade. Use diretrizes atuais e cite organização, título e ano de cada fonte. Se pesquisar na web, siga também a seção Privacy: envie só idade, sexo e condições, nunca nomes ou documentos. Se já houver recomendações desse tipo, diga o que manter, atualizar ou dispensar. Mostre o resumo e espere o meu OK antes de salvar."
+
+[[prompt]]
 key = "fix_validation"
 group = "maintenance"
 label = "Corrigir problemas nos arquivos"

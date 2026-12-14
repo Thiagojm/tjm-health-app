@@ -178,6 +178,16 @@ colonoscopy-2027,2026-12-12,Agendar colonoscopia de rastreamento,screening,mediu
 
 **i18n readiness:** templates, user guide, prompts, and number-format rules come from `method/locales/<language>/` and `method/rules/locale-*.md`. Adding a language later means adding a locale folder. Adding label columns to `analytes.csv` would require a schema migration (§4.6), which is deliberately not done in v1.
 
+#### Schema v2 (roadmap Phase 3, 2026-12-14)
+
+Schema v2 is v1 plus three relaxations; a folder below v2 keeps the v1 rules ([Phase 3 spec](2026-12-13-roadmap-phase3-design.md) §4.1):
+
+- `actions.csv` `priority` also accepts `urgent` (urgent findings only).
+- Analyses accept an optional frontmatter `kind` ∈ `prevention`, `specific` (recommendation analyses); any other value is a violation.
+- `origin = ai` accepts a `source` pointing into `analyses/` **or** `exams/`.
+
+The `1 → 2` migration changes only `schema_version` in `.health/method.toml`: applying any upgrade plan stamps the build's version, and `upgrade::status` offers the plan when a folder's `schema_version` is below the build's. New records are created at v2. An app built before v2 opens a v2 folder read-only.
+
 ### 4.4 `hr-core` and `hr-validate`
 
 #### 4.4.1 Library API (conceptual)
