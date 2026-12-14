@@ -259,7 +259,7 @@ mod tests {
             // Not root: the file is unreadable, so the backup aborts.
             let out = base.join("copia2.zip");
             let err = write_zip(&root, &out).unwrap_err();
-            assert!(err.contains("people/ana/segredo.md"), "{err}");
+            assert!(err.message.contains("people/ana/segredo.md"), "{err}");
             assert!(!out.exists() && !partial_path(&out).exists());
         }
         fs::set_permissions(&secret, fs::Permissions::from_mode(0o644)).unwrap();
