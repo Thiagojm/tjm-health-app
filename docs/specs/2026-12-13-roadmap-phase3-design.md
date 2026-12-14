@@ -51,7 +51,7 @@ Confirmed current behavior:
 | R9 | Open urgent actions produce a non-dismissible `urgent` alert (placed after `demo`) linking to the tab; the Overview lists urgent first. | Fixture with one open urgent action → alert visible on every tab; Overview order urgent > high > medium > low. |
 | R10 | The tab carries a fixed AI/medical disclaimer and, in the urgent block, "procure atendimento" guidance. | Text present. |
 | R11 | "Resumo para consulta" (Overview button) shows a summary per §4.5 with "Imprimir" and "Copiar como texto". | On Windows, "Imprimir" opens the system print dialog with only the summary (no nav, alerts, footer); "Copiar como texto" puts a Markdown version on the clipboard. |
-| R12 | If printing does not work on Linux (spike), "Imprimir" is hidden on Linux and "Copiar como texto" remains. | Recorded in the plan's spike step. |
+| R12 | If printing does not work on Linux (spike), "Imprimir" is hidden on Linux and "Copiar como texto" remains. Amended 2026-12-14 by the user: "Imprimir" is shown on every platform, Linux included. | Recorded in the plan's spike step. |
 | R13 | No new capability, plugin, dependency, or network host. | Diff review. |
 
 ## 4. Chosen approach

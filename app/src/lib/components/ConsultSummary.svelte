@@ -32,9 +32,6 @@
   });
 
   const s = $derived(buildSummary(data, name, localISO(), meds, allergies));
-  // Phase 3 spec R12: printing is unverified in the Linux webview, so only copy is offered there.
-  const canPrint = !/Linux/.test(navigator.userAgent) || /Android/.test(navigator.userAgent);
-
   async function copy() {
     try {
       await writeText(summaryMarkdown(s));
@@ -52,7 +49,7 @@
 <div class="no-print bar">
   <button onclick={onback}>{t("common.back")}</button>
   <span class="row">
-    {#if canPrint}<button class="primary" onclick={() => window.print()} disabled={!loaded}>{t("summary.print")}</button>{/if}
+    <button class="primary" onclick={() => window.print()} disabled={!loaded}>{t("summary.print")}</button>
     <button onclick={copy} disabled={!loaded}>{copied ? t("start.copied") : t("summary.copy")}</button>
   </span>
 </div>
