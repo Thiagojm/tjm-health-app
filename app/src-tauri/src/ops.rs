@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::appstate::OnboardingState;
 use crate::confine;
+use crate::error::{AppError, Msg};
 
 // ---------------------------------------------------------------- inspect
 
@@ -98,10 +99,12 @@ pub fn inspect(path: &Path) -> io::Result<FolderInfo> {
 }
 
 /// Refuses writes to a folder written by a newer app (R10).
-pub fn ensure_writable(root: &Path) -> Result<(), String> {
+pub fn ensure_writable(root: &Path) -> Result<(), AppError> {
     match hr_core::load::read_schema_version(&root.to_string_lossy()) {
         Ok(_) => Ok(()),
-        Err(e) => Err(format!("somente leitura: {e}")),
+        Err(e) => {
+            Err(AppError::new("record.read_only", format!("somente leitura: {e}")).with("error", e))
+        }
     }
 }
 
@@ -207,12 +210,12 @@ fn git_commit_paths(
 
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Report {
-    /// Completed steps, in order (pt-BR).
-    pub steps: Vec<String>,
+    /// Completed steps, in order.
+    pub steps: Vec<Msg>,
     /// Validation result as `path:line: message`.
     pub violations: Vec<String>,
-    /// Problems that did not stop the operation (pt-BR).
-    pub warnings: Vec<String>,
+    /// Problems that did not stop the operation.
+    pub warnings: Vec<Msg>,
     pub new_files: Vec<String>,
     pub backup: Option<String>,
 }
@@ -226,12 +229,18 @@ fn violations(root: &Path) -> Result<Vec<String>, String> {
 fn validation_step(root: &Path, report: &mut Report) {
     match violations(root) {
         Ok(vs) => {
-            report
-                .steps
-                .push(format!("validação: {} violação(ões)", vs.len()));
+            report.steps.push(
+                Msg::new(
+                    "validation.count",
+                    format!("validação: {} violação(ões)", vs.len()),
+                )
+                .with("count", vs.len()),
+            );
             report.violations = vs;
         }
-        Err(e) => report.warnings.push(format!("a validação não rodou: {e}")),
+        Err(e) => report.warnings.push(
+            Msg::new("validation.failed", format!("a validação não rodou: {e}")).with("error", e),
+        ),
     }
 }
 
@@ -244,34 +253,47 @@ pub fn install(
     config: &Config,
     validator: Option<&Path>,
     identity: Option<&Identity>,
-) -> Result<Report, String> {
+) -> Result<Report, AppError> {
     let mut report = Report::default();
     method::write_new_record(root, config, validator).map_err(|e| {
-        format!("não foi possível criar o registro: {e}. Nada foi apagado; confira a pasta.")
+        AppError::new(
+            "record.create_failed",
+            format!("não foi possível criar o registro: {e}. Nada foi apagado; confira a pasta."),
+        )
+        .with("error", e)
     })?;
-    report
-        .steps
-        .push("arquivos do método e da primeira pessoa escritos".into());
-    report
-        .steps
-        .push(".health/ escrito (base, config.toml, method.toml)".into());
+    report.steps.push(Msg::new(
+        "install.files",
+        "arquivos do método e da primeira pessoa escritos",
+    ));
+    report.steps.push(Msg::new(
+        "install.health",
+        ".health/ escrito (base, config.toml, method.toml)",
+    ));
     match validator {
-        Some(_) => report
-            .steps
-            .push("validador copiado para .health/bin/".into()),
-        None => report
-            .warnings
-            .push("validador não encontrado junto do app; não foi copiado".into()),
+        Some(_) => report.steps.push(Msg::new(
+            "install.validator",
+            "validador copiado para .health/bin/",
+        )),
+        None => report.warnings.push(Msg::new(
+            "install.no_validator",
+            "validador não encontrado junto do app; não foi copiado",
+        )),
     }
     validation_step(root, &mut report);
     if config.record.git {
         match git_init_commit(root, "chore: initialize health record", identity) {
-            Ok(()) => report
-                .steps
-                .push("git: repositório criado com o commit inicial".into()),
-            Err(e) => report
-                .warnings
-                .push(format!("git: commit inicial não criado: {e}")),
+            Ok(()) => report.steps.push(Msg::new(
+                "git.init",
+                "git: repositório criado com o commit inicial",
+            )),
+            Err(e) => report.warnings.push(
+                Msg::new(
+                    "git.init_failed",
+                    format!("git: commit inicial não criado: {e}"),
+                )
+                .with("error", e),
+            ),
         }
     }
     Ok(report)
@@ -355,28 +377,33 @@ pub fn apply_plan(
     p: &Plan,
     validator: Option<&Path>,
     identity: Option<&Identity>,
-) -> Result<Report, String> {
+) -> Result<Report, AppError> {
     ensure_writable(root)?;
     let was_repo = root.join(".git").exists();
     let old_version = method_version(root).unwrap_or_else(|| "?".into());
-    let applied = plan::apply(root, p, validator).map_err(|e| e.to_string())?;
+    let applied = plan::apply(root, p, validator)?;
     let mut report = Report {
         new_files: applied.new_files.clone(),
         backup: applied.backup.clone(),
         ..Report::default()
     };
-    report
-        .steps
-        .push(format!("{} arquivo(s) escrito(s)", applied.written.len()));
+    let written = applied.written.len();
+    report.steps.push(
+        Msg::new("apply.written", format!("{written} arquivo(s) escrito(s)"))
+            .with("count", written),
+    );
     if let Some(b) = &applied.backup {
-        report.steps.push(format!("cópia de segurança em {b}"));
+        report
+            .steps
+            .push(Msg::new("apply.backup", format!("cópia de segurança em {b}")).with("path", b));
     }
     validation_step(root, &mut report);
     if p.config.record.git {
         if !git_available() {
-            report
-                .warnings
-                .push("git não encontrado: peça ao agente para fazer o commit".into());
+            report.warnings.push(Msg::new(
+                "git.missing",
+                "git não encontrado: peça ao agente para fazer o commit",
+            ));
         } else {
             let result = match (p.kind, was_repo) {
                 (plan::PlanKind::Adopt, false) => {
@@ -402,8 +429,13 @@ pub fn apply_plan(
                 ),
             };
             match result {
-                Ok(()) => report.steps.push("git: commit criado".into()),
-                Err(e) => report.warnings.push(format!("git: commit não criado: {e}")),
+                Ok(()) => report
+                    .steps
+                    .push(Msg::new("git.commit", "git: commit criado")),
+                Err(e) => report.warnings.push(
+                    Msg::new("git.commit_failed", format!("git: commit não criado: {e}"))
+                        .with("error", e),
+                ),
             }
         }
     }
@@ -411,25 +443,31 @@ pub fn apply_plan(
 }
 
 /// Upgrade plan to this build's method (spec §4.6).
-pub fn plan_upgrade(root: &Path) -> Result<Plan, String> {
+pub fn plan_upgrade(root: &Path) -> Result<Plan, AppError> {
     ensure_writable(root)?;
-    upgrade::plan_upgrade(root).map_err(|e| e.to_string())
+    Ok(upgrade::plan_upgrade(root)?)
 }
 
 /// Plan for adding a person (skeleton plus regenerated rules).
-pub fn plan_add_person(root: &Path, id: &str, name: &str) -> Result<Plan, String> {
+pub fn plan_add_person(root: &Path, id: &str, name: &str) -> Result<Plan, AppError> {
     ensure_writable(root)?;
     if !method::is_person_id(id) {
-        return Err(format!(
-            "id inválido \"{id}\": use letras minúsculas, números e hífen"
-        ));
+        return Err(AppError::new(
+            "person.invalid_id",
+            format!("id inválido \"{id}\": use letras minúsculas, números e hífen"),
+        )
+        .with("id", id));
     }
     if name.trim().is_empty() {
-        return Err("informe o nome".into());
+        return Err(name_required());
     }
-    let mut config = plan::read_config(root).map_err(|e| e.to_string())?;
+    let mut config = plan::read_config(root)?;
     if config.people.contains_key(id) || root.join("people").join(id).exists() {
-        return Err(format!("já existe uma pessoa com o id \"{id}\""));
+        return Err(AppError::new(
+            "person.exists",
+            format!("já existe uma pessoa com o id \"{id}\""),
+        )
+        .with("id", id));
     }
     config.people.insert(
         id.into(),
@@ -437,16 +475,52 @@ pub fn plan_add_person(root: &Path, id: &str, name: &str) -> Result<Plan, String
             name: name.trim().into(),
         },
     );
-    plan::plan_config_change(root, &config).map_err(|e| e.to_string())
+    Ok(plan::plan_config_change(root, &config)?)
 }
 
-/// Plan for new settings (profile, git).
-pub fn plan_settings(root: &Path, profile: method::Profile, git: bool) -> Result<Plan, String> {
+/// The "informe o nome" error.
+pub fn name_required() -> AppError {
+    AppError::new("person.name_required", "informe o nome")
+}
+
+/// Countries a record can name (roadmap phase 4 decision 3).
+pub const COUNTRIES: [&str; 5] = ["BR", "US", "GB", "PT", "other"];
+
+/// Refuses a record language without a method locale or an unknown country.
+pub fn check_locale(language: &str, country: &str) -> Result<(), AppError> {
+    if !method::LANGUAGES.contains(&language) {
+        return Err(AppError::new(
+            "app.bad_language",
+            format!("idioma não suportado: {language}"),
+        )
+        .with("language", language));
+    }
+    if !COUNTRIES.contains(&country) {
+        return Err(AppError::new(
+            "record.bad_country",
+            format!("país não suportado: {country}"),
+        )
+        .with("country", country));
+    }
+    Ok(())
+}
+
+/// Plan for new settings (profile, git, record language and country). A
+/// language change regenerates the managed files only; the people's files
+/// keep their language (roadmap phase 4 R17).
+pub fn plan_settings(
+    root: &Path,
+    profile: method::Profile,
+    git: bool,
+    language: &str,
+    country: &str,
+) -> Result<Plan, AppError> {
     ensure_writable(root)?;
-    let mut config = plan::read_config(root).map_err(|e| e.to_string())?;
+    check_locale(language, country)?;
+    let mut config = plan::read_config(root)?.with_locale(language, country);
     config.record.profile = profile;
     config.record.git = git;
-    plan::plan_config_change(root, &config).map_err(|e| e.to_string())
+    Ok(plan::plan_config_change(root, &config)?)
 }
 
 // ------------------------------------------------------------------ inbox
@@ -456,7 +530,7 @@ pub struct CopyResult {
     pub source: String,
     /// Name in `inbox/` on success.
     pub name: Option<String>,
-    pub error: Option<String>,
+    pub error: Option<AppError>,
 }
 
 /// `name`, `name (2)`, `name (3)`… keeping the extension.
@@ -470,17 +544,20 @@ fn candidate(name: &str, n: usize) -> String {
     }
 }
 
-fn copy_one(root: &Path, source: &Path) -> Result<String, String> {
-    let meta = fs::metadata(source).map_err(|e| e.to_string())?;
+fn copy_one(root: &Path, source: &Path) -> Result<String, AppError> {
+    let meta = fs::metadata(source)?;
     if !meta.is_file() {
-        return Err("só arquivos podem ser copiados (pastas não)".into());
+        return Err(AppError::new(
+            "inbox.not_file",
+            "só arquivos podem ser copiados (pastas não)",
+        ));
     }
     let name = source
         .file_name()
-        .ok_or("nome de arquivo inválido")?
+        .ok_or_else(|| AppError::new("inbox.bad_name", "nome de arquivo inválido"))?
         .to_string_lossy()
         .into_owned();
-    let mut src = fs::File::open(source).map_err(|e| e.to_string())?;
+    let mut src = fs::File::open(source)?;
     for n in 1..10_000 {
         let rel = format!("inbox/{}", candidate(&name, n));
         let dest = confine::resolve(root, &rel)?;
@@ -493,23 +570,23 @@ fn copy_one(root: &Path, source: &Path) -> Result<String, String> {
                 if let Err(e) = io::copy(&mut src, &mut out) {
                     drop(out);
                     let _ = fs::remove_file(&dest);
-                    return Err(e.to_string());
+                    return Err(e.into());
                 }
                 return Ok(candidate(&name, n));
             }
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(e.to_string()),
+            Err(e) => return Err(e.into()),
         }
     }
-    Err("nomes demais em uso".into())
+    Err(AppError::new("inbox.too_many", "nomes demais em uso"))
 }
 
 /// Copies files into `inbox/` (R13): sources are only read; a name in use
 /// gets a ` (2)` suffix; each file reports its own result.
-pub fn copy_to_inbox(root: &Path, sources: &[PathBuf]) -> Result<Vec<CopyResult>, String> {
+pub fn copy_to_inbox(root: &Path, sources: &[PathBuf]) -> Result<Vec<CopyResult>, AppError> {
     ensure_writable(root)?;
     let inbox = confine::resolve(root, "inbox")?;
-    fs::create_dir_all(&inbox).map_err(|e| e.to_string())?;
+    fs::create_dir_all(&inbox)?;
     Ok(sources
         .iter()
         .map(|s| {
@@ -567,7 +644,7 @@ fn method_version(root: &Path) -> Option<String> {
         .and_then(|v| v.method_version)
 }
 
-pub fn record_info(root: &Path) -> Result<RecordInfo, String> {
+pub fn record_info(root: &Path) -> Result<RecordInfo, AppError> {
     let r = root.to_string_lossy();
     let method_version = method_version(root);
     let config = plan::read_config(root).ok();
@@ -617,16 +694,16 @@ pub fn record_info(root: &Path) -> Result<RecordInfo, String> {
         Err(e @ hr_core::Error::SchemaTooNew { found, .. }) => {
             Ok(info(true, Some(e.to_string()), found, 0, vec![]))
         }
-        Err(e) => Err(e.to_string()),
+        Err(e) => Err(e.into()),
     }
 }
 
 /// On open: copy the validator for this OS when it is missing or outdated
 /// (it is managed and always replaced, spec §6). Returns whether it wrote.
-pub fn refresh_validator(root: &Path, bundled: Option<&Path>) -> Result<bool, String> {
+pub fn refresh_validator(root: &Path, bundled: Option<&Path>) -> Result<bool, AppError> {
     let Some(bin) = bundled else { return Ok(false) };
     ensure_writable(root)?;
-    plan::install_validator(root, bin).map_err(|e| e.to_string())
+    Ok(plan::install_validator(root, bin)?)
 }
 
 /// Name of the validator sidecar installed next to the app executable.
@@ -648,10 +725,10 @@ pub fn bundled_validator() -> Option<PathBuf> {
         .find(|p| fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() > 0))
 }
 
-pub fn prompts(config: &Config, person: &str) -> Result<Vec<Prompt>, String> {
+pub fn prompts(config: &Config, person: &str) -> Result<Vec<Prompt>, AppError> {
     let name = config
         .people
         .get(person)
         .map_or(person, |p| p.name.as_str());
-    method::prompts(&config.record.language, person, name).map_err(|e| e.to_string())
+    Ok(method::prompts(&config.record.language, person, name)?)
 }

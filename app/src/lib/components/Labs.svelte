@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Panel } from "$lib/api";
   import { labOption, FLAG_COLOR } from "$lib/charts";
-  import { fmtDate, fmtDecimals, label, t } from "$lib/i18n";
+  import { fmtDate, fmtDecimals, label, named, t } from "$lib/i18n";
   import Chart from "./Chart.svelte";
 
   let { panels, onopen }: { panels: Panel[]; onopen: (path: string) => void } = $props();
@@ -10,7 +10,7 @@
     panels
       .map((p) => ({
         ...p,
-        analytes: p.analytes.filter((a) => !filter || a.label.toLowerCase().includes(filter.toLowerCase())),
+        analytes: p.analytes.filter((a) => !filter || [a.label, a.label_en ?? ""].some((l) => l.toLowerCase().includes(filter.toLowerCase()))),
       }))
       .filter((p) => p.analytes.length),
   );
@@ -35,8 +35,8 @@
   {#each shown as p (p.panel)}
     <h2 id="panel-{p.panel}">{label("panel", p.panel)}</h2>
     {#each p.analytes as a (a.id)}
-      <section class="panel analyte">
-        <h3>{a.label} {#if a.unit}<span class="muted">({a.unit})</span>{/if}</h3>
+      <section class="panel analyte" id="analyte-{a.id}">
+        <h3>{named(a.label, a.label_en)} {#if a.unit}<span class="muted">({a.unit})</span>{/if}</h3>
         {#if a.points.length}
           <Chart option={labOption(a)} />
         {:else}
@@ -61,7 +61,7 @@
                 <td>{#if r.source}<button class="link" onclick={() => r.source && onopen(r.source)}>{t("labs.report")}</button>{/if}</td>
               </tr>
               {#if r.off_chart || r.notes}
-                <tr class="note"><td></td><td colspan="6" class="muted">{[r.off_chart, r.notes].filter(Boolean).join(" · ")}</td></tr>
+                <tr class="note"><td></td><td colspan="6" class="muted">{[r.off_chart && label("labs.off_chart", r.off_chart), r.notes].filter(Boolean).join(" · ")}</td></tr>
               {/if}
             {/each}
           </tbody>
@@ -72,6 +72,7 @@
 {/if}
 
 <style>
+  .analyte { scroll-margin-top: 4rem; }
   .top { justify-content: space-between; }
   .legend { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; font-size: 0.8rem; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-left: 0.5rem; }

@@ -1,0 +1,133 @@
+kind,id,label
+analyte,hemoglobin,Hemoglobin
+analyte,hematocrit,Hematocrit
+analyte,rbc,Red blood cells
+analyte,mcv,MCV
+analyte,mch,MCH
+analyte,mchc,MCHC
+analyte,rdw,RDW
+analyte,wbc,White blood cells
+analyte,neutrophils_abs,Neutrophils (absolute)
+analyte,lymphocytes_abs,Lymphocytes (absolute)
+analyte,monocytes_abs,Monocytes (absolute)
+analyte,eosinophils_abs,Eosinophils (absolute)
+analyte,basophils_abs,Basophils (absolute)
+analyte,platelets,Platelets
+analyte,total_cholesterol,Total cholesterol
+analyte,ldl_c,LDL cholesterol
+analyte,hdl_c,HDL cholesterol
+analyte,non_hdl_c,Non-HDL cholesterol
+analyte,vldl_c,VLDL cholesterol
+analyte,triglycerides,Triglycerides
+analyte,apob,Apolipoprotein B
+analyte,lpa,Lipoprotein(a)
+analyte,glucose_fasting,Fasting glucose
+analyte,hba1c,Glycated hemoglobin (HbA1c)
+analyte,insulin_fasting,Fasting insulin
+analyte,urea,Urea
+analyte,creatinine,Creatinine
+analyte,egfr,Estimated GFR
+analyte,sodium,Sodium
+analyte,potassium,Potassium
+analyte,calcium_total,Total calcium
+analyte,magnesium,Magnesium
+analyte,uric_acid,Uric acid
+analyte,ast,AST
+analyte,alt,ALT
+analyte,ggt,GGT
+analyte,alp,Alkaline phosphatase
+analyte,bilirubin_total,Total bilirubin
+analyte,bilirubin_direct,Direct bilirubin
+analyte,bilirubin_indirect,Indirect bilirubin
+analyte,albumin,Albumin
+analyte,tsh,TSH
+analyte,free_t4,Free T4
+analyte,ferritin,Ferritin
+analyte,serum_iron,Serum iron
+analyte,transferrin_saturation,Transferrin saturation
+analyte,tibc,Total iron-binding capacity
+analyte,vitamin_b12,Vitamin B12
+analyte,vitamin_d_25oh,25-OH vitamin D
+analyte,psa_total,Total PSA
+analyte,psa_free,Free PSA
+analyte,crp,C-reactive protein
+analyte,bands_pct,Band neutrophils (%)
+analyte,atypical_lymphocytes_abs,Atypical lymphocytes (absolute)
+analyte,mpv,MPV
+analyte,phosphorus,Phosphorus
+analyte,calcium_ionized,Ionized calcium
+analyte,selenium,Selenium
+analyte,zinc,Zinc
+analyte,testosterone_total,Total testosterone
+analyte,testosterone_free,Free testosterone
+analyte,shbg,SHBG
+analyte,estradiol,Estradiol
+analyte,prolactin,Prolactin
+analyte,androstenedione,Androstenedione
+analyte,dhea,DHEA
+analyte,dhea_s,DHEA-S
+analyte,cortisol_basal,Basal cortisol
+analyte,acth,ACTH
+analyte,growth_hormone,Growth hormone
+analyte,igf1,IGF-1
+analyte,p_anca,p-ANCA
+analyte,c_anca,c-ANCA
+analyte,anca_atypical,Atypical ANCA
+analyte,asca_iga,ASCA IgA
+analyte,asca_igg,ASCA IgG
+analyte,fecal_calprotectin,Fecal calprotectin
+analyte,pt_seconds,Prothrombin time
+analyte,pt_activity,Prothrombin activity
+analyte,inr,INR
+analyte,aptt,aPTT
+analyte,myelocytes_abs,Myelocytes (absolute)
+analyte,metamyelocytes_abs,Metamyelocytes (absolute)
+analyte,estimated_avg_glucose,Estimated average glucose
+analyte,ige_total,Total IgE
+analyte,vdrl,VDRL
+analyte,hiv_ab,HIV-1/2 antibodies
+analyte,anti_hcv,Anti-HCV
+analyte,anti_endomysial_iga,Anti-endomysial IgA
+analyte,anti_endomysial_igg,Anti-endomysial IgG
+analyte,anti_endomysial_igm,Anti-endomysial IgM
+analyte,hla_dq2,HLA-DQ2
+analyte,hla_dq8,HLA-DQ8
+analyte,urine_culture,Urine culture
+analyte,urine_density,Urine specific gravity
+analyte,urine_ph,Urine pH
+analyte,urine_protein,Protein (urine)
+analyte,urine_glucose,Glucose (urine)
+analyte,urine_hemoglobin,Hemoglobin (urine)
+analyte,urine_leukocytes,Leukocytes (urine)
+analyte,urine_erythrocytes,Red blood cells (urine)
+analyte,urine_nitrite,Nitrite (urine)
+analyte,afp,Alpha-fetoprotein
+analyte,hcg_total,Total hCG (quantitative)
+analyte,ldh,Lactate dehydrogenase
+analyte,blasts_abs,Blasts (absolute)
+analyte,promyelocytes_abs,Promyelocytes (absolute)
+analyte,total_protein,Total protein
+analyte,globulin,Globulins
+analyte,ag_ratio,Albumin/globulin ratio
+analyte,ck,Creatine kinase
+analyte,folate,Folate
+analyte,pth,Intact parathyroid hormone
+analyte,uibc,Unsaturated iron-binding capacity
+analyte,hiv_ag_ab,HIV-1/2 p24 antigen + antibodies (4th generation)
+analyte,fsh,Follicle-stimulating hormone
+analyte,lh,Luteinizing hormone
+analyte,testosterone_bioavailable,Bioavailable testosterone
+metric,weight,Weight
+metric,height,Height
+metric,bmi,BMI
+metric,waist,Waist circumference
+metric,bp_systolic,Systolic BP
+metric,bp_diastolic,Diastolic BP
+metric,heart_rate,Heart rate
+metric,body_fat_pct,Body fat
+metric,lean_mass,Lean mass
+metric,spo2,O2 saturation
+metric,skeletal_muscle_mass,Skeletal muscle mass
+metric,fat_mass,Fat mass
+metric,body_water,Total body water
+metric,bmr,Basal metabolic rate

@@ -3,37 +3,55 @@
 
 use std::path::{Component, Path, PathBuf};
 
+use crate::error::AppError;
+
+fn outside(rel: &str) -> AppError {
+    AppError::new(
+        "confine.outside",
+        format!("caminho fora da pasta do registro: {rel}"),
+    )
+    .with("path", rel)
+}
+
+fn invalid() -> AppError {
+    AppError::new("confine.invalid", "caminho inválido")
+}
+
 /// Resolves `rel` (a path relative to `root`) and returns the canonical
 /// path, refusing absolute paths, `..`, and symlinks or junctions that lead
 /// outside the root. `rel` need not exist; its deepest existing ancestor is
 /// checked instead.
-pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, String> {
+pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, AppError> {
     let rel_path = Path::new(rel);
     if rel.is_empty() {
-        return Err("caminho vazio".into());
+        return Err(AppError::new("confine.empty", "caminho vazio"));
     }
     for c in rel_path.components() {
         match c {
             Component::Normal(_) | Component::CurDir => {}
-            _ => return Err(format!("caminho fora da pasta do registro: {rel}")),
+            _ => return Err(outside(rel)),
         }
     }
-    let root = root
-        .canonicalize()
-        .map_err(|e| format!("pasta do registro inacessível: {e}"))?;
+    let root = root.canonicalize().map_err(|e| {
+        AppError::new(
+            "confine.root",
+            format!("pasta do registro inacessível: {e}"),
+        )
+        .with("error", e)
+    })?;
     let target = root.join(rel_path);
     // Canonicalize the deepest existing ancestor (it resolves symlinks).
     let mut existing = target.as_path();
     let mut rest = vec![];
     while !existing.exists() {
-        rest.push(existing.file_name().ok_or("caminho inválido")?.to_owned());
-        existing = existing.parent().ok_or("caminho inválido")?;
+        rest.push(existing.file_name().ok_or_else(invalid)?.to_owned());
+        existing = existing.parent().ok_or_else(invalid)?;
     }
-    let mut canon = existing
-        .canonicalize()
-        .map_err(|e| format!("caminho inacessível: {e}"))?;
+    let mut canon = existing.canonicalize().map_err(|e| {
+        AppError::new("confine.inaccessible", format!("caminho inacessível: {e}")).with("error", e)
+    })?;
     if !canon.starts_with(&root) {
-        return Err(format!("caminho fora da pasta do registro: {rel}"));
+        return Err(outside(rel));
     }
     for part in rest.into_iter().rev() {
         canon.push(part);
@@ -73,6 +91,11 @@ mod tests {
         for bad in ["", "..", "../outside", "inbox/../../outside", "inbox/.."] {
             assert!(resolve(&root, bad).is_err(), "{bad:?}");
         }
+        let e = resolve(&root, "../x").unwrap_err();
+        assert_eq!(
+            (e.code, e.params["path"].as_str()),
+            ("confine.outside", "../x")
+        );
         let abs = d.join("outside").to_string_lossy().into_owned();
         assert!(resolve(&root, &abs).is_err());
         #[cfg(windows)]

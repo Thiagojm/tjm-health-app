@@ -3,7 +3,9 @@
   import { backup } from "$lib/backup.svelte";
   import { fmtDate, fmtNumber, label, localISO, t } from "$lib/i18n";
   import { PlanRunner } from "$lib/plan.svelte";
+  import LanguageSelect from "./LanguageSelect.svelte";
   import PlanPreview from "./PlanPreview.svelte";
+  import RecordLocaleFields from "./RecordLocaleFields.svelte";
   import ReportView from "./ReportView.svelte";
 
   let { info, onchanged }: { info: RecordInfo; onchanged: () => void } = $props();
@@ -12,9 +14,19 @@
   let profile: Profile = $state(info.config?.record.profile ?? "lay");
   // svelte-ignore state_referenced_locally
   let git = $state(info.config?.record.git ?? false);
+  // svelte-ignore state_referenced_locally
+  let language = $state(info.config?.record.language ?? "pt-BR");
+  // svelte-ignore state_referenced_locally
+  let country = $state(info.config?.record.country ?? "BR");
   const runner = new PlanRunner(() => onchanged());
 
-  const changed = $derived(profile !== info.config?.record.profile || git !== info.config?.record.git);
+  const languageChanged = $derived(language !== info.config?.record.language);
+  const changed = $derived(
+    profile !== info.config?.record.profile ||
+      git !== info.config?.record.git ||
+      languageChanged ||
+      country !== info.config?.record.country,
+  );
 </script>
 
 {#if runner.plan}
@@ -32,8 +44,10 @@
     <input type="checkbox" bind:checked={git} disabled={info.read_only || (!info.git_available && !git)} />
     {t("settings.git_toggle")}
   </label>
+  <RecordLocaleFields bind:language bind:country disabled={info.read_only} />
+  {#if languageChanged}<p class="warn">{t("settings.language_warning")}</p>{/if}
   <p class="muted">{t("settings.rules_note.a")}<code>AGENTS.md</code>{t("settings.rules_note.b")}</p>
-  <button disabled={info.read_only || runner.busy || !changed} onclick={() => runner.run(() => api.planSettings(profile, git))}>
+  <button disabled={info.read_only || runner.busy || !changed} onclick={() => runner.run(() => api.planSettings(profile, git, language, country))}>
     {t("settings.save")}
   </button>
 
@@ -57,6 +71,9 @@
     </div>
   {/if}
   {#if backup.error}<div class="error">{backup.error}</div>{/if}
+
+  <h2>{t("language.title")}</h2>
+  <LanguageSelect />
 {/if}
 {#if runner.error}<div class="error">{runner.error}</div>{/if}
 

@@ -1,13 +1,13 @@
 <script lang="ts">
-  import type { Report } from "$lib/api";
+  import { msgText, type Report } from "$lib/api";
   import { t } from "$lib/i18n";
   let { report }: { report: Report } = $props();
 </script>
 
 <ul>
-  {#each report.steps as s}<li>{s}</li>{/each}
+  {#each report.steps as s}<li>{msgText(s)}</li>{/each}
 </ul>
-{#each report.warnings as w}<div class="warn">{w}</div>{/each}
+{#each report.warnings as w}<div class="warn">{msgText(w)}</div>{/each}
 {#if report.new_files.length}
   <div class="warn">
     {t("report.new_files")}

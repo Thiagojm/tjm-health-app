@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, tick } from "svelte";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import {
-    api, errorText, type Change, type CopyResult, type Document, type PersonData, type Prompt, type RecordInfo,
+    api, errorText, type Change, type CopyResult, type Document, type Hit, type PersonData, type Prompt, type RecordInfo,
+    type SearchResult,
   } from "$lib/api";
   import FirstSteps from "./FirstSteps.svelte";
   import Inbox from "./Inbox.svelte";
@@ -10,6 +11,7 @@
   import About from "./About.svelte";
   import Overview from "./Overview.svelte";
   import Recommendations from "./Recommendations.svelte";
+  import PromptNote from "./PromptNote.svelte";
   import ConsultSummary from "./ConsultSummary.svelte";
   import Labs from "./Labs.svelte";
   import Measurements from "./Measurements.svelte";
@@ -17,6 +19,7 @@
   import Imaging from "./Imaging.svelte";
   import CompareView from "./CompareView.svelte";
   import DocumentView from "./DocumentView.svelte";
+  import SearchResults from "./SearchResults.svelte";
   import Upgrade from "./Upgrade.svelte";
   import AddPerson from "./AddPerson.svelte";
   import Onboarding, { onboardingSteps } from "./Onboarding.svelte";
@@ -93,8 +96,73 @@
   $effect(() => {
     void person;
     docs = [];
+    query = "";
     loadData();
   });
+
+  // Record search (roadmap phase 4 spec §4.1): 2+ characters, debounced
+  // 300 ms; the results replace the main area until a hit is opened, the
+  // box is cleared, Escape is pressed, or a tab is chosen.
+  let query = $state("");
+  let found: SearchResult | null = $state(null);
+  let searching = $state(false);
+  let searchOpen = $state(false);
+  let searchTimer: ReturnType<typeof setTimeout> | undefined;
+  const searchQuery = $derived(query.trim());
+  const showSearch = $derived(searchOpen && searchQuery.length >= 2);
+  $effect(() => {
+    const q = searchQuery;
+    const p = person;
+    clearTimeout(searchTimer);
+    if (q.length < 2 || !p) {
+      found = null;
+      searching = false;
+      return;
+    }
+    searching = true;
+    searchTimer = setTimeout(async () => {
+      try {
+        const r = await api.search(p, q);
+        if (q === searchQuery && p === person) found = r;
+      } catch (e) {
+        error = errorText(e);
+      } finally {
+        if (q === searchQuery) searching = false;
+      }
+    }, 300);
+  });
+
+  function onSearchKey(e: KeyboardEvent) {
+    if (e.key === "Escape") {
+      query = "";
+      searchOpen = false;
+    }
+  }
+
+  async function scrollTo(id: string) {
+    await tick();
+    document.getElementById(id)?.scrollIntoView({ block: "start" });
+  }
+
+  // Spec R6: each hit opens where its data is shown.
+  async function pick(h: Hit) {
+    if (h.kind === "document") {
+      searchOpen = false;
+      docs = [];
+      compare = null;
+      await open(h.path);
+    } else if (h.kind === "lab") {
+      go("labs");
+      if (h.analyte) await scrollTo(`analyte-${h.analyte}`);
+    } else if (h.kind === "measurement") {
+      go("measurements");
+      const m = h.metric;
+      const chart = data?.measurements.find((c) => c.id === m || c.lines.some((l) => l.metric === m));
+      if (chart) await scrollTo(`metric-${chart.id}`);
+    } else if (h.kind === "problem" || h.kind === "action") {
+      go("overview");
+    }
+  }
 
   // Prompt catalog (spec §4.4): loaded once per person; copying marks it seen.
   let prompts: Prompt[] = $state([]);
@@ -267,6 +335,7 @@
 
   function go(key: string) {
     tab = key;
+    searchOpen = false;
     docs = [];
     compare = null;
     adding = false;
@@ -287,6 +356,10 @@
     <code class="path" title={info.root}>{info.root}</code>
   </div>
   <div class="row">
+    <input
+      type="search" class="search" placeholder={t("search.placeholder")} aria-label={t("search.placeholder")}
+      bind:value={query} oninput={() => (searchOpen = true)} onfocus={() => (searchOpen = true)} onkeydown={onSearchKey}
+    />
     {#if info.people.length > 1}
       <select bind:value={person} aria-label={t("shell.person")}>
         {#each info.people as p}<option value={p.id}>{p.name}</option>{/each}
@@ -306,13 +379,18 @@
 
 <nav>
   {#each tabs as [key, label]}
-    <button class:active={tab === key && !docs.length && !adding} onclick={() => go(key)}>{label}</button>
+    <button class:active={tab === key && !docs.length && !adding && !showSearch} onclick={() => go(key)}>{label}</button>
   {/each}
 </nav>
 
 <main class="page" class:wide={tab === "labs" || tab === "measurements" || tab === "overview" || (tab === "imaging" && !!compare)}>
   {#if adding}
     <AddPerson onadded={added} oncancel={() => (adding = false)} />
+  {:else if showSearch}
+    <SearchResults
+      query={searchQuery} result={found} {searching} onpick={pick}
+      onclose={() => { query = ""; searchOpen = false; }}
+    />
   {:else if docs.length}
     <DocumentView
       doc={docs[docs.length - 1]}
@@ -324,6 +402,7 @@
   {:else if tab === "upgrade" && info.upgrade}
     <Upgrade status={info.upgrade} ondone={refresh} oncancel={() => go("overview")} />
   {:else if tab === "start"}
+    <PromptNote language={info.config?.record.language} />
     {#if person}
       {#if data && data.id === person}
         {#key person}
@@ -340,6 +419,7 @@
       />
     {:else}<p>{t("shell.no_people.a")} <code>people/</code>{t("shell.no_people.b")}</p>{/if}
   {:else if tab === "inbox"}
+    <PromptNote language={info.config?.record.language} />
     <Inbox readOnly={info.read_only} count={info.inbox_count} {results} oncopy={copy} prompt={prompt("import_inbox")} {onseen} />
   {:else if tab === "settings"}
     <Settings {info} onchanged={refresh} />
@@ -360,6 +440,7 @@
       onsummary={() => (summary = true)}
     />
   {:else if tab === "recommendations"}
+    <PromptNote language={info.config?.record.language} />
     <Recommendations {data} {prompt} onopen={open} {onseen} />
   {:else if tab === "labs"}
     <Labs panels={data.labs} onopen={open} />
@@ -379,6 +460,7 @@
 
 <style>
   header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.6rem 1.25rem; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .search { width: 14rem; }
   .path { color: var(--muted); max-width: 32rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   nav { display: flex; gap: 0.25rem; padding: 0.5rem 1.25rem 0; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; position: sticky; top: 0; z-index: 2; }
   nav button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; }

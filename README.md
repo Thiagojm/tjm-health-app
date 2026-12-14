@@ -9,11 +9,11 @@ Desktop app (Tauri) for an individual, AI-assisted personal health record.
 
 The v1 plan is implemented and released as v0.1.1 with signed auto-update (Windows and Linux): the Rust validator, schema v1 and method generation, the install/adoption wizard, the read-only live dashboard, the method upgrade flow, packaging, and the release pipeline. The method version (`hr-core` crate) is still 0.1.0.
 
-On the `feat/roadmap` branch (pushed, not merged into `main`, not released), roadmap phases 1 and 2 are implemented: pt-BR string catalog, versioned prompt catalog, alerts area with overdue actions, record backup, a 4-step create flow with tips and "+ Pessoa", the onboarding checklist, the imaging tab, and the read-only demo record. Phase 2 was validated by the user on 2026-12-14. Phases 3 and 4 have approved specs and no plan yet.
+On the `feat/roadmap` branch (pushed, not merged into `main`, not released), roadmap phases 1–4 are implemented and validated (2026-12-14): string catalog, versioned prompt catalog, alerts area with overdue and urgent actions, record backup, a 4-step create flow with tips and "+ Pessoa", the onboarding checklist, the imaging tab, the read-only demo record, schema v2 with recommendations, the visit summary, record search, and a switchable English UI with English records and demo. The branch waits for the merge into `main`.
 
 - Design: [`docs/specs/2026-12-12-desktop-app-design.md`](docs/specs/2026-12-12-desktop-app-design.md)
 - v1 plan and execution state: [`docs/plans/2026-12-12-desktop-app-plan.md`](docs/plans/2026-12-12-desktop-app-plan.md)
-- Roadmap (pt-BR): [`ROADMAP.md`](ROADMAP.md), with per-phase specs in `docs/specs/` and execution state in `docs/plans/2026-12-13-roadmap-phase*-plan.md`
+- Roadmap (pt-BR): [`ROADMAP.md`](ROADMAP.md), with per-phase specs in `docs/specs/` and execution state in `docs/plans/*-roadmap-phase*-plan.md`
 
 ## Install (test builds)
 

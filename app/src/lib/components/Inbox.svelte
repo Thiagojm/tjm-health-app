@@ -51,7 +51,7 @@
   <ul class="plain results">
     {#each results as r}
       <li class:err={r.error}>
-        {#if r.error}✗ {r.source}: {r.error}{:else}✓ inbox/{r.name}{/if}
+        {#if r.error}✗ {r.source}: {errorText(r.error)}{:else}✓ inbox/{r.name}{/if}
       </li>
     {/each}
   </ul>

@@ -84,7 +84,7 @@ fn v1_fixture_views() {
     assert!(vitd.points[1].converted);
     let hbsag = &d.labs[3].analytes[0];
     assert!(hbsag.points.is_empty());
-    assert_eq!(hbsag.rows[0].off_chart.as_deref(), Some("qualitativo"));
+    assert_eq!(hbsag.rows[0].off_chart.as_deref(), Some("qualitative"));
     let crp = &d.labs[2].analytes[0];
     assert_eq!(crp.points[0].comparator.as_deref(), Some("<"));
 

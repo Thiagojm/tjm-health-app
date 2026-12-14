@@ -1,0 +1,146 @@
+# Requests the app shows in "First steps" and copies to the clipboard.
+# File order is screen order. {{name}} and {{person}} are replaced by the selected
+# person's name and id. `sections` lists the AGENTS.md sections the text uses; a test
+# checks that they exist in every AGENTS.md variant.
+# group: start | routine | maintenance | interview (the interview blocks: shown only
+# in the first-steps checklist, outside the catalog).
+
+[[prompt]]
+key = "interview"
+group = "start"
+label = "Interview"
+when = "To fill in the health record for the first time: personal data, history, family, medications, allergies, and habits."
+expect = "The agent asks a few questions at a time, writes each block to the files, and shows a summary before saving."
+sections = ["Interview"]
+text = "Let's fill in the health record of {{name}} (people/{{person}}/). Follow the Interview section of AGENTS.md: short blocks, a few questions at a time, and show the summary before saving."
+
+[[prompt]]
+key = "import_inbox"
+group = "start"
+label = "Import tests from the inbox"
+when = "When there are new reports to record."
+before = "Drag the files onto the app window or copy them to the inbox/ folder."
+expect = "A review summary with the values read and the open questions. Nothing is saved before your OK."
+sections = ["Ingesting a report"]
+text = "Import the files in the inbox/ folder into the health record of {{name}} (people/{{person}}/), following the Ingesting a report section of AGENTS.md. Show the review summary and wait for my OK before saving."
+
+[[prompt]]
+key = "analysis"
+group = "start"
+label = "Analysis"
+when = "After importing new tests, or when you want a review of the record."
+expect = "A file in analyses/ that keeps facts apart from interpretation, and the suggestions recorded as to-dos."
+sections = ["Analysis"]
+text = "Analyze the health record of {{name}} (people/{{person}}/) following the Analysis section of AGENTS.md: keep facts apart from interpretation, cite dates, values, and sources, and record each suggestion in actions.csv with origin ai."
+
+[[prompt]]
+key = "interview_resume"
+group = "routine"
+label = "Continue the interview"
+when = "When the interview stopped halfway, or to complete what is missing."
+expect = "The agent lists what is already filled in and continues from the first incomplete block, without repeating questions."
+sections = ["Interview"]
+text = "Let's continue the interview for the health record of {{name}} (people/{{person}}/). Follow the Interview section of AGENTS.md: first read what is already filled in, tell me what is missing, and continue from the first incomplete block."
+
+[[prompt]]
+key = "record_visit"
+group = "routine"
+label = "Record a visit"
+when = "After a doctor's visit, with the notes, prescriptions, or test orders."
+before = "Have at hand what the doctor said or wrote. Prescriptions and orders in files can go to inbox/."
+expect = "A file in visits/, the medications, problems, and to-dos updated, and a summary before saving."
+sections = ["Recording a visit"]
+text = "I want to record a visit for {{name}} (people/{{person}}/). Follow the Recording a visit section of AGENTS.md. I will give you the date, the specialty, and what was said; if there are files, they are in inbox/."
+
+[[prompt]]
+key = "record_measurements"
+group = "routine"
+label = "Record measurements"
+when = "To note weight, blood pressure, blood glucose, or other measurements taken at home."
+expect = "New rows in measurements.csv and a summary before saving."
+sections = ["Recording measurements"]
+text = "I want to record measurements for {{name}} (people/{{person}}/). Follow the Recording measurements section of AGENTS.md. I will give you the date, the measurements, and the values."
+
+[[prompt]]
+key = "prepare_visit"
+group = "routine"
+label = "Prepare for a visit"
+when = "Before a doctor's visit, to bring a summary and questions."
+expect = "A short list in the conversation: medications, active problems, recent abnormal results, to-dos, and questions. Nothing is written."
+sections = ["Preparing for a visit"]
+text = "I am going to a doctor's visit with {{name}} (people/{{person}}/). Follow the Preparing for a visit section of AGENTS.md and give me the summary in the conversation, without writing anything."
+
+[[prompt]]
+key = "recommend_prevention"
+group = "routine"
+label = "Prevention and checkup recommendations"
+when = "To find out which screenings, vaccines, and routine tests fit the age, sex, and history, or to update that list."
+before = "If your agent can search the web, leave search on so it can check the current guidelines."
+expect = "A file analyses/YYYY-MM-DD_prevention.md with the sources cited and each recommendation recorded as a to-do, with the reason and the source. Nothing is saved before your OK."
+sections = ["Recommendations", "Privacy"]
+text = "Write the prevention and checkup recommendations for {{name}} (people/{{person}}/), following the Recommendations section of AGENTS.md with kind prevention. Use current guidelines and cite the organization, title, and year of each source. If you search the web, also follow the Privacy section: send only age, sex, and conditions, never names or documents. If there are already recommendations of this kind, say what to keep, update, or dismiss. Show the summary and wait for my OK before saving."
+
+[[prompt]]
+key = "recommend_specific"
+group = "routine"
+label = "Specific recommendations"
+when = "To find out which follow-up the problems, history, and tests call for, by specialty, or to update that list."
+before = "If your agent can search the web, leave search on so it can check the current guidelines."
+expect = "A file analyses/YYYY-MM-DD_specific.md with the sources cited and each recommendation recorded as a to-do, with the reason and the source. Nothing is saved before your OK."
+sections = ["Recommendations", "Privacy"]
+text = "Write the specific recommendations for {{name}} (people/{{person}}/), following the Recommendations section of AGENTS.md with kind specific: follow-up of the problems, the personal and family history, and the tests, by specialty. Use current guidelines and cite the organization, title, and year of each source. If you search the web, also follow the Privacy section: send only age, sex, and conditions, never names or documents. If there are already recommendations of this kind, say what to keep, update, or dismiss. Show the summary and wait for my OK before saving."
+
+[[prompt]]
+key = "fix_validation"
+group = "maintenance"
+label = "Fix problems in the files"
+when = "When the Overview shows validation problems."
+expect = "The agent fixes each problem, asks when information is missing, and runs the validator until there are no errors."
+sections = ["Validator"]
+text = "The health record validation found problems. Follow the Validator section of AGENTS.md to fix them, starting with the files of {{name}} (people/{{person}}/). Do not make up data: if information is missing, ask me."
+
+[[prompt]]
+key = "interview_personal"
+group = "interview"
+label = "Personal data"
+when = "Name, birth date, blood type, emergency contact, and the doctors who follow up."
+expect = "The agent asks a few questions at a time, fills in 01-personal-data.md, and shows a summary before saving."
+sections = ["Interview"]
+text = "Let's fill in only the personal data and doctors block of the health record of {{name}} (people/{{person}}/), in 01-personal-data.md. Follow the Interview section of AGENTS.md: a few questions at a time, and show the summary before saving."
+
+[[prompt]]
+key = "interview_history"
+group = "interview"
+label = "Past medical history"
+when = "Conditions, surgeries, hospital stays, and injuries, with approximate dates."
+expect = "The agent asks a few questions at a time, fills in 02-past-history.md, and shows a summary before saving."
+sections = ["Interview"]
+text = "Let's fill in only the conditions, surgeries, hospital stays, and injuries block of the health record of {{name}} (people/{{person}}/), in 02-past-history.md. Follow the Interview section of AGENTS.md: a few questions at a time, and show the summary before saving."
+
+[[prompt]]
+key = "interview_family"
+group = "interview"
+label = "Family history"
+when = "Conditions of parents, siblings, and grandparents, and the age they started."
+expect = "The agent asks a few questions at a time, fills in 03-family-history.md, and shows a summary before saving."
+sections = ["Interview"]
+text = "Let's fill in only the family conditions block of the health record of {{name}} (people/{{person}}/), in 03-family-history.md. Follow the Interview section of AGENTS.md: a few questions at a time, and show the summary before saving."
+
+[[prompt]]
+key = "interview_medications"
+group = "interview"
+label = "Medications, allergies, and vaccines"
+when = "Current and past medicines and supplements, allergies, reactions, and the vaccination record."
+before = "Have the medicine boxes or prescriptions and the vaccination card at hand, if any."
+expect = "The agent asks a few questions at a time, fills in 04-medications.md and 05-allergies-vaccines.md, and shows a summary before saving."
+sections = ["Interview"]
+text = "Let's fill in only the medications, supplements, allergies, and vaccines block of the health record of {{name}} (people/{{person}}/), in 04-medications.md and 05-allergies-vaccines.md. Follow the Interview section of AGENTS.md: a few questions at a time, and show the summary before saving."
+
+[[prompt]]
+key = "interview_habits"
+group = "interview"
+label = "Habits and measurements"
+when = "Sleep, physical activity, diet, alcohol, tobacco, and measurements such as weight, height, and blood pressure."
+expect = "The agent asks a few questions at a time, fills in 06-habits.md and 07-measurements.md, and shows a summary before saving."
+sections = ["Interview"]
+text = "Let's fill in only the current habits and measurements block of the health record of {{name}} (people/{{person}}/), in 06-habits.md and 07-measurements.md. Follow the Interview section of AGENTS.md: a few questions at a time, and show the summary before saving."

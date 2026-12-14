@@ -6,10 +6,11 @@
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { documentDir, join } from "@tauri-apps/api/path";
   import { api, errorText, PROFILES, type FolderInfo, type Identity, type Profile, type Report } from "$lib/api";
-  import { label, t } from "$lib/i18n";
+  import { label, locale, t } from "$lib/i18n";
   import IdentityFields from "./IdentityFields.svelte";
   import PersonForm, { validPersonId } from "./PersonForm.svelte";
   import PersonIdField from "./PersonIdField.svelte";
+  import RecordLocaleFields, { defaultCountry } from "./RecordLocaleFields.svelte";
   import ReportView from "./ReportView.svelte";
   import Tip from "./Tip.svelte";
 
@@ -34,6 +35,9 @@
   let id = $state("");
   let idEdited = $state(false);
   let profile: Profile = $state("lay");
+  // Record language defaults to the UI language (roadmap Phase 4C, R16).
+  let language: string = $state(locale.current);
+  let country = $state(defaultCountry(locale.current));
   let git = $state(false);
   /** The user changed the git checkbox: the default no longer applies. */
   let gitTouched = $state(false);
@@ -106,6 +110,8 @@
         personName: name.trim(),
         profile,
         git,
+        language,
+        country,
         identity: identityNeeded ? identity : null,
       });
       // Spec R5: a clean install goes straight to the record, where the
@@ -203,6 +209,7 @@
         </label>
       {/each}
     </div>
+    <RecordLocaleFields bind:language bind:country />
     <div class="actions">
       <button onclick={() => (step = 2)}>{t("common.back")}</button>
       <button class="primary" onclick={toSummary}>{t("common.next")}</button>
@@ -213,6 +220,7 @@
       <li>{t("create.sum_folder")} <code>{folder?.path}</code></li>
       <li>{t("create.sum_person")} {name.trim()}</li>
       <li>{t("create.sum_profile")} {label("profile", profile)}</li>
+      <li>{t("create.sum_language")} {t(`language.${language as "pt-BR" | "en"}`)} · {label("country", country)}</li>
       <li>{t("create.sum_git")} {git ? t("common.yes") : t("common.no")}</li>
     </ul>
     <details class="advanced" bind:open={advanced}>

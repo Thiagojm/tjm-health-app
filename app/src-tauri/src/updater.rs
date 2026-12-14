@@ -14,6 +14,7 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::appstate::AppState;
 use crate::commands::config_dir;
+use crate::error::AppError;
 
 const DAY: u64 = 24 * 60 * 60;
 pub const RELEASES_URL: &str = "https://github.com/Thiagojm/tjm-health-app/releases/latest";
@@ -57,7 +58,7 @@ pub async fn update_check(
     app: AppHandle,
     pending: State<'_, Pending>,
     manual: bool,
-) -> Result<Option<UpdateInfo>, String> {
+) -> Result<Option<UpdateInfo>, AppError> {
     let dir = config_dir(&app)?;
     let mut state = AppState::load(&dir);
     if !manual && !due(&state, now()) {
@@ -90,7 +91,11 @@ pub async fn update_check(
         Err(e) => {
             log::warn!("update check failed: {e}");
             if manual {
-                Err(format!("Não foi possível verificar atualizações: {e}"))
+                Err(AppError::new(
+                    "update.check_failed",
+                    format!("Não foi possível verificar atualizações: {e}"),
+                )
+                .with("error", e))
             } else {
                 Ok(None)
             }
@@ -101,30 +106,30 @@ pub async fn update_check(
 /// Downloads, verifies the signature of, and installs the pending update,
 /// then restarts. On Windows the installer closes the app itself.
 #[tauri::command]
-pub async fn update_install(app: AppHandle, pending: State<'_, Pending>) -> Result<(), String> {
+pub async fn update_install(app: AppHandle, pending: State<'_, Pending>) -> Result<(), AppError> {
     let update = pending
         .0
         .lock()
         .unwrap()
         .take()
-        .ok_or("nenhuma atualização pendente")?;
+        .ok_or_else(|| AppError::new("update.none_pending", "nenhuma atualização pendente"))?;
     log::info!("update: installing {}", update.version);
     update
         .download_and_install(|_, _| {}, || {})
         .await
         .map_err(|e| {
             log::warn!("update install failed: {e}");
-            format!("A atualização falhou: {e}")
+            AppError::new("update.failed", format!("A atualização falhou: {e}")).with("error", e)
         })?;
     app.restart();
 }
 
 #[tauri::command]
-pub fn set_update_check(app: AppHandle, enabled: bool) -> Result<(), String> {
+pub fn set_update_check(app: AppHandle, enabled: bool) -> Result<(), AppError> {
     let dir = config_dir(&app)?;
     let mut state = AppState::load(&dir);
     state.update_check = enabled;
-    state.save(&dir).map_err(|e| e.to_string())
+    state.save(&dir).map_err(AppError::internal)
 }
 
 #[cfg(test)]

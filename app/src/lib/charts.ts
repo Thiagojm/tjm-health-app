@@ -12,7 +12,7 @@ import {
 } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
 import type { AnalyteSeries, MetricChart, Point } from "./api";
-import { fmtDate, fmtNumber, label, t } from "./i18n";
+import { fmtDate, fmtNumber, label, named, t } from "./i18n";
 
 echarts.use([
   LineChart,
@@ -148,7 +148,7 @@ export function metricOption(c: MetricChart): Option {
     tooltip: { trigger: "axis", valueFormatter: (v: number) => `${fmtNumber(v)} ${c.unit}` },
     series: c.lines.map((l) => ({
       type: "line",
-      name: l.label,
+      name: named(l.label, l.label_en),
       data: l.points,
       symbolSize: 7,
     })),

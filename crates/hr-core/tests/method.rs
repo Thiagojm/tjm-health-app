@@ -7,8 +7,9 @@ use std::path::{Path, PathBuf};
 
 use common::TempDir;
 use hr_core::method::{
-    Config, DEMO_PERSON_ID, DEMO_PERSON_NAME, MethodManifest, NumberFormat, Profile, demo_person,
-    generate, scaffold_person, sha256_hex, write_files_under, write_new_record,
+    Config, DEMO_PERSON_ID, LANGUAGES, LabelKind, MethodManifest, NumberFormat, Profile,
+    demo_person, demo_person_name, generate, labels_en, scaffold_person, sha256_hex,
+    write_files_under, write_new_record,
 };
 use hr_core::validate;
 
@@ -16,15 +17,24 @@ fn method_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../method")
 }
 
+/// The pt-BR cases (golden names without a prefix).
 fn cases() -> Vec<(String, Config)> {
+    cases_for("pt-BR")
+}
+
+/// Every profile × git case of `language`; English cases are prefixed `en-`.
+fn cases_for(language: &str) -> Vec<(String, Config)> {
+    let prefix = if language == "pt-BR" { "" } else { "en-" };
+    let country = if language == "pt-BR" { "BR" } else { "US" };
     let mut out = vec![];
     for (pname, profile) in [
         ("lay", Profile::Lay),
         ("health-professional", Profile::HealthProfessional),
     ] {
         for git in [true, false] {
-            let name = format!("{pname}-{}", if git { "git" } else { "no-git" });
-            out.push((name, Config::new("ana", "Ana", profile, git)));
+            let name = format!("{prefix}{pname}-{}", if git { "git" } else { "no-git" });
+            let config = Config::new("ana", "Ana", profile, git).with_locale(language, country);
+            out.push((name, config));
         }
     }
     out
@@ -36,7 +46,7 @@ fn cases() -> Vec<(String, Config)> {
 #[test]
 fn agents_md_golden() {
     let update = std::env::var_os("UPDATE_GOLDEN").is_some();
-    for (name, config) in cases() {
+    for (name, config) in cases().into_iter().chain(cases_for("en")) {
         let files = generate(&config).unwrap();
         let got = String::from_utf8(files["AGENTS.md"].clone()).unwrap();
         let golden = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -73,6 +83,73 @@ fn agents_md_choices() {
         );
         assert!(t.contains("## Number format") && t.contains("`13,5` → `13.5`"));
         assert!(!t.contains("{{") && !t.contains("go run"));
+    }
+}
+
+#[test]
+fn english_locale() {
+    let cs = cases_for("en");
+    let config = &cs[0].1;
+    assert_eq!(config.record.number_format, NumberFormat::PointDecimal);
+    let files = generate(config).unwrap();
+    assert_eq!(files, generate(config).unwrap());
+    let agents = String::from_utf8(files["AGENTS.md"].clone()).unwrap();
+    assert!(agents.contains("Converse with the user in English (en)"));
+    assert!(agents.contains("`6,420` → `6420`") && !agents.contains("`13,5`"));
+    let src = |rel: &str| fs::read(method_dir().join(rel)).unwrap();
+    assert_eq!(files["README.md"], src("locales/en/README.md"));
+    assert_eq!(files[".health/docs/format.md"], src("locales/en/format.md"));
+    assert_eq!(
+        files["templates/imaging.md"],
+        src("locales/en/templates/imaging.md")
+    );
+    // Same file set as pt-BR: only the language of the content differs.
+    let pt = generate(&cases()[0].1).unwrap();
+    assert!(files.keys().eq(pt.keys()));
+    // The record language follows the config; the pt-BR config is untouched.
+    assert_eq!(
+        cases()[0].1.record.number_format,
+        NumberFormat::CommaDecimal
+    );
+}
+
+/// The English labels cover every shipped reference id and stay out of records.
+#[test]
+fn english_labels_cover_reference_and_are_ui_only() {
+    let labels = labels_en();
+    let ids = |file: &str| -> Vec<String> {
+        fs::read_to_string(method_dir().join("reference").join(file))
+            .unwrap()
+            .lines()
+            .skip(1)
+            .filter(|l| !l.is_empty())
+            .map(|l| l.split(',').next().unwrap().to_string())
+            .collect()
+    };
+    let analytes = ids("analytes.csv");
+    let metrics = ids("metrics.csv");
+    for id in &analytes {
+        assert!(
+            labels.contains_key(&(LabelKind::Analyte, id.clone())),
+            "{id}"
+        );
+    }
+    for id in &metrics {
+        assert!(
+            labels.contains_key(&(LabelKind::Metric, id.clone())),
+            "{id}"
+        );
+    }
+    assert_eq!(labels.len(), analytes.len() + metrics.len());
+    assert!(labels.values().all(|l| !l.is_empty()));
+    assert_eq!(
+        labels[&(LabelKind::Analyte, "hemoglobin".into())],
+        "Hemoglobin"
+    );
+    for language in LANGUAGES {
+        let (_, config) = &cases_for(language)[0];
+        let files = generate(config).unwrap();
+        assert!(!files.contains_key("reference/labels-en.csv"), "{language}");
     }
 }
 
@@ -182,7 +259,7 @@ fn config_and_manifest_round_trip() {
 /// Step 5 acceptance: a freshly scaffolded folder has 0 violations.
 #[test]
 fn new_record_validates_clean() {
-    for (name, config) in cases() {
+    for (name, config) in cases().into_iter().chain(cases_for("en")) {
         let t = TempDir::new();
         let root = t.path().join("record");
         write_new_record(&root, &config, None).unwrap();
@@ -216,18 +293,31 @@ fn new_record_validates_clean() {
 /// and has content for every screen; generation never installs `demo/`.
 #[test]
 fn demo_record_validates_clean() {
-    let config = Config::new(DEMO_PERSON_ID, DEMO_PERSON_NAME, Profile::Lay, false);
+    for language in LANGUAGES {
+        demo_validates(language);
+    }
+}
+
+fn demo_validates(language: &str) {
+    let country = if language == "pt-BR" { "BR" } else { "US" };
+    let config = Config::new(
+        DEMO_PERSON_ID,
+        demo_person_name(language),
+        Profile::Lay,
+        false,
+    )
+    .with_locale(language, country);
     for (rel, _) in generate(&config).unwrap() {
         assert!(!rel.starts_with("demo/"), "{rel}");
     }
     let t = TempDir::new();
     let root = t.path().join("record");
     write_new_record(&root, &config, None).unwrap();
-    let demo = demo_person("pt-BR").unwrap();
+    let demo = demo_person(language).unwrap();
     assert!(demo.keys().all(|k| k.starts_with("people/demo/")));
     write_files_under(&root, &demo).unwrap();
     let r = root.to_str().unwrap();
-    assert_eq!(validate(r, "").unwrap(), vec![]);
+    assert_eq!(validate(r, "").unwrap(), vec![], "{language}");
 
     let rec = hr_core::load(r, None).unwrap();
     let p = &rec.people[0];
@@ -277,7 +367,6 @@ fn demo_record_validates_clean() {
         assert_ne!(demo.get(key), Some(&skeleton[key]), "{key}");
         assert!(demo.contains_key(key), "{key}");
     }
-    assert!(demo_person("xx").is_err());
 }
 
 /// The install copies the validator, and running it from the folder root
@@ -370,6 +459,18 @@ fn prompts_are_filled_in() {
         assert_eq!(p.hash.len(), 16);
     }
     assert!(hr_core::method::prompts("xx", "a", "A").is_err());
+    // The English catalog mirrors pt-BR: same keys, groups, order, sections,
+    // and the same optional `before` fields (R13).
+    let en = hr_core::method::prompts("en", "joao", "João").unwrap();
+    assert_eq!(en.len(), ps.len());
+    for (e, p) in en.iter().zip(&ps) {
+        assert_eq!(
+            (&e.key, &e.group, &e.sections, e.before.is_some()),
+            (&p.key, &p.group, &p.sections, p.before.is_some())
+        );
+        assert!(e.text.contains("João (people/joao/)") && !e.text.contains("{{"));
+        assert_ne!(e.hash, p.hash, "{}", e.key);
+    }
 }
 
 #[test]
@@ -396,20 +497,23 @@ fn prompt_hash_ignores_person_and_tracks_wording() {
 /// `AGENTS.md` variant, and the prompt's text names it (R13).
 #[test]
 fn prompt_sections_exist_in_agents_md() {
-    let ps = hr_core::method::prompts("pt-BR", "ana", "Ana").unwrap();
-    for (name, config) in cases() {
-        let agents = String::from_utf8(generate(&config).unwrap()["AGENTS.md"].clone()).unwrap();
-        for p in &ps {
-            for s in &p.sections {
-                let heading = format!("## {s}");
-                assert!(
-                    agents
-                        .lines()
-                        .any(|l| l == heading || l.starts_with(&format!("{heading} "))),
-                    "{name}: prompt {} needs the section {s}",
-                    p.key
-                );
-                assert!(p.text.contains(s.as_str()), "{}: text must name {s}", p.key);
+    for language in LANGUAGES {
+        let ps = hr_core::method::prompts(language, "ana", "Ana").unwrap();
+        for (name, config) in cases_for(language) {
+            let agents =
+                String::from_utf8(generate(&config).unwrap()["AGENTS.md"].clone()).unwrap();
+            for p in &ps {
+                for s in &p.sections {
+                    let heading = format!("## {s}");
+                    assert!(
+                        agents
+                            .lines()
+                            .any(|l| l == heading || l.starts_with(&format!("{heading} "))),
+                        "{name}: prompt {} needs the section {s}",
+                        p.key
+                    );
+                    assert!(p.text.contains(s.as_str()), "{}: text must name {s}", p.key);
+                }
             }
         }
     }

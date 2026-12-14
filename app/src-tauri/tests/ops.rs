@@ -266,8 +266,11 @@ fn newer_schema_is_read_only() {
     fs::write(&src, b"x").unwrap();
     assert!(ops::copy_to_inbox(&root, &[src]).is_err());
     assert!(fs::read_dir(root.join("inbox")).unwrap().next().is_none());
-    assert!(ops::plan_add_person(&root, "bia", "Bia").is_err());
-    assert!(ops::plan_settings(&root, Profile::HealthProfessional, false).is_err());
+    assert_eq!(
+        ops::plan_add_person(&root, "bia", "Bia").unwrap_err().code,
+        "record.read_only"
+    );
+    assert!(ops::plan_settings(&root, Profile::HealthProfessional, false, "pt-BR", "BR").is_err());
     let fake = fake_validator(&t);
     assert!(ops::refresh_validator(&root, Some(&fake)).is_err());
 }
@@ -283,8 +286,17 @@ fn add_person_and_settings() {
         None,
     )
     .unwrap();
-    assert!(ops::plan_add_person(&root, "Ana Maria", "x").is_err());
-    assert!(ops::plan_add_person(&root, "ana", "Ana 2").is_err());
+    let bad = ops::plan_add_person(&root, "Ana Maria", "x").unwrap_err();
+    assert_eq!(
+        (bad.code, bad.params["id"].as_str()),
+        ("person.invalid_id", "Ana Maria")
+    );
+    let dup = ops::plan_add_person(&root, "ana", "Ana 2").unwrap_err();
+    assert_eq!(
+        (dup.code, dup.params["id"].as_str()),
+        ("person.exists", "ana")
+    );
+    assert_eq!(dup.message, "já existe uma pessoa com o id \"ana\"");
     let p = ops::plan_add_person(&root, "bia", "Bia").unwrap();
     assert!(ops::view(&p).automatic);
     let report = ops::apply_plan(&root, &p, None, None).unwrap();
@@ -295,7 +307,7 @@ fn add_person_and_settings() {
     let prompts = ops::prompts(info.config.as_ref().unwrap(), "bia").unwrap();
     assert!(prompts[0].text.contains("Bia (people/bia/)"));
 
-    let p = ops::plan_settings(&root, Profile::HealthProfessional, false).unwrap();
+    let p = ops::plan_settings(&root, Profile::HealthProfessional, false, "pt-BR", "BR").unwrap();
     let v = ops::view(&p);
     assert!(v.automatic && !v.noop);
     assert!(
@@ -308,6 +320,78 @@ fn add_person_and_settings() {
         plan::read_config(&root).unwrap().record.profile,
         Profile::HealthProfessional
     );
+}
+
+/// An English record (roadmap phase 4 R16): English method files, point
+/// decimals, validates clean.
+#[test]
+fn install_english_record() {
+    let t = Temp::new("install-en");
+    let root = t.0.join("Health record");
+    let config = Config::new("ana", "Ana", Profile::Lay, false).with_locale("en", "US");
+    let report = ops::install(&root, &config, None, None).unwrap();
+    assert!(report.violations.is_empty(), "{:?}", report.violations);
+    let read = |rel: &str| fs::read_to_string(root.join(rel)).unwrap();
+    assert!(read("AGENTS.md").contains("Converse with the user in English (en)"));
+    assert!(read("AGENTS.md").contains("`6,420` → `6420`"));
+    assert!(read("templates/imaging.md").contains("## Conclusion"));
+    assert_eq!(
+        read("README.md"),
+        include_str!("../../../method/locales/en/README.md")
+    );
+    let toml = read(".health/config.toml");
+    assert!(toml.contains("language = \"en\"") && toml.contains("point-decimal"));
+    let prompts = ops::prompts(&config, "ana").unwrap();
+    assert!(prompts[0].text.starts_with("Let's fill in"));
+    assert_eq!(
+        ops::check_locale("fr", "BR").unwrap_err().code,
+        "app.bad_language"
+    );
+    assert_eq!(
+        ops::check_locale("en", "XX").unwrap_err().code,
+        "record.bad_country"
+    );
+}
+
+/// pt-BR → en regenerates the managed files only; the people's files keep
+/// their language (R17).
+#[test]
+fn settings_change_record_language() {
+    let t = Temp::new("lang");
+    let root = t.0.join("rec");
+    ops::install(
+        &root,
+        &Config::new("ana", "Ana", Profile::Lay, false),
+        None,
+        None,
+    )
+    .unwrap();
+    let person_before = fs::read(root.join("people/ana/01-personal-data.md")).unwrap();
+    let p = ops::plan_settings(&root, Profile::Lay, false, "en", "US").unwrap();
+    let v = ops::view(&p);
+    assert!(!v.noop);
+    assert!(v.items.iter().all(|i| !i.path.starts_with("people/")));
+    assert!(v.items.iter().any(|i| i.path == "AGENTS.md"));
+    assert!(v.items.iter().any(|i| i.path == "templates/imaging.md"));
+    let report = ops::apply_plan(&root, &p, None, None).unwrap();
+    assert!(report.violations.is_empty(), "{:?}", report.violations);
+    let config = plan::read_config(&root).unwrap();
+    assert_eq!(
+        (
+            config.record.language.as_str(),
+            config.record.country.as_str()
+        ),
+        ("en", "US")
+    );
+    assert_eq!(
+        config.record.number_format,
+        hr_core::method::NumberFormat::PointDecimal
+    );
+    assert_eq!(
+        fs::read(root.join("people/ana/01-personal-data.md")).unwrap(),
+        person_before
+    );
+    assert!(ops::plan_settings(&root, Profile::Lay, false, "xx", "US").is_err());
 }
 
 #[test]

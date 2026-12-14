@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { api, errorText, type AppStateView, type FolderInfo, type RecordInfo } from "$lib/api";
-  import { t } from "$lib/i18n";
+  import { initialLocale, locale, setLocale, t } from "$lib/i18n";
   import Notices from "$lib/components/Notices.svelte";
   import Home from "$lib/components/Home.svelte";
   import CreateWizard from "$lib/components/CreateWizard.svelte";
@@ -25,6 +25,7 @@
 
   async function home() {
     app = await api.appState();
+    setLocale(initialLocale(app.ui_language));
     screen = app.notices_accepted ? { name: "home" } : { name: "notices" };
     // The notices disclose the check, so it waits for them.
     if (app.notices_accepted) update.startup();
@@ -73,7 +74,7 @@
   async function openDemo() {
     error = "";
     try {
-      screen = { name: "record", info: await api.openDemo() };
+      screen = { name: "record", info: await api.openDemo(locale.current) };
     } catch (e) {
       error = errorText(e);
     }

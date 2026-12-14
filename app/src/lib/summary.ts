@@ -1,7 +1,7 @@
 // Visit summary (roadmap phase 3 spec §4.5): data shaping and the Markdown
 // text for "Copiar como texto", kept apart from the component.
 import type { ActionView, Document, PersonData, ProblemView } from "$lib/api";
-import { fmtDate, label, t } from "$lib/i18n";
+import { fmtDate, label, named, t } from "$lib/i18n";
 import { yearBefore } from "$lib/recommendations";
 
 export interface AbnormalLab {
@@ -57,7 +57,7 @@ export function buildSummary(
     for (const a of panel.analytes) {
       // Rows are in date order: the last flagged row in the window is the latest.
       const r = a.rows.filter((r) => r.flag && r.date >= cutoff).at(-1);
-      if (r) labs.push({ label: r.label || a.label, value: r.value, unit: r.unit, reference: r.reference, flag: r.flag, date: r.date });
+      if (r) labs.push({ label: r.label || named(a.label, a.label_en), value: r.value, unit: r.unit, reference: r.reference, flag: r.flag, date: r.date });
     }
   }
   const measures: LatestMeasure[] = [];
@@ -65,7 +65,7 @@ export function buildSummary(
     const latest = new Map<string, LatestMeasure>();
     for (const r of chart.rows) {
       const cur = latest.get(r.metric);
-      if (!cur || r.date >= cur.date) latest.set(r.metric, { metric: r.metric, value: r.value, unit: r.unit, date: r.date });
+      if (!cur || r.date >= cur.date) latest.set(r.metric, { metric: named(r.metric, r.metric_en), value: r.value, unit: r.unit, date: r.date });
     }
     measures.push(...latest.values());
   }

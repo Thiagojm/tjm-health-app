@@ -1,6 +1,7 @@
 // Typed wrappers around the Rust commands (app/src-tauri/src/commands.rs).
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { tCode } from "$lib/i18n";
 
 export type Profile = "lay" | "health-professional";
 export const PROFILES: Profile[] = ["lay", "health-professional"];
@@ -28,6 +29,8 @@ export interface AppStateView {
   git_available: boolean;
   app_version: string;
   update_check: boolean;
+  /** Saved UI language; `null` follows the OS. */
+  ui_language: string | null;
 }
 
 export interface UpdateInfo {
@@ -50,10 +53,18 @@ export interface Identity {
   email: string;
 }
 
+/** A coded error or report line (`app/src-tauri/src/error.rs`). */
+export interface Msg {
+  code: string;
+  params: Record<string, string>;
+  /** pt-BR text, or the raw text of an OS or core error. */
+  message: string;
+}
+
 export interface Report {
-  steps: string[];
+  steps: Msg[];
   violations: string[];
-  warnings: string[];
+  warnings: Msg[];
   new_files: string[];
   backup: string | null;
 }
@@ -158,7 +169,7 @@ export interface Prompt {
 export interface CopyResult {
   source: string;
   name: string | null;
-  error: string | null;
+  error: Msg | null;
 }
 
 export interface ActionView {
@@ -221,6 +232,8 @@ export interface LabRow {
 export interface AnalyteSeries {
   id: string;
   label: string;
+  /** English label of a shipped analyte id (Phase 4C). */
+  label_en: string | null;
   unit: string;
   points: Point[];
   rows: LabRow[];
@@ -234,17 +247,39 @@ export interface Panel {
 export interface MetricChart {
   id: string;
   label: string;
+  label_en: string | null;
   unit: string;
-  lines: { metric: string; label: string; points: [string, number][] }[];
+  lines: { metric: string; label: string; label_en: string | null; points: [string, number][] }[];
   rows: {
     date: string;
     metric: string;
+    metric_en: string | null;
     value: string;
     unit: string;
     context: string;
     source: string;
     notes: string;
   }[];
+}
+
+/** One search hit (roadmap phase 4 spec §4.1). */
+export interface Hit {
+  kind: "document" | "lab" | "measurement" | "problem" | "action" | "other";
+  path: string;
+  line: number;
+  date: string | null;
+  /** Snippet around the match; `matched` is empty for a lab row found through its analyte. */
+  before: string;
+  matched: string;
+  after: string;
+  analyte: string | null;
+  metric: string | null;
+}
+
+export interface SearchResult {
+  hits: Hit[];
+  truncated: boolean;
+  unreadable: number;
 }
 
 export interface PersonData {
@@ -301,19 +336,22 @@ export const api = {
     personName: string;
     profile: Profile;
     git: boolean;
+    language: string;
+    country: string;
     identity: Identity | null;
   }) => invoke<Report>("install_record", a),
   planAdopt: (a: { path: string; people: Record<string, string>; profile: Profile; git: boolean }) =>
     invoke<PlanView>("plan_adopt", a),
   planAddPerson: (id: string, name: string) => invoke<PlanView>("plan_add_person", { id, name }),
-  planSettings: (profile: Profile, git: boolean) =>
-    invoke<PlanView>("plan_settings", { profile, git }),
+  planSettings: (profile: Profile, git: boolean, language: string, country: string) =>
+    invoke<PlanView>("plan_settings", { profile, git, language, country }),
   planUpgrade: () => invoke<PlanView>("plan_upgrade"),
   applyPlan: (choices: Record<string, Choice>, identity: Identity | null) =>
     invoke<Report>("apply_plan", { choices, identity }),
   cancelPlan: () => invoke<void>("cancel_plan"),
   openRecord: (path: string) => invoke<RecordInfo>("open_record", { path }),
-  openDemo: () => invoke<RecordInfo>("open_demo"),
+  /** Opens the demo in `language` (the UI language, Phase 4C). */
+  openDemo: (language: string) => invoke<RecordInfo>("open_demo", { language }),
   recordInfo: () => invoke<RecordInfo>("record_info"),
   closeRecord: () => invoke<void>("close_record"),
   /** Opens a save dialog in the backend; `null` when cancelled. `today` names the default file. */
@@ -327,16 +365,28 @@ export const api = {
   openLogDir: () => invoke<void>("open_log_dir"),
   loadPerson: (id: string) => invoke<PersonData>("load_person", { id }),
   readDocument: (path: string) => invoke<Document>("read_document", { path }),
+  search: (person: string, query: string) => invoke<SearchResult>("search", { person, query }),
   openAttachment: (path: string) => invoke<void>("open_attachment", { path }),
   openExternal: (url: string) => invoke<void>("open_external", { url }),
   updateCheck: (manual: boolean) => invoke<UpdateInfo | null>("update_check", { manual }),
   updateInstall: () => invoke<void>("update_install"),
   setUpdateCheck: (enabled: boolean) => invoke<void>("set_update_check", { enabled }),
+  setUiLanguage: (lang: string) => invoke<void>("set_ui_language", { lang }),
   onRecordChanged: (f: (c: Change) => void): Promise<UnlistenFn> =>
     listen<Change>("record-changed", (e) => f(e.payload)),
 };
 
-/** Error text from a rejected command. */
+function isMsg(e: unknown): e is Msg {
+  return typeof e === "object" && e !== null && "code" in e && "message" in e;
+}
+
+/** Error text from a rejected command: a coded error in the UI language. */
 export function errorText(e: unknown): string {
+  if (isMsg(e)) return tCode(`error.${e.code}`, e.params, e.message);
   return typeof e === "string" ? e : e instanceof Error ? e.message : JSON.stringify(e);
+}
+
+/** A report line in the UI language. */
+export function msgText(m: Msg): string {
+  return tCode(`msg.${m.code}`, m.params, m.message);
 }

@@ -27,6 +27,9 @@ pub struct AppState {
     pub seen_prompts: BTreeMap<String, String>,
     /// Onboarding choices by canonical record root, then by person id.
     pub onboarding: BTreeMap<String, BTreeMap<String, OnboardingState>>,
+    /// UI language chosen in Settings (`pt-BR` or `en`); `None` follows the
+    /// OS language (roadmap phase 4 spec R9).
+    pub ui_language: Option<String>,
 }
 
 /// What the user set on a person's onboarding checklist (roadmap phase 2
@@ -50,6 +53,7 @@ impl Default for AppState {
             last_backup: BTreeMap::new(),
             seen_prompts: BTreeMap::new(),
             onboarding: BTreeMap::new(),
+            ui_language: None,
         }
     }
 }
@@ -108,6 +112,7 @@ mod tests {
                 dismissed: false,
             },
         );
+        s.ui_language = Some("en".into());
         s.save(&dir).unwrap();
         assert_eq!(AppState::load(&dir), s);
         fs::write(dir.join(FILE), "not json").unwrap();
@@ -122,5 +127,6 @@ mod tests {
         assert!(s.notices_accepted && !s.update_check);
         assert_eq!(s.recent, ["D:\\r"]);
         assert!(s.last_backup.is_empty() && s.seen_prompts.is_empty() && s.onboarding.is_empty());
+        assert_eq!(s.ui_language, None);
     }
 }

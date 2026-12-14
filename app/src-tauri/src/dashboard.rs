@@ -5,9 +5,12 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
+use hr_core::method::{self, LabelKind};
 use hr_core::model::{self, Event, LabResult, Person};
 use hr_core::plan;
 use serde::Serialize;
+
+use crate::error::AppError;
 
 // ------------------------------------------------------------------ overview
 
@@ -80,7 +83,8 @@ pub struct LabRow {
     pub lab: String,
     pub source: Option<String>,
     pub notes: String,
-    /// Why the row is not in the chart, if it is not.
+    /// Why the row is not in the chart, if it is not: `qualitative` or
+    /// `unit` (the UI shows the text).
     pub off_chart: Option<String>,
 }
 
@@ -88,6 +92,8 @@ pub struct LabRow {
 pub struct AnalyteSeries {
     pub id: String,
     pub label: String,
+    /// English label of a shipped analyte id, for the English UI (Phase 4C).
+    pub label_en: Option<String>,
     pub unit: String,
     pub points: Vec<Point>,
     pub rows: Vec<LabRow>,
@@ -105,6 +111,7 @@ pub struct Panel {
 pub struct MetricLine {
     pub metric: String,
     pub label: String,
+    pub label_en: Option<String>,
     pub points: Vec<(String, f64)>,
 }
 
@@ -112,6 +119,7 @@ pub struct MetricLine {
 pub struct MeasurementRow {
     pub date: String,
     pub metric: String,
+    pub metric_en: Option<String>,
     pub value: String,
     pub unit: String,
     pub context: String,
@@ -123,6 +131,7 @@ pub struct MeasurementRow {
 pub struct MetricChart {
     pub id: String,
     pub label: String,
+    pub label_en: Option<String>,
     pub unit: String,
     pub lines: Vec<MetricLine>,
     pub rows: Vec<MeasurementRow>,
@@ -153,14 +162,16 @@ pub fn today() -> String {
 }
 
 /// Loads one person and builds every dashboard view.
-pub fn load_person(root: &Path, id: &str, today: &str) -> Result<PersonData, String> {
+pub fn load_person(root: &Path, id: &str, today: &str) -> Result<PersonData, AppError> {
     let root_s = root.to_string_lossy();
-    let record = hr_core::load(&root_s, Some(id)).map_err(|e| e.to_string())?;
-    let person = record
-        .people
-        .first()
-        .ok_or_else(|| format!("pessoa não encontrada: {id}"))?;
+    let record = hr_core::load(&root_s, Some(id))?;
+    let person = record.people.first().ok_or_else(|| {
+        AppError::new("person.not_found", format!("pessoa não encontrada: {id}")).with("id", id)
+    })?;
     let (analyses, timeline) = timeline(person);
+    let language = plan::read_config(root)
+        .map(|c| c.record.language)
+        .unwrap_or_else(|_| "pt-BR".into());
     Ok(PersonData {
         id: person.id.clone(),
         actions: open_actions(person, today),
@@ -172,14 +183,22 @@ pub fn load_person(root: &Path, id: &str, today: &str) -> Result<PersonData, Str
         violations: record.violations.iter().map(|v| v.to_string()).collect(),
         inbox_count: record.inbox_count,
         onboarding: onboarding(root, person),
-        imaging: imaging(root, person),
+        imaging: imaging(root, person, &language),
     })
 }
 
 // -------------------------------------------------------------------- imaging
 
-/// Conclusion heading of the record language (pt-BR only until phase 4).
-const CONCLUSION_HEADING: &str = "Conclusão";
+/// Conclusion headings, the record language's first (roadmap phase 4 R18).
+/// The other one is the fallback: after a record language change, the
+/// reports written before it keep their language (R17).
+fn conclusion_headings(language: &str) -> [&'static str; 2] {
+    if language == "en" {
+        ["Conclusion", "Conclusão"]
+    } else {
+        ["Conclusão", "Conclusion"]
+    }
+}
 /// Longest conclusion excerpt, in characters.
 const EXCERPT_MAX: usize = 300;
 
@@ -277,7 +296,8 @@ fn conclusion(body: &str, heading: &str) -> String {
 }
 
 /// Reports under `exams/imaging/`, newest first (same date: by path).
-pub fn imaging(root: &Path, person: &Person) -> Vec<ImagingItem> {
+pub fn imaging(root: &Path, person: &Person, language: &str) -> Vec<ImagingItem> {
+    let headings = conclusion_headings(language);
     let mut items: Vec<ImagingItem> = person
         .events
         .iter()
@@ -285,7 +305,14 @@ pub fn imaging(root: &Path, person: &Person) -> Vec<ImagingItem> {
         .map(|e| {
             let t = event_item(person, e);
             let body = std::fs::read_to_string(root.join(&e.path))
-                .map(|text| conclusion(body_after_frontmatter(&text), CONCLUSION_HEADING))
+                .map(|text| {
+                    let body = body_after_frontmatter(&text);
+                    headings
+                        .iter()
+                        .map(|h| conclusion(body, h))
+                        .find(|c| !c.is_empty())
+                        .unwrap_or_default()
+                })
                 .unwrap_or_default();
             ImagingItem {
                 date: t.date,
@@ -593,7 +620,7 @@ pub fn analyte_series(
         let mut off_chart = None;
         let parsed = parse_value(&r.value);
         if parsed.is_none() {
-            off_chart = Some("qualitativo".to_string());
+            off_chart = Some("qualitative".to_string());
         } else if r.unit == unit
             && let Some((comparator, value)) = parsed
         {
@@ -619,7 +646,7 @@ pub fn analyte_series(
                 converted: true,
             });
         } else {
-            off_chart = Some("unidade diferente — fora do gráfico".to_string());
+            off_chart = Some("unit".to_string());
         }
         table.push(LabRow {
             date: r.date.clone(),
@@ -637,6 +664,7 @@ pub fn analyte_series(
     AnalyteSeries {
         id: id.to_string(),
         label: label.to_string(),
+        label_en: None,
         unit,
         points,
         rows: table,
@@ -650,6 +678,7 @@ pub fn lab_panels(reference: &[model::Analyte], person: &Person) -> Vec<Panel> {
     for r in &person.lab_results.rows {
         by_analyte.entry(r.analyte_id.as_str()).or_default().push(r);
     }
+    let english = method::labels_en();
     let mut panels: Vec<Panel> = vec![];
     let mut push =
         |panel: &str, s: AnalyteSeries| match panels.iter_mut().find(|p| p.panel == panel) {
@@ -666,10 +695,9 @@ pub fn lab_panels(reference: &[model::Analyte], person: &Person) -> Vec<Panel> {
             } else {
                 &a.panel
             };
-            push(
-                panel,
-                analyte_series(&a.id, &a.label_pt, &a.default_unit, &rows, person),
-            );
+            let mut series = analyte_series(&a.id, &a.label_pt, &a.default_unit, &rows, person);
+            series.label_en = english.get(&(LabelKind::Analyte, a.id.clone())).cloned();
+            push(panel, series);
         }
     }
     for (id, rows) in by_analyte {
@@ -691,6 +719,8 @@ pub fn measurement_charts(reference: &[model::Metric], person: &Person) -> Vec<M
             .map(|m| m.label_pt.clone())
             .unwrap_or_else(|| id.to_string())
     };
+    let english = method::labels_en();
+    let label_en = |id: &str| english.get(&(LabelKind::Metric, id.to_string())).cloned();
     let mut charts: Vec<MetricChart> = vec![];
     let mut rows: Vec<&model::Measurement> = person.measurements.rows.iter().collect();
     rows.sort_by(|a, b| a.date.cmp(&b.date).then(a.line.cmp(&b.line)));
@@ -710,6 +740,11 @@ pub fn measurement_charts(reference: &[model::Metric], person: &Person) -> Vec<M
                     } else {
                         label(chart_id)
                     },
+                    label_en: if chart_id == "bp" {
+                        Some("Blood pressure".into())
+                    } else {
+                        label_en(chart_id)
+                    },
                     unit: m.unit.clone(),
                     lines: vec![],
                     rows: vec![],
@@ -725,6 +760,7 @@ pub fn measurement_charts(reference: &[model::Metric], person: &Person) -> Vec<M
                     chart.lines.push(MetricLine {
                         metric: m.metric.clone(),
                         label: label(&m.metric),
+                        label_en: label_en(&m.metric),
                         points: vec![],
                     });
                     chart.lines.len() - 1
@@ -735,6 +771,7 @@ pub fn measurement_charts(reference: &[model::Metric], person: &Person) -> Vec<M
         chart.rows.push(MeasurementRow {
             date: m.date.clone(),
             metric: label(&m.metric),
+            metric_en: label_en(&m.metric),
             value: m.value.clone(),
             unit: m.unit.clone(),
             context: m.context.clone(),
@@ -909,16 +946,79 @@ mod tests {
         assert_eq!(s.points[2].value, 24.8);
         assert_eq!(s.points[2].ref_low, None);
         assert_eq!(s.rows.len(), 5);
-        assert_eq!(s.rows[3].off_chart.as_deref(), Some("qualitativo"));
-        assert_eq!(
-            s.rows[4].off_chart.as_deref(),
-            Some("unidade diferente — fora do gráfico")
-        );
+        assert_eq!(s.rows[3].off_chart.as_deref(), Some("qualitative"));
+        assert_eq!(s.rows[4].off_chart.as_deref(), Some("unit"));
         assert_eq!(s.rows[0].reference, "≥ 1");
         assert_eq!(
             s.rows[0].source.as_deref(),
             Some("people/ana/exams/labs/x.md")
         );
+    }
+
+    /// Shipped ids carry their English label; a user-added id does not, so the
+    /// English UI shows its `label_pt` (Phase 4C, R14).
+    #[test]
+    fn english_labels() {
+        let analyte = |id: &str, label: &str| model::Analyte {
+            line: 2,
+            id: id.into(),
+            label_pt: label.into(),
+            synonyms: "".into(),
+            default_unit: "".into(),
+            panel: "cbc".into(),
+            loinc: "".into(),
+        };
+        let mut p = person();
+        for id in ["hemoglobin", "minha_dosagem"] {
+            let mut r = row("2026-01-01", "1", "g/dL", ("", ""));
+            r.analyte_id = id.into();
+            p.lab_results.rows.push(r);
+        }
+        let reference = [
+            analyte("hemoglobin", "Hemoglobina"),
+            analyte("minha_dosagem", "Minha dosagem"),
+        ];
+        let panels = lab_panels(&reference, &p);
+        let got: Vec<(&str, Option<&str>)> = panels[0]
+            .analytes
+            .iter()
+            .map(|a| (a.label.as_str(), a.label_en.as_deref()))
+            .collect();
+        assert_eq!(
+            got,
+            [("Hemoglobina", Some("Hemoglobin")), ("Minha dosagem", None)]
+        );
+
+        let metric = |id: &str, label: &str| model::Metric {
+            line: 2,
+            id: id.into(),
+            label_pt: label.into(),
+            default_unit: "".into(),
+        };
+        for (metric_id, value) in [("weight", "70"), ("bp_systolic", "120")] {
+            p.measurements.rows.push(model::Measurement {
+                line: 2,
+                date: "2026-01-01".into(),
+                metric: metric_id.into(),
+                value: value.into(),
+                unit: "".into(),
+                context: "".into(),
+                source: "".into(),
+                notes: "".into(),
+            });
+        }
+        let charts = measurement_charts(
+            &[
+                metric("weight", "Peso"),
+                metric("bp_systolic", "PA sistólica"),
+            ],
+            &p,
+        );
+        assert_eq!(charts[0].label_en.as_deref(), Some("Weight"));
+        assert_eq!(charts[0].rows[0].metric_en.as_deref(), Some("Weight"));
+        assert_eq!(charts[1].label, "Pressão arterial");
+        assert_eq!(charts[1].label_en.as_deref(), Some("Blood pressure"));
+        assert_eq!(charts[1].lines[0].label_en.as_deref(), Some("Systolic BP"));
     }
 
     #[test]
@@ -1018,6 +1118,16 @@ mod tests {
         let c = conclusion(&long, "Conclusão");
         assert!(c.ends_with("palavra…"), "{c}");
         assert!(c.chars().count() <= EXCERPT_MAX + 1);
+        // English records (R18): "Conclusion", the other heading as fallback.
+        assert_eq!(
+            conclusion(
+                "## Findings\n\nx\n\n## Conclusion\n\nNormal study.\n",
+                "Conclusion"
+            ),
+            "Normal study."
+        );
+        assert_eq!(conclusion_headings("en"), ["Conclusion", "Conclusão"]);
+        assert_eq!(conclusion_headings("pt-BR"), ["Conclusão", "Conclusion"]);
     }
 
     fn action(id: &str, priority: &str, due: &str, status: &str) -> model::Action {
@@ -1137,7 +1247,7 @@ mod tests {
                 frontmatter: fm,
             });
         }
-        let items = imaging(&root, &p);
+        let items = imaging(&root, &p, "pt-BR");
         let names: Vec<&str> = items
             .iter()
             .map(|i| i.path.rsplit('/').next().unwrap())

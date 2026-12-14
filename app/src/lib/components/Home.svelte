@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { AppStateView } from "$lib/api";
   import { t } from "$lib/i18n";
+  import LanguageSelect from "./LanguageSelect.svelte";
   let {
     state,
     oncreate,
@@ -25,6 +26,7 @@
     <button onclick={ondemo}>{t("home.demo")}</button>
   </div>
   <p class="muted small">{t("home.demo_text")}</p>
+  <LanguageSelect />
   {#if state.recent.length}
     <h2>{t("home.recent")}</h2>
     <ul class="plain">

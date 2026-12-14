@@ -6,7 +6,9 @@ mod commands;
 pub mod confine;
 pub mod dashboard;
 pub mod demo;
+pub mod error;
 pub mod ops;
+pub mod search;
 pub mod updater;
 pub mod watch;
 
@@ -75,11 +77,13 @@ pub fn run() {
             commands::open_log_dir,
             commands::load_person,
             commands::read_document,
+            commands::search,
             commands::open_attachment,
             commands::open_external,
             updater::update_check,
             updater::update_install,
             updater::set_update_check,
+            commands::set_ui_language,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

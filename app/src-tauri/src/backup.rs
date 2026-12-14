@@ -9,6 +9,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, DateTime, ZipWriter};
 
+use crate::error::AppError;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BackupStats {
     pub files: u64,
@@ -18,16 +20,19 @@ pub struct BackupStats {
 
 /// Rejects a destination inside the record (it would back itself up, and a
 /// sync of the record would carry its own backups).
-pub fn check_destination(root: &Path, dest: &Path) -> Result<(), String> {
-    let root = root.canonicalize().map_err(|e| e.to_string())?;
+pub fn check_destination(root: &Path, dest: &Path) -> Result<(), AppError> {
+    let root = root.canonicalize().map_err(AppError::internal)?;
     let parent = dest
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
-        .ok_or("destino inválido")?
+        .ok_or_else(|| AppError::new("backup.invalid_destination", "destino inválido"))?
         .canonicalize()
-        .map_err(|e| e.to_string())?;
+        .map_err(AppError::internal)?;
     if parent.starts_with(&root) {
-        return Err("Escolha um local fora da pasta do registro.".into());
+        return Err(AppError::new(
+            "backup.inside_record",
+            "Escolha um local fora da pasta do registro.",
+        ));
     }
     Ok(())
 }
@@ -42,27 +47,27 @@ fn partial_path(dest: &Path) -> PathBuf {
 /// top-level folder named after `root`. Symlinks are skipped. The zip is
 /// written to `<dest>.partial` and renamed when complete; on any error the
 /// partial file is removed and nothing is left at the destination.
-pub fn write_zip(root: &Path, dest: &Path) -> Result<BackupStats, String> {
+pub fn write_zip(root: &Path, dest: &Path) -> Result<BackupStats, AppError> {
     let partial = partial_path(dest);
     let result = (|| {
-        let file = File::create(&partial).map_err(|e| e.to_string())?;
+        let file = File::create(&partial).map_err(AppError::internal)?;
         let mut zip = ZipWriter::new(BufWriter::new(file));
         let top = root
             .file_name()
             .map_or_else(|| "registro".into(), |n| n.to_string_lossy().into_owned());
         let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
         zip.add_directory(format!("{top}/"), opts)
-            .map_err(|e| e.to_string())?;
+            .map_err(AppError::internal)?;
         let mut files = 0;
         add_dir(&mut zip, root, &top, opts, &mut files)?;
-        let mut w = zip.finish().map_err(|e| e.to_string())?;
-        io::Write::flush(&mut w).map_err(|e| e.to_string())?;
+        let mut w = zip.finish().map_err(AppError::internal)?;
+        io::Write::flush(&mut w).map_err(AppError::internal)?;
         w.into_inner()
-            .map_err(|e| e.to_string())?
+            .map_err(AppError::internal)?
             .sync_all()
-            .map_err(|e| e.to_string())?;
-        fs::rename(&partial, dest).map_err(|e| e.to_string())?;
-        let bytes = fs::metadata(dest).map_err(|e| e.to_string())?.len();
+            .map_err(AppError::internal)?;
+        fs::rename(&partial, dest).map_err(AppError::internal)?;
+        let bytes = fs::metadata(dest).map_err(AppError::internal)?.len();
         Ok(BackupStats { files, bytes })
     })();
     if result.is_err() {
@@ -77,7 +82,7 @@ fn add_dir(
     prefix: &str,
     opts: SimpleFileOptions,
     files: &mut u64,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let fail = |name: &str, e: &dyn std::fmt::Display| {
         let rel = name.split_once('/').map_or(name, |(_, r)| r);
         format!("não foi possível ler {rel}: {e}")
@@ -97,12 +102,12 @@ fn add_dir(
             continue;
         } else if meta.is_dir() {
             zip.add_directory(format!("{name}/"), opts)
-                .map_err(|e| e.to_string())?;
+                .map_err(AppError::internal)?;
             add_dir(zip, &entry.path(), &name, opts, files)?;
         } else {
             let mut src = File::open(entry.path()).map_err(|e| fail(&name, &e))?;
             zip.start_file(&name, opts.large_file(meta.len() >= u32::MAX as u64))
-                .map_err(|e| e.to_string())?;
+                .map_err(AppError::internal)?;
             io::copy(&mut src, zip).map_err(|e| fail(&name, &e))?;
             *files += 1;
         }

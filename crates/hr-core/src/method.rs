@@ -66,8 +66,29 @@ pub struct PersonSettings {
     pub name: String,
 }
 
+/// Record languages with a method locale (`method/locales/<code>/`).
+pub const LANGUAGES: [&str; 2] = ["pt-BR", "en"];
+
+/// The number format of a record language (roadmap Phase 4 decision 4).
+pub fn number_format_for(language: &str) -> NumberFormat {
+    if language == "pt-BR" {
+        NumberFormat::CommaDecimal
+    } else {
+        NumberFormat::PointDecimal
+    }
+}
+
 impl Config {
-    /// A pt-BR / BR record with one person (the only locale in v1).
+    /// Sets the record language and country; the number format follows the
+    /// language.
+    pub fn with_locale(mut self, language: &str, country: &str) -> Config {
+        self.record.language = language.into();
+        self.record.country = country.into();
+        self.record.number_format = number_format_for(language);
+        self
+    }
+
+    /// A pt-BR / BR record with one person; see `with_locale`.
     pub fn new(person_id: &str, name: &str, profile: Profile, git: bool) -> Config {
         Config {
             record: RecordSettings {
@@ -205,6 +226,7 @@ fn assets_under(prefix: &str) -> Vec<(String, &'static [u8])> {
 fn language_name(code: &str) -> String {
     match code {
         "pt-BR" => "Brazilian Portuguese (pt-BR)".into(),
+        "en" => "English (en)".into(),
         other => other.into(),
     }
 }
@@ -237,6 +259,13 @@ fn agents_md(config: &Config) -> String {
     };
     let example = config.people.keys().next().map_or("<id>", String::as_str);
     let language = language_name(&r.language);
+    // Words the rules quote in the record language: the app's "add a
+    // person" button and the recommendation note labels.
+    let [add_person, reason, source] = if r.language == "en" {
+        ["Add a person", "Reason", "Source"]
+    } else {
+        ["Adicionar pessoa", "Motivo", "Fonte"]
+    };
     let fragments = [
         "core",
         match r.profile {
@@ -258,6 +287,9 @@ fn agents_md(config: &Config) -> String {
             ("country", &r.country),
             ("people", &people),
             ("person_example", example),
+            ("add_person", add_person),
+            ("reason", reason),
+            ("source", source),
         ],
     )
 }
@@ -295,6 +327,9 @@ pub fn generate(config: &Config) -> Result<Files, Error> {
         asset(&format!("{locale}/format.md")).to_vec(),
     );
     for (rest, bytes) in assets_under("reference") {
+        if rest == LABELS_EN {
+            continue; // UI-only table, never written into a record
+        }
         files.insert(format!("reference/{rest}"), bytes.to_vec());
     }
     for (rest, bytes) in assets_under(&format!("{locale}/templates")) {
@@ -423,8 +458,51 @@ pub fn scaffold_person(config: &Config, id: &str) -> Result<Files, Error> {
 
 /// Id of the fictitious person of the demo record.
 pub const DEMO_PERSON_ID: &str = "demo";
-/// Display name of the demo person.
+/// Display name of the demo person in the pt-BR demo.
 pub const DEMO_PERSON_NAME: &str = "Ana Demonstração";
+
+/// Display name of the demo person in `language`'s demo (fictitious).
+pub fn demo_person_name(language: &str) -> &'static str {
+    if language == "en" {
+        "Ana Demo"
+    } else {
+        DEMO_PERSON_NAME
+    }
+}
+
+/// English labels of the shipped reference ids (`method/reference/labels-en.csv`,
+/// roadmap Phase 4C), for the app UI only.
+const LABELS_EN: &str = "labels-en.csv";
+
+/// Kind of an English label: an analyte or a measurement metric.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum LabelKind {
+    Analyte,
+    Metric,
+}
+
+/// `(kind, id)` → English label, from the embedded table.
+pub fn labels_en() -> BTreeMap<(LabelKind, String), String> {
+    let mut reader = crate::csv::Reader::new(asset(&format!("reference/{LABELS_EN}")));
+    let mut out = BTreeMap::new();
+    let mut header = true;
+    while let crate::csv::Read::Record {
+        fields: row, err, ..
+    } = reader.read()
+    {
+        assert!(err.is_none(), "labels-en.csv parses");
+        if std::mem::take(&mut header) {
+            continue;
+        }
+        let kind = match row[0].as_str() {
+            "analyte" => LabelKind::Analyte,
+            "metric" => LabelKind::Metric,
+            other => panic!("labels-en.csv: unknown kind {other:?}"),
+        };
+        out.insert((kind, row[1].clone()), row[2].clone());
+    }
+    out
+}
 
 /// The demo person's files (`method/demo/<language>/people/demo/`), under
 /// `people/demo/`. Embedded with the method but never part of a generated

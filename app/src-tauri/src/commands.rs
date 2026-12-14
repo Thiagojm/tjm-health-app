@@ -1,5 +1,6 @@
 //! Tauri commands. All file access goes through `ops`, which resolves paths
-//! against the open record (spec §4.8). Errors are pt-BR strings for the UI.
+//! against the open record (spec §4.8). Errors are coded (`error.rs`); the
+//! UI translates them by code.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -14,8 +15,9 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::appstate::{AppState, OnboardingState};
 use crate::dashboard::{self, Document, PersonData};
+use crate::error::AppError;
 use crate::ops::{self, CopyResult, FolderInfo, Identity, PlanView, RecordInfo, Report};
-use crate::{backup, confine, demo, watch};
+use crate::{backup, confine, demo, search, watch};
 
 /// The open record and the plan awaiting confirmation.
 #[derive(Default)]
@@ -53,10 +55,17 @@ fn set_root(app: &AppHandle, session: &State<SessionState>, root: &Path) {
     }
 }
 
+fn not_found(path: &str) -> AppError {
+    AppError::new("file.not_found", format!("arquivo não encontrado: {path}")).with("path", path)
+}
+
 /// Refuses a write while the demo is open (roadmap phase 2 spec §4.4).
-fn writable(session: &State<SessionState>) -> Result<(), String> {
+fn writable(session: &State<SessionState>) -> Result<(), AppError> {
     if session.lock().unwrap().demo {
-        return Err("a demonstração é somente leitura".into());
+        return Err(AppError::new(
+            "demo.read_only",
+            "a demonstração é somente leitura",
+        ));
     }
     Ok(())
 }
@@ -72,17 +81,17 @@ fn demo_view(mut info: RecordInfo) -> RecordInfo {
 
 pub type SessionState = Mutex<Session>;
 
-pub(crate) fn config_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    app.path().app_config_dir().map_err(|e| e.to_string())
+pub(crate) fn config_dir(app: &AppHandle) -> Result<PathBuf, AppError> {
+    app.path().app_config_dir().map_err(AppError::internal)
 }
 
-fn root(session: &State<SessionState>) -> Result<PathBuf, String> {
+fn root(session: &State<SessionState>) -> Result<PathBuf, AppError> {
     session
         .lock()
         .unwrap()
         .root
         .clone()
-        .ok_or_else(|| "nenhum registro aberto".into())
+        .ok_or_else(|| AppError::new("record.none_open", "nenhum registro aberto"))
 }
 
 fn remember(app: &AppHandle, path: &Path) {
@@ -108,10 +117,11 @@ pub struct AppStateView {
     git_available: bool,
     app_version: String,
     update_check: bool,
+    ui_language: Option<String>,
 }
 
 #[tauri::command]
-pub fn app_state(app: AppHandle) -> Result<AppStateView, String> {
+pub fn app_state(app: AppHandle) -> Result<AppStateView, AppError> {
     let s = AppState::load(&config_dir(&app)?);
     Ok(AppStateView {
         notices_accepted: s.notices_accepted,
@@ -126,20 +136,36 @@ pub fn app_state(app: AppHandle) -> Result<AppStateView, String> {
         git_available: ops::git_available(),
         app_version: app.package_info().version.to_string(),
         update_check: s.update_check,
+        ui_language: s.ui_language,
     })
 }
 
+/// Saves the UI language chosen in Settings (roadmap phase 4 spec R9).
 #[tauri::command]
-pub fn accept_notices(app: AppHandle) -> Result<(), String> {
+pub fn set_ui_language(app: AppHandle, lang: String) -> Result<(), AppError> {
+    if lang != "pt-BR" && lang != "en" {
+        return Err(
+            AppError::new("app.bad_language", format!("idioma não suportado: {lang}"))
+                .with("language", &lang),
+        );
+    }
     let dir = config_dir(&app)?;
     let mut s = AppState::load(&dir);
-    s.notices_accepted = true;
-    s.save(&dir).map_err(|e| e.to_string())
+    s.ui_language = Some(lang);
+    s.save(&dir).map_err(AppError::from)
 }
 
 #[tauri::command]
-pub fn inspect_folder(path: String) -> Result<FolderInfo, String> {
-    ops::inspect(Path::new(&path)).map_err(|e| e.to_string())
+pub fn accept_notices(app: AppHandle) -> Result<(), AppError> {
+    let dir = config_dir(&app)?;
+    let mut s = AppState::load(&dir);
+    s.notices_accepted = true;
+    s.save(&dir).map_err(AppError::internal)
+}
+
+#[tauri::command]
+pub fn inspect_folder(path: String) -> Result<FolderInfo, AppError> {
+    ops::inspect(Path::new(&path)).map_err(AppError::internal)
 }
 
 #[tauri::command]
@@ -152,16 +178,31 @@ pub fn git_identity_missing(path: String) -> bool {
     !ops::git_has_identity(Path::new(&path))
 }
 
-fn new_config(id: &str, name: &str, profile: Profile, git: bool) -> Result<Config, String> {
+fn new_config(id: &str, name: &str, profile: Profile, git: bool) -> Result<Config, AppError> {
+    new_config_in(id, name, profile, git, "pt-BR", "BR")
+}
+
+/// A new record's config in `language`/`country` (roadmap phase 4 R16).
+fn new_config_in(
+    id: &str,
+    name: &str,
+    profile: Profile,
+    git: bool,
+    language: &str,
+    country: &str,
+) -> Result<Config, AppError> {
+    ops::check_locale(language, country)?;
     if !method::is_person_id(id) {
-        return Err(format!(
-            "id inválido \"{id}\": use letras minúsculas, números e hífen"
-        ));
+        return Err(AppError::new(
+            "person.invalid_id",
+            format!("id inválido \"{id}\": use letras minúsculas, números e hífen"),
+        )
+        .with("id", id));
     }
     if name.trim().is_empty() {
-        return Err("informe o nome".into());
+        return Err(ops::name_required());
     }
-    Ok(Config::new(id, name.trim(), profile, git))
+    Ok(Config::new(id, name.trim(), profile, git).with_locale(language, country))
 }
 
 #[tauri::command]
@@ -174,10 +215,12 @@ pub fn install_record(
     person_name: String,
     profile: Profile,
     git: bool,
+    language: String,
+    country: String,
     identity: Option<Identity>,
-) -> Result<Report, String> {
+) -> Result<Report, AppError> {
     let root = PathBuf::from(&path);
-    let config = new_config(&person_id, &person_name, profile, git)?;
+    let config = new_config_in(&person_id, &person_name, profile, git, &language, &country)?;
     let validator = ops::bundled_validator();
     log::info!("install: starting");
     let report = ops::install(&root, &config, validator.as_deref(), identity.as_ref())?;
@@ -195,17 +238,21 @@ pub fn plan_adopt(
     people: HashMap<String, String>,
     profile: Profile,
     git: bool,
-) -> Result<PlanView, String> {
+) -> Result<PlanView, AppError> {
     let root = PathBuf::from(&path);
     let mut ids: Vec<&String> = people.keys().collect();
     ids.sort();
-    let first = ids.first().ok_or("nenhuma pessoa em people/")?;
+    let first = ids
+        .first()
+        .ok_or_else(|| AppError::new("adopt.no_people", "nenhuma pessoa em people/"))?;
     let mut config = new_config(first, &people[*first], profile, git)?;
     for (id, name) in &people {
         if !method::is_person_id(id) {
-            return Err(format!(
-                "a pasta people/{id} não tem um id válido (minúsculas, números e hífen); renomeie-a antes"
-            ));
+            return Err(AppError::new(
+                "adopt.invalid_folder",
+                format!("a pasta people/{id} não tem um id válido (minúsculas, números e hífen); renomeie-a antes"),
+            )
+            .with("id", id));
         }
         let name = if name.trim().is_empty() { id } else { name };
         config.people.insert(
@@ -215,7 +262,7 @@ pub fn plan_adopt(
             },
         );
     }
-    let p = plan::plan_adoption(&root, &config).map_err(|e| e.to_string())?;
+    let p = plan::plan_adoption(&root, &config).map_err(AppError::internal)?;
     let v = ops::view(&p);
     session.lock().unwrap().pending = Some((root, p));
     Ok(v)
@@ -226,7 +273,7 @@ pub fn plan_add_person(
     session: State<SessionState>,
     id: String,
     name: String,
-) -> Result<PlanView, String> {
+) -> Result<PlanView, AppError> {
     writable(&session)?;
     let root = root(&session)?;
     let p = ops::plan_add_person(&root, &id, &name)?;
@@ -240,10 +287,12 @@ pub fn plan_settings(
     session: State<SessionState>,
     profile: Profile,
     git: bool,
-) -> Result<PlanView, String> {
+    language: String,
+    country: String,
+) -> Result<PlanView, AppError> {
     writable(&session)?;
     let root = root(&session)?;
-    let p = ops::plan_settings(&root, profile, git)?;
+    let p = ops::plan_settings(&root, profile, git, &language, &country)?;
     let v = ops::view(&p);
     session.lock().unwrap().pending = Some((root, p));
     Ok(v)
@@ -251,7 +300,7 @@ pub fn plan_settings(
 
 /// Upgrade plan for the open record (spec §4.6), kept as the pending plan.
 #[tauri::command]
-pub fn plan_upgrade(session: State<SessionState>) -> Result<PlanView, String> {
+pub fn plan_upgrade(session: State<SessionState>) -> Result<PlanView, AppError> {
     writable(&session)?;
     let root = root(&session)?;
     let p = ops::plan_upgrade(&root)?;
@@ -267,14 +316,14 @@ pub fn apply_plan(
     session: State<SessionState>,
     choices: HashMap<String, Choice>,
     identity: Option<Identity>,
-) -> Result<Report, String> {
+) -> Result<Report, AppError> {
     writable(&session)?;
     let (root, mut p) = session
         .lock()
         .unwrap()
         .pending
         .take()
-        .ok_or("nenhuma alteração pendente")?;
+        .ok_or_else(|| AppError::new("plan.none_pending", "nenhuma alteração pendente"))?;
     ops::set_choices(&mut p, &choices);
     let validator = ops::bundled_validator();
     log::info!("apply plan: {:?}", p.kind);
@@ -294,10 +343,13 @@ pub fn open_record(
     app: AppHandle,
     session: State<SessionState>,
     path: String,
-) -> Result<RecordInfo, String> {
+) -> Result<RecordInfo, AppError> {
     let root = PathBuf::from(&path);
     if !root.join(".health/config.toml").is_file() {
-        return Err("esta pasta não é um registro instalado".into());
+        return Err(AppError::new(
+            "record.not_installed",
+            "esta pasta não é um registro instalado",
+        ));
     }
     let mut info = ops::record_info(&root)?;
     if !info.read_only {
@@ -316,9 +368,13 @@ pub fn open_record(
 
 /// Installs and opens the demo record; it is not added to the recent list.
 #[tauri::command]
-pub fn open_demo(app: AppHandle, session: State<SessionState>) -> Result<RecordInfo, String> {
+pub fn open_demo(
+    app: AppHandle,
+    session: State<SessionState>,
+    language: String,
+) -> Result<RecordInfo, AppError> {
     let validator = ops::bundled_validator();
-    let root = demo::create(&std::env::temp_dir(), validator.as_deref())?;
+    let root = demo::create(&std::env::temp_dir(), validator.as_deref(), &language)?;
     let info = match ops::record_info(&root) {
         Ok(i) => i,
         Err(e) => {
@@ -333,7 +389,7 @@ pub fn open_demo(app: AppHandle, session: State<SessionState>) -> Result<RecordI
 }
 
 #[tauri::command]
-pub fn record_info(app: AppHandle, session: State<SessionState>) -> Result<RecordInfo, String> {
+pub fn record_info(app: AppHandle, session: State<SessionState>) -> Result<RecordInfo, AppError> {
     let root = root(&session)?;
     let info = ops::record_info(&root)?;
     if session.lock().unwrap().demo {
@@ -369,7 +425,7 @@ pub fn set_onboarding(
     person: String,
     agent_done: Option<bool>,
     dismissed: Option<bool>,
-) -> Result<OnboardingState, String> {
+) -> Result<OnboardingState, AppError> {
     writable(&session)?;
     let root = root(&session)?;
     let dir = config_dir(&app)?;
@@ -387,7 +443,7 @@ pub fn set_onboarding(
         entry.dismissed = v;
     }
     let out = *entry;
-    state.save(&dir).map_err(|e| e.to_string())?;
+    state.save(&dir).map_err(AppError::internal)?;
     Ok(out)
 }
 
@@ -409,15 +465,15 @@ pub async fn backup_record(
     app: AppHandle,
     session: State<'_, SessionState>,
     today: String,
-) -> Result<Option<BackupResult>, String> {
+) -> Result<Option<BackupResult>, AppError> {
     writable(&session)?;
     let root = root(&session)?;
     tauri::async_runtime::spawn_blocking(move || run_backup(&app, &root, &today))
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(AppError::internal)?
 }
 
-fn run_backup(app: &AppHandle, root: &Path, today: &str) -> Result<Option<BackupResult>, String> {
+fn run_backup(app: &AppHandle, root: &Path, today: &str) -> Result<Option<BackupResult>, AppError> {
     use tauri_plugin_dialog::DialogExt;
     let name = root
         .file_name()
@@ -441,7 +497,7 @@ fn run_backup(app: &AppHandle, root: &Path, today: &str) -> Result<Option<Backup
     let Some(dest) = dialog.blocking_save_file() else {
         return Ok(None);
     };
-    let dest = dest.into_path().map_err(|e| e.to_string())?;
+    let dest = dest.into_path().map_err(AppError::internal)?;
     backup::check_destination(root, &dest)?;
     let stats = backup::write_zip(root, &dest).inspect_err(|_| log::warn!("backup failed"))?;
     log::info!(
@@ -485,7 +541,7 @@ pub fn close_record(session: State<SessionState>) {
 
 /// Every dashboard view of one person (spec §4.7).
 #[tauri::command]
-pub fn load_person(session: State<SessionState>, id: String) -> Result<PersonData, String> {
+pub fn load_person(session: State<SessionState>, id: String) -> Result<PersonData, AppError> {
     dashboard::load_person(&root(&session)?, &id, &dashboard::today())
 }
 
@@ -494,18 +550,38 @@ const MAX_DOCUMENT: u64 = 5_000_000;
 
 /// A Markdown file of the record, split into frontmatter facts and body.
 #[tauri::command]
-pub fn read_document(session: State<SessionState>, path: String) -> Result<Document, String> {
+pub fn read_document(session: State<SessionState>, path: String) -> Result<Document, AppError> {
     let root = root(&session)?;
     if !path.ends_with(".md") {
-        return Err("só documentos Markdown (.md) abrem no app".into());
+        return Err(AppError::new(
+            "doc.not_markdown",
+            "só documentos Markdown (.md) abrem no app",
+        ));
     }
     let full = confine::resolve(&root, &path)?;
-    let meta = std::fs::metadata(&full).map_err(|_| format!("arquivo não encontrado: {path}"))?;
+    let meta = std::fs::metadata(&full).map_err(|_| not_found(&path))?;
     if !meta.is_file() || meta.len() > MAX_DOCUMENT {
-        return Err(format!("não foi possível abrir {path}"));
+        return Err(
+            AppError::new("doc.cannot_open", format!("não foi possível abrir {path}"))
+                .with("path", &path),
+        );
     }
-    let text = std::fs::read_to_string(&full).map_err(|e| e.to_string())?;
+    let text = std::fs::read_to_string(&full).map_err(AppError::internal)?;
     Ok(dashboard::document(&path, &text))
+}
+
+/// Searches the selected person's Markdown and CSV files (roadmap phase 4
+/// spec §4.1), off the main thread.
+#[tauri::command]
+pub async fn search(
+    session: State<'_, SessionState>,
+    person: String,
+    query: String,
+) -> Result<search::SearchResult, AppError> {
+    let root = root(&session)?;
+    tauri::async_runtime::spawn_blocking(move || search::search(&root, &person, &query))
+        .await
+        .map_err(AppError::internal)?
 }
 
 /// Opens a file of the record (an attachment) in the system's default app.
@@ -514,36 +590,36 @@ pub fn open_attachment(
     app: AppHandle,
     session: State<SessionState>,
     path: String,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let full = confine::resolve(&root(&session)?, &path)?;
     if !full.is_file() {
-        return Err(format!("arquivo não encontrado: {path}"));
+        return Err(not_found(&path));
     }
     app.opener()
         .open_path(full.to_string_lossy(), None::<&str>)
-        .map_err(|e| e.to_string())
+        .map_err(AppError::internal)
 }
 
 /// Opens a link from a document in the system browser (http, https, mailto).
 #[tauri::command]
-pub fn open_external(app: AppHandle, url: String) -> Result<(), String> {
+pub fn open_external(app: AppHandle, url: String) -> Result<(), AppError> {
     let lower = url.to_ascii_lowercase();
     if !["https://", "http://", "mailto:"]
         .iter()
         .any(|p| lower.starts_with(p))
     {
-        return Err("link não suportado".into());
+        return Err(AppError::new("link.unsupported", "link não suportado"));
     }
     app.opener()
         .open_url(url, None::<&str>)
-        .map_err(|e| e.to_string())
+        .map_err(AppError::internal)
 }
 
 #[tauri::command]
 pub fn copy_to_inbox(
     session: State<SessionState>,
     paths: Vec<String>,
-) -> Result<Vec<CopyResult>, String> {
+) -> Result<Vec<CopyResult>, AppError> {
     writable(&session)?;
     let root = root(&session)?;
     let sources: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
@@ -566,9 +642,9 @@ pub fn prompts(
     app: AppHandle,
     session: State<SessionState>,
     person: String,
-) -> Result<Vec<PromptView>, String> {
+) -> Result<Vec<PromptView>, AppError> {
     let root = root(&session)?;
-    let config = plan::read_config(&root).map_err(|e| e.to_string())?;
+    let config = plan::read_config(&root).map_err(AppError::internal)?;
     let mut seen = config_dir(&app)
         .map(|d| AppState::load(&d).seen_prompts)
         .unwrap_or_default();
@@ -589,31 +665,31 @@ pub fn mark_prompt_seen(
     session: State<SessionState>,
     key: String,
     hash: String,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     if session.lock().unwrap().demo {
         return Ok(());
     }
     let dir = config_dir(&app)?;
     let mut s = AppState::load(&dir);
     s.seen_prompts.insert(key, hash);
-    s.save(&dir).map_err(|e| e.to_string())
+    s.save(&dir).map_err(AppError::internal)
 }
 
 /// Opens the record folder in the system file manager.
 #[tauri::command]
-pub fn open_folder(app: AppHandle, session: State<SessionState>) -> Result<(), String> {
+pub fn open_folder(app: AppHandle, session: State<SessionState>) -> Result<(), AppError> {
     let root = root(&session)?;
     app.opener()
         .open_path(root.to_string_lossy(), None::<&str>)
-        .map_err(|e| e.to_string())
+        .map_err(AppError::internal)
 }
 
 /// Opens the app's log folder ("Sobre → abrir log").
 #[tauri::command]
-pub fn open_log_dir(app: AppHandle) -> Result<(), String> {
-    let dir = app.path().app_log_dir().map_err(|e| e.to_string())?;
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+pub fn open_log_dir(app: AppHandle) -> Result<(), AppError> {
+    let dir = app.path().app_log_dir().map_err(AppError::internal)?;
+    std::fs::create_dir_all(&dir).map_err(AppError::internal)?;
     app.opener()
         .open_path(dir.to_string_lossy(), None::<&str>)
-        .map_err(|e| e.to_string())
+        .map_err(AppError::internal)
 }

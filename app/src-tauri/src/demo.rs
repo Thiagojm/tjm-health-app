@@ -6,19 +6,33 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use hr_core::method::{self, Config, DEMO_PERSON_ID, DEMO_PERSON_NAME, Profile};
+use hr_core::method::{self, Config, DEMO_PERSON_ID, Profile};
+
+use crate::error::AppError;
 
 /// Name prefix of every demo folder directly under the temp dir.
 pub const PREFIX: &str = "tjm-health-demo-";
 
-/// Installs the demo record in a new `<temp>/tjm-health-demo-<n>/` folder.
-/// A failed install removes the folder.
-pub fn create(temp: &Path, validator: Option<&Path>) -> Result<PathBuf, String> {
+/// Installs the demo record in `language` (`pt-BR` or `en`, roadmap phase 4
+/// R15) in a new `<temp>/tjm-health-demo-<n>/` folder. A failed install
+/// removes the folder.
+pub fn create(temp: &Path, validator: Option<&Path>, language: &str) -> Result<PathBuf, AppError> {
+    let (language, country) = if language == "en" {
+        ("en", "US")
+    } else {
+        ("pt-BR", "BR")
+    };
     let seed = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
     let dir = temp.join(format!("{PREFIX}{}-{seed:x}", std::process::id()));
-    let config = Config::new(DEMO_PERSON_ID, DEMO_PERSON_NAME, Profile::Lay, false);
+    let config = Config::new(
+        DEMO_PERSON_ID,
+        method::demo_person_name(language),
+        Profile::Lay,
+        false,
+    )
+    .with_locale(language, country);
     let result = method::write_new_record(&dir, &config, validator).and_then(|()| {
         method::write_files_under(&dir, &method::demo_person(&config.record.language)?)
     });
@@ -26,7 +40,11 @@ pub fn create(temp: &Path, validator: Option<&Path>) -> Result<PathBuf, String> 
         Ok(()) => Ok(dir),
         Err(e) => {
             let _ = fs::remove_dir_all(&dir);
-            Err(format!("não foi possível abrir a demonstração: {e}"))
+            Err(AppError::new(
+                "demo.failed",
+                format!("não foi possível abrir a demonstração: {e}"),
+            )
+            .with("error", e))
         }
     }
 }
@@ -104,16 +122,23 @@ mod tests {
     #[test]
     fn create_and_remove() {
         let t = scratch("create");
-        let dir = create(&t, None).unwrap();
-        assert!(is_demo_dir(&t, &dir));
-        let r = dir.to_str().unwrap();
-        assert_eq!(hr_core::validate(r, "").unwrap(), vec![]);
-        assert!(
-            dir.join("people/demo/exams/imaging/2026-02-20_us-abdomen.md")
-                .is_file()
-        );
-        remove(&t, &dir).unwrap();
-        assert!(!dir.exists());
+        for (language, visit) in [
+            ("pt-BR", "visits/2026-03-05_cardiologia.md"),
+            ("en", "visits/2026-03-05_cardiology.md"),
+            ("xx", "visits/2026-03-05_cardiologia.md"),
+        ] {
+            let dir = create(&t, None, language).unwrap();
+            assert!(is_demo_dir(&t, &dir));
+            let r = dir.to_str().unwrap();
+            assert_eq!(hr_core::validate(r, "").unwrap(), vec![], "{language}");
+            assert!(
+                dir.join("people/demo/exams/imaging/2026-02-20_us-abdomen.md")
+                    .is_file()
+            );
+            assert!(dir.join("people/demo").join(visit).is_file(), "{language}");
+            remove(&t, &dir).unwrap();
+            assert!(!dir.exists());
+        }
         fs::remove_dir_all(t).unwrap();
     }
 }

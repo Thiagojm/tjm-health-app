@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t } from "$lib/i18n";
+  import LanguageSelect from "./LanguageSelect.svelte";
 
   const NOTICES = ["notices.0", "notices.1", "notices.2", "notices.3", "notices.4"] as const;
 
@@ -14,6 +15,7 @@
   {/each}
 </ol>
 {#if onaccept}
+  <LanguageSelect />
   <label class="row accept">
     <input type="checkbox" bind:checked={accepted} />
     {t("notices.accept")}

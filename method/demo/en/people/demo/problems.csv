@@ -1,0 +1,6 @@
+id,title,kind,status,since,resolved,source,notes
+dyslipidemia,Dyslipidemia,problem,active,2025-07,,exams/labs/2025-07-12_lab-check-up.md,
+fatty-liver,Mild hepatic steatosis,finding,monitoring,2025-02-10,,exams/imaging/2025-02-10_us-abdomen.md,Stable on 2026-02-20
+vitamin-d-deficiency,Vitamin D deficiency,problem,active,2026-01,,exams/labs/2026-01-15_lab-follow-up.md,
+lung-nodule,Lung nodule,finding,active,2026-06-30,,exams/imaging/2026-06-30_chest-xray.md,Awaiting medical evaluation
+appendicitis,Appendicitis,problem,resolved,2010,2010,,
