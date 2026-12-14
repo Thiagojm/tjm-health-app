@@ -1,6 +1,6 @@
-# tjm-health-app
+# Anamnesis
 
-Desktop app (Tauri) for an individual, AI-assisted personal health record.
+Desktop app (Tauri) for an individual, AI-assisted personal health record. The repository keeps its original name, `tjm-health-app`.
 
 - After installation, the app scaffolds a health-record folder (structure, AI-agent instructions, reference tables, validator) so the user runs the interview and document ingestion with their own AI agent.
 - Afterwards, the app is a read-only dashboard over that folder (Markdown + CSV, no database).
@@ -19,8 +19,9 @@ On the `feat/roadmap` branch (pushed, not merged into `main`, not released), roa
 
 Installers come from the `Build` GitHub Actions workflow (workflow artifacts, not releases): `gh run download <run-id>`.
 
-- **Windows 11:** run `tjm-health-app_<version>_x64-setup.exe`. It installs for the current user, without admin rights. The installer is not code-signed, so Windows SmartScreen shows "Windows protected your PC": click **More info**, then **Run anyway**. If WebView2 is missing, the installer downloads it from Microsoft. Uninstall from Settings > Apps.
-- **Linux:** either `chmod +x tjm-health-app_<version>_amd64.AppImage` and run it, or install the `.deb` (`sudo apt install ./tjm-health-app_<version>_amd64.deb`). On Wayland with an NVIDIA GPU, a blank or flickering window is a known WebKitGTK issue; start the app with `WEBKIT_DISABLE_DMABUF_RENDERER=1`. The AppImage needs FUSE 2 (`fuse2` on Arch); without it, start it with `APPIMAGE_EXTRACT_AND_RUN=1`.
+- **Windows 11:** run `Anamnesis_<version>_x64-setup.exe`. It installs for the current user, without admin rights. The installer is not code-signed, so Windows SmartScreen shows "Windows protected your PC": click **More info**, then **Run anyway**. If WebView2 is missing, the installer downloads it from Microsoft. Uninstall from Settings > Apps.
+- **Linux:** either `chmod +x Anamnesis_<version>_amd64.AppImage` and run it, or install the `.deb` (`sudo apt install ./Anamnesis_<version>_amd64.deb`). On Wayland with an NVIDIA GPU, a blank or flickering window is a known WebKitGTK issue; start the app with `WEBKIT_DISABLE_DMABUF_RENDERER=1`. The AppImage needs FUSE 2 (`fuse2` on Arch); without it, start it with `APPIMAGE_EXTRACT_AND_RUN=1`.
+- **From v0.1.1 or earlier:** those releases were named `tjm-health-app`. On Windows, uninstall `tjm-health-app` from Settings > Apps before installing Anamnesis; otherwise the update installs Anamnesis beside it. The `anamnesis` `.deb` replaces the `tjm-health-app` package. Records and settings are kept, since the app identifier did not change.
 
 ## Build from source
 

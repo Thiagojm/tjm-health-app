@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "tjm-health-app",
+  "productName": "Anamnesis",
   "version": "0.1.1",
   "identifier": "io.github.thiagojm.tjmhealth",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Registro de Saúde",
+        "title": "Anamnesis",
         "width": 1100,
         "height": 760,
         "minWidth": 480,
@@ -44,6 +44,12 @@
     "category": "Utility",
     "shortDescription": "Registro de saúde pessoal mantido com IA",
     "license": "MIT",
+    "linux": {
+      "deb": {
+        "conflicts": ["tjm-health-app"],
+        "replaces": ["tjm-health-app"]
+      }
+    },
     "windows": {
       "webviewInstallMode": {
         "type": "downloadBootstrapper"

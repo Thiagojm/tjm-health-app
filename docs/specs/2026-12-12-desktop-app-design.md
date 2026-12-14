@@ -474,7 +474,7 @@ Phased implementation, with a user validation gate after each phase (see the pla
 
 ### Decisions deferred to the user (non-blocking for the first phases)
 
-- Product name and icon (the repository name is used until then).
+- Product name and icon: decided 2026-12-14. The product is **Anamnesis** (`productName`; the repository, cargo package, binary, and app identifier keep `tjm-health-app` / `io.github.thiagojm.tjmhealth`), and the icon is a white folder with a heartbeat line on a teal tile (source `app/src-tauri/icons/app-icon.svg`).
 - Updater key custody (the user generates and keeps the private key).
 - Legal review of the §4.9 items before any public distribution.
 - Retiring the Go validator after parity.

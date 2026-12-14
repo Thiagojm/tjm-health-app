@@ -4,7 +4,7 @@ import type { Key } from "./pt-BR";
 
 export const en: Record<Key, string> = {
   // Shared
-  "app.name": "Health Record",
+  "app.name": "Anamnesis",
   disclaimer: "This app does not replace medical care.",
   "footer.ai": "AI analyses can contain errors.",
   ai_banner:
@@ -130,7 +130,7 @@ export const en: Record<Key, string> = {
 
   // About
   "about.title": "About",
-  "about.version": "Health Record, version {version}. Open source (MIT license).",
+  "about.version": "Anamnesis, version {version}. Open source (MIT license).",
   "about.updates": "Updates",
   "about.check_toggle": "Check for updates on GitHub when the app opens (at most once a day)",
   "about.check_note":

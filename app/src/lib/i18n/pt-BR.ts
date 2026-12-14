@@ -3,7 +3,7 @@
 
 export const ptBR = {
   // Shared
-  "app.name": "Registro de Saúde",
+  "app.name": "Anamnesis",
   disclaimer: "Este app não substitui avaliação médica.",
   "footer.ai": "Análises feitas por IA podem conter erros.",
   ai_banner:
@@ -129,7 +129,7 @@ export const ptBR = {
 
   // About
   "about.title": "Sobre",
-  "about.version": "Registro de Saúde, versão {version}. Código aberto (licença MIT).",
+  "about.version": "Anamnesis, versão {version}. Código aberto (licença MIT).",
   "about.updates": "Atualizações",
   "about.check_toggle": "Verificar atualizações no GitHub ao abrir o app (no máximo uma vez por dia)",
   "about.check_note":
