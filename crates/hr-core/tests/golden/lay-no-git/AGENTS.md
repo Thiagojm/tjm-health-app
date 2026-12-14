@@ -44,7 +44,7 @@ Files in `inbox/` may have been copied there by the app; the user's original sta
 
 1. Identify **person, type, date, provider, requester**. If the date is unknown or ambiguous, stop and ask — never guess.
 2. Move the original(s) to `people/<id>/attachments/` named `YYYY-MM-DD_<desc>.<ext>` (multi-file: `-1`, `-2` suffixes). **Never edit originals.**
-3. Create the event `.md` from the matching template in `templates/`. One lab `.md` per collection (date + lab), panels as `##` sections. Frontmatter: required `type`, `date`, `title`; optional `provider`, `requested_by`, `attachments`, `tags`. Keep to the validator's YAML subset (flat keys, `[a, b]` lists, `- item` lists).
+3. Create the event `.md` from the matching template in `templates/`. One lab `.md` per collection (date + lab), panels as `##` sections. For imaging, name the file `YYYY-MM-DD_<modality>-<region>.md` (for example `2026-03-10_us-abdomen.md`) and reuse the `<modality>-<region>` of earlier reports of the same exam, so they can be compared. Frontmatter: required `type`, `date`, `title`; optional `provider`, `requested_by`, `attachments`, `tags`. Keep to the validator's YAML subset (flat keys, `[a, b]` lists, `- item` lists).
 4. For labs, append rows to `people/<id>/exams/labs/lab-results.csv`:
    - map each analyte to `reference/analytes.csv` by id or synonym; if there is no match, **propose a new reference entry** in the review summary — never map to a "close enough" id;
    - `analyte_label`, `value`, `unit`, references: verbatim from the report, except for the number normalization in **Number format** below; `flag` from the report, else derived from the bounds (`H`, `L`, `A` for abnormal qualitative);

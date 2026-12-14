@@ -141,6 +141,7 @@ pub struct PersonData {
     pub violations: Vec<String>,
     pub inbox_count: usize,
     pub onboarding: Onboarding,
+    pub imaging: Vec<ImagingItem>,
 }
 
 /// Today as `YYYY-MM-DD` (UTC), from the backup timestamp helper.
@@ -169,7 +170,140 @@ pub fn load_person(root: &Path, id: &str, today: &str) -> Result<PersonData, Str
         violations: record.violations.iter().map(|v| v.to_string()).collect(),
         inbox_count: record.inbox_count,
         onboarding: onboarding(root, person),
+        imaging: imaging(root, person),
     })
+}
+
+// -------------------------------------------------------------------- imaging
+
+/// Conclusion heading of the record language (pt-BR only until phase 4).
+const CONCLUSION_HEADING: &str = "Conclusão";
+/// Longest conclusion excerpt, in characters.
+const EXCERPT_MAX: usize = 300;
+
+/// One imaging report for the "Imagem" tab (roadmap phase 2 spec §4.5).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ImagingItem {
+    pub date: String,
+    pub title: String,
+    /// Root-relative report.
+    pub path: String,
+    /// Root-relative attachments listed in the frontmatter.
+    pub attachments: Vec<String>,
+    /// File stem after `YYYY-MM-DD_`, lower-cased (`us-abdomen`).
+    pub exam: String,
+    /// One-paragraph excerpt of the conclusion; empty when there is none.
+    pub conclusion: String,
+    /// Path of the newest earlier report of the same exam.
+    pub previous: Option<String>,
+}
+
+/// `2026-03-10_US-Abdomen.md` → `us-abdomen`.
+fn exam_slug(name: &str) -> String {
+    let stem = name.strip_suffix(".md").unwrap_or(name);
+    let stem = match stem.split_once('_') {
+        Some((date, rest)) if hr_core::primitives::valid_date(date) => rest,
+        _ => stem,
+    };
+    stem.to_lowercase()
+}
+
+/// A Markdown heading line's text, when `line` is one.
+fn heading_text(line: &str) -> Option<&str> {
+    let t = line.trim_start();
+    let rest = t.trim_start_matches('#');
+    (rest.len() < t.len() && (rest.is_empty() || rest.starts_with(' '))).then(|| rest.trim())
+}
+
+/// Drops `*` and `_` emphasis markers; underscores inside words stay.
+fn strip_emphasis(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    for (i, &c) in chars.iter().enumerate() {
+        if c == '*' {
+            continue;
+        }
+        if c == '_' {
+            let word = |j: Option<usize>| {
+                j.and_then(|j| chars.get(j))
+                    .is_some_and(|c| c.is_alphanumeric())
+            };
+            if !(word(i.checked_sub(1)) && word(Some(i + 1))) {
+                continue;
+            }
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// The text under the `heading` section of a Markdown body, as one
+/// paragraph of at most `EXCERPT_MAX` characters cut on a word boundary.
+fn conclusion(body: &str, heading: &str) -> String {
+    let mut lines = body.lines();
+    if !lines
+        .by_ref()
+        .any(|l| heading_text(l).is_some_and(|h| h.eq_ignore_ascii_case(heading)))
+    {
+        return String::new();
+    }
+    let text: Vec<String> = lines
+        .take_while(|l| heading_text(l).is_none())
+        .map(|l| {
+            let l = l.trim_start();
+            let l = l.trim_start_matches(['>', ' ']);
+            strip_emphasis(l)
+        })
+        .collect();
+    let text = text
+        .join(" ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    if text.is_empty() || text == "—" || text == "-" {
+        return String::new();
+    }
+    if text.chars().count() <= EXCERPT_MAX {
+        return text;
+    }
+    let cut: String = text.chars().take(EXCERPT_MAX).collect();
+    let cut = match cut.rfind(' ') {
+        Some(i) if i > 0 => &cut[..i],
+        _ => cut.as_str(),
+    };
+    format!("{}…", cut.trim_end_matches([',', ';', ':', '.', ' ']))
+}
+
+/// Reports under `exams/imaging/`, newest first (same date: by path).
+pub fn imaging(root: &Path, person: &Person) -> Vec<ImagingItem> {
+    let mut items: Vec<ImagingItem> = person
+        .events
+        .iter()
+        .filter(|e| e.folder_type == "imaging")
+        .map(|e| {
+            let t = event_item(person, e);
+            let body = std::fs::read_to_string(root.join(&e.path))
+                .map(|text| conclusion(body_after_frontmatter(&text), CONCLUSION_HEADING))
+                .unwrap_or_default();
+            ImagingItem {
+                date: t.date,
+                title: t.title,
+                path: e.path.clone(),
+                attachments: t.attachments,
+                exam: exam_slug(&e.name),
+                conclusion: body,
+                previous: None,
+            }
+        })
+        .collect();
+    items.sort_by(|a, b| (&b.date, &b.path).cmp(&(&a.date, &a.path)));
+    for i in 0..items.len() {
+        items[i].previous = items[i + 1..]
+            .iter()
+            .find(|o| o.exam == items[i].exam)
+            .map(|o| o.path.clone());
+    }
+    items
 }
 
 // ----------------------------------------------------------------- onboarding
@@ -845,6 +979,96 @@ mod tests {
             frontmatter: None,
         });
         assert!(onboarding(&root, &p).has_exams);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn imaging_slug_and_conclusion() {
+        assert_eq!(exam_slug("2026-03-10_US-Abdomen.md"), "us-abdomen");
+        assert_eq!(exam_slug("laudo_rm.md"), "laudo_rm");
+        assert_eq!(exam_slug("2026-03-10.md"), "2026-03-10");
+
+        let body = "# Exame\n\n## Achados\n\nx\n\n## Conclusão\n\n> **Fígado** com\n> esteatose _leve_; snake_case.\n\n## Medidas\n\ny\n";
+        assert_eq!(
+            conclusion(body, "Conclusão"),
+            "Fígado com esteatose leve; snake_case."
+        );
+        assert_eq!(
+            conclusion("## Conclusão\n\n> —\n\n## Medidas\n", "Conclusão"),
+            ""
+        );
+        assert_eq!(conclusion("## Achados\n\nx\n", "Conclusão"), "");
+        // Last section runs to the end; `#` inside text is not a heading.
+        assert_eq!(
+            conclusion("### Conclusão\nNormal.#1\n", "Conclusão"),
+            "Normal.#1"
+        );
+
+        let long = format!("## Conclusão\n\n{}\n", "palavra ".repeat(60));
+        let c = conclusion(&long, "Conclusão");
+        assert!(c.ends_with("palavra…"), "{c}");
+        assert!(c.chars().count() <= EXCERPT_MAX + 1);
+    }
+
+    #[test]
+    fn imaging_order_and_previous() {
+        let root = std::env::temp_dir().join(format!("hr-imaging-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let dir = root.join("people/ana/exams/imaging");
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut p = person();
+        for name in [
+            "2025-01-10_us-abdomen.md",
+            "2026-02-01_rx-torax.md",
+            "2026-02-01_us-abdomen-b.md",
+            "2026-02-01_us-abdomen.md",
+            "2026-05-01_us-abdomen.md",
+        ] {
+            let date = &name[..10];
+            std::fs::write(
+                dir.join(name),
+                format!("---\ntype: imaging\ndate: {date}\ntitle: T\n---\n\n## Conclusão\n\nOk {date}.\n"),
+            )
+            .unwrap();
+            let (fm, _) =
+                hr_core::frontmatter::parse(&std::fs::read_to_string(dir.join(name)).unwrap());
+            p.events.push(Event {
+                path: format!("people/ana/exams/imaging/{name}"),
+                name: name.into(),
+                folder_type: "imaging",
+                read_error: None,
+                problems: vec![],
+                frontmatter: fm,
+            });
+        }
+        let items = imaging(&root, &p);
+        let names: Vec<&str> = items
+            .iter()
+            .map(|i| i.path.rsplit('/').next().unwrap())
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "2026-05-01_us-abdomen.md",
+                "2026-02-01_us-abdomen.md",
+                "2026-02-01_us-abdomen-b.md",
+                "2026-02-01_rx-torax.md",
+                "2025-01-10_us-abdomen.md",
+            ]
+        );
+        let prev = |i: usize| {
+            items[i]
+                .previous
+                .as_deref()
+                .map(|p| p.rsplit('/').next().unwrap())
+        };
+        assert_eq!(prev(0), Some("2026-02-01_us-abdomen.md"));
+        assert_eq!(prev(1), Some("2025-01-10_us-abdomen.md"));
+        assert_eq!(prev(2), None);
+        assert_eq!(prev(3), None);
+        assert_eq!(prev(4), None);
+        assert_eq!(items[0].conclusion, "Ok 2026-05-01.");
+        assert_eq!(items[0].date, "2026-05-01");
         std::fs::remove_dir_all(root).unwrap();
     }
 

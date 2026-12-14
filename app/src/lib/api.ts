@@ -252,6 +252,21 @@ export interface PersonData {
   violations: string[];
   inbox_count: number;
   onboarding: Onboarding;
+  imaging: ImagingItem[];
+}
+
+/** One imaging report (roadmap phase 2 spec §4.5). */
+export interface ImagingItem {
+  date: string;
+  title: string;
+  path: string;
+  attachments: string[];
+  /** File stem after the date, lower-cased (for example `us-abdomen`). */
+  exam: string;
+  /** Conclusion excerpt; empty when the report has none. */
+  conclusion: string;
+  /** Path of the newest earlier report of the same exam. */
+  previous: string | null;
 }
 
 export interface Document {

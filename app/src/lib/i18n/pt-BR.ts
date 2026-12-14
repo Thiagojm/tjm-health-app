@@ -265,6 +265,7 @@ export const ptBR = {
   "shell.drop": "Solte para copiar para a inbox",
   "tab.overview": "Visão geral",
   "tab.labs": "Exames",
+  "tab.imaging": "Imagem",
   "tab.measurements": "Medidas",
   "tab.timeline": "Linha do tempo",
   "tab.inbox": "Inbox ({count})",
@@ -408,6 +409,15 @@ export const ptBR = {
   // Timeline and documents
   "timeline.from_file": "(de timeline.md)",
   "doc.back": "← Voltar",
+  // Imaging tab (roadmap phase 2 spec §4.5)
+  "imaging.empty":
+    "Nenhum exame de imagem ainda. Os laudos de ultrassom, raio-X, tomografia ou ressonância aparecem aqui quando o agente os importa para exams/imaging/.",
+  "imaging.filter": "Exame:",
+  "imaging.all": "Todos",
+  "imaging.no_conclusion": "Laudo sem seção Conclusão.",
+  "imaging.open": "Abrir laudo",
+  "imaging.compare": "Comparar com {date}",
+  "imaging.compare_title": "Comparação de laudos (mais recente à esquerda)",
   "doc.open_attachment": "📎 Abrir {name}",
   "markdown.unsupported": "link não suportado: {href}",
 } as const;

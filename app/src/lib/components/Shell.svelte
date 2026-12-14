@@ -12,6 +12,8 @@
   import Labs from "./Labs.svelte";
   import Measurements from "./Measurements.svelte";
   import Timeline from "./Timeline.svelte";
+  import Imaging from "./Imaging.svelte";
+  import CompareView from "./CompareView.svelte";
   import DocumentView from "./DocumentView.svelte";
   import Upgrade from "./Upgrade.svelte";
   import AddPerson from "./AddPerson.svelte";
@@ -32,6 +34,8 @@
   let data: PersonData | null = $state(null);
   let latest: Document | null = $state(null);
   let docs: Document[] = $state([]);
+  /** Imaging reports shown side by side: [newer, older]. */
+  let compare: [string, string] | null = $state(null);
   let results: CopyResult[] = $state([]);
   let dragging = $state(false);
   /** The "+ Pessoa" form is shown in place of the tab. */
@@ -217,6 +221,7 @@
   const tabs = $derived([
     ["overview", t("tab.overview")],
     ["labs", t("tab.labs")],
+    ["imaging", t("tab.imaging")],
     ["measurements", t("tab.measurements")],
     ["timeline", t("tab.timeline")],
     ["inbox", t("tab.inbox", { count: info.inbox_count })],
@@ -228,6 +233,7 @@
   function go(key: string) {
     tab = key;
     docs = [];
+    compare = null;
     adding = false;
   }
 
@@ -268,7 +274,7 @@
   {/each}
 </nav>
 
-<main class="page" class:wide={tab === "labs" || tab === "measurements" || tab === "overview"}>
+<main class="page" class:wide={tab === "labs" || tab === "measurements" || tab === "overview" || (tab === "imaging" && !!compare)}>
   {#if adding}
     <AddPerson onadded={added} oncancel={() => (adding = false)} />
   {:else if docs.length}
@@ -313,6 +319,10 @@
     <Labs panels={data.labs} onopen={open} />
   {:else if tab === "measurements"}
     <Measurements charts={data.measurements} />
+  {:else if tab === "imaging" && compare && data.imaging.some((i) => i.path === compare?.[0])}
+    <CompareView newer={compare[0]} older={compare[1]} onopen={open} onback={() => (compare = null)} />
+  {:else if tab === "imaging"}
+    <Imaging items={data.imaging} onopen={open} oncompare={(newer, older) => (compare = [newer, older])} />
   {:else if tab === "timeline"}
     <Timeline items={data.timeline} onopen={open} />
   {/if}
