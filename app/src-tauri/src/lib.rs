@@ -5,6 +5,7 @@ pub mod backup;
 mod commands;
 pub mod confine;
 pub mod dashboard;
+pub mod demo;
 pub mod ops;
 pub mod updater;
 pub mod watch;
@@ -37,6 +38,15 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .setup(|_| {
+            // Demo folders left by a crash (roadmap phase 2 spec §4.4). The
+            // single-instance plugin has already exited a second launch.
+            let n = demo::cleanup(&std::env::temp_dir());
+            if n > 0 {
+                tauri_plugin_log::log::info!("removed {n} leftover demo folder(s)");
+            }
+            Ok(())
+        })
         .manage(commands::SessionState::default())
         .manage(updater::Pending::default())
         .invoke_handler(tauri::generate_handler![
@@ -53,6 +63,7 @@ pub fn run() {
             commands::apply_plan,
             commands::cancel_plan,
             commands::open_record,
+            commands::open_demo,
             commands::record_info,
             commands::backup_record,
             commands::close_record,

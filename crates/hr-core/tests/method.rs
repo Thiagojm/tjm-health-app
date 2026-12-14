@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 
 use common::TempDir;
 use hr_core::method::{
-    Config, MethodManifest, NumberFormat, Profile, generate, scaffold_person, sha256_hex,
-    write_new_record,
+    Config, DEMO_PERSON_ID, DEMO_PERSON_NAME, MethodManifest, NumberFormat, Profile, demo_person,
+    generate, scaffold_person, sha256_hex, write_files_under, write_new_record,
 };
 use hr_core::validate;
 
@@ -210,6 +210,54 @@ fn new_record_validates_clean() {
         // A second install into the same folder is refused.
         assert!(write_new_record(&root, &config, None).is_err());
     }
+}
+
+/// The demo person, copied into a freshly generated record, validates clean
+/// and has content for every screen; generation never installs `demo/`.
+#[test]
+fn demo_record_validates_clean() {
+    let config = Config::new(DEMO_PERSON_ID, DEMO_PERSON_NAME, Profile::Lay, false);
+    for (rel, _) in generate(&config).unwrap() {
+        assert!(!rel.starts_with("demo/"), "{rel}");
+    }
+    let t = TempDir::new();
+    let root = t.path().join("record");
+    write_new_record(&root, &config, None).unwrap();
+    let demo = demo_person("pt-BR").unwrap();
+    assert!(demo.keys().all(|k| k.starts_with("people/demo/")));
+    write_files_under(&root, &demo).unwrap();
+    let r = root.to_str().unwrap();
+    assert_eq!(validate(r, "").unwrap(), vec![]);
+
+    let rec = hr_core::load(r, None).unwrap();
+    let p = &rec.people[0];
+    let lab_dates: std::collections::BTreeSet<&str> =
+        p.lab_results.rows.iter().map(|r| r.date.as_str()).collect();
+    assert!(lab_dates.len() >= 3);
+    assert!(p.lab_results.rows.iter().any(|r| !r.flag.is_empty()));
+    assert!(!p.measurements.rows.is_empty());
+    let kinds = |t: &str| p.events.iter().filter(|e| e.folder_type == t).count();
+    assert_eq!(kinds("imaging"), 2);
+    assert!(kinds("visit") >= 1 && kinds("analysis") >= 1);
+    assert!(
+        p.actions
+            .rows
+            .iter()
+            .any(|a| a.status == "open" && a.due == "2026-01")
+    );
+    assert!(p.problems.rows.iter().any(|x| x.kind == "problem"));
+    assert!(p.problems.rows.iter().any(|x| x.kind == "finding"));
+    // Every person file differs from its skeleton (onboarding shows done).
+    let skeleton = scaffold_person(&config, DEMO_PERSON_ID).unwrap();
+    for n in 0..=7 {
+        let key = skeleton
+            .keys()
+            .find(|k| k.starts_with(&format!("people/demo/0{n}-")))
+            .unwrap();
+        assert_ne!(demo.get(key), Some(&skeleton[key]), "{key}");
+        assert!(demo.contains_key(key), "{key}");
+    }
+    assert!(demo_person("xx").is_err());
 }
 
 /// The install copies the validator, and running it from the folder root

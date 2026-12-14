@@ -104,6 +104,8 @@ export interface RecordInfo {
   last_backup: number | null;
   /** Onboarding choices by person id. */
   onboarding: Record<string, OnboardingState>;
+  /** The fictitious demo record: read-only, deleted on close. */
+  demo: boolean;
 }
 
 export interface OnboardingState {
@@ -307,6 +309,7 @@ export const api = {
     invoke<Report>("apply_plan", { choices, identity }),
   cancelPlan: () => invoke<void>("cancel_plan"),
   openRecord: (path: string) => invoke<RecordInfo>("open_record", { path }),
+  openDemo: () => invoke<RecordInfo>("open_demo"),
   recordInfo: () => invoke<RecordInfo>("record_info"),
   closeRecord: () => invoke<void>("close_record"),
   /** Opens a save dialog in the backend; `null` when cancelled. `today` names the default file. */

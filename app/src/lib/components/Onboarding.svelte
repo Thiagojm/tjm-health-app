@@ -22,6 +22,7 @@
     onseen,
     onstate,
     ontab,
+    readOnly = false,
   }: {
     progress: Onboarding;
     choices: OnboardingState;
@@ -29,6 +30,8 @@
     onseen: (p: Prompt) => void;
     onstate: (change: { agentDone?: boolean; dismissed?: boolean }) => void;
     ontab: (key: string) => void;
+    /** The demo: no "Dispensar", step 1 cannot be changed. */
+    readOnly?: boolean;
   } = $props();
 
   const steps = $derived(onboardingSteps(progress, choices));
@@ -61,7 +64,7 @@
       <button class="link" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
         {expanded ? t("onboarding.hide") : t("onboarding.show")}
       </button>
-    {:else}
+    {:else if !readOnly}
       <button onclick={() => onstate({ dismissed: true })}>{t("onboarding.dismiss")}</button>
     {/if}
   </div>
@@ -75,7 +78,7 @@
           <button class="link" onclick={() => api.openFolder()}>{t("common.open_folder")}</button>
         </p>
         <label class="row">
-          <input type="checkbox" checked={choices.agent_done} onchange={(e) => onstate({ agentDone: e.currentTarget.checked })} />
+          <input type="checkbox" checked={choices.agent_done} disabled={readOnly} onchange={(e) => onstate({ agentDone: e.currentTarget.checked })} />
           {t("onboarding.agent.done")}
         </label>
       </li>

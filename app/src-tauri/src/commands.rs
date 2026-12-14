@@ -15,7 +15,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::appstate::{AppState, OnboardingState};
 use crate::dashboard::{self, Document, PersonData};
 use crate::ops::{self, CopyResult, FolderInfo, Identity, PlanView, RecordInfo, Report};
-use crate::{backup, confine, watch};
+use crate::{backup, confine, demo, watch};
 
 /// The open record and the plan awaiting confirmation.
 #[derive(Default)]
@@ -24,6 +24,8 @@ pub struct Session {
     pending: Option<(PathBuf, Plan)>,
     /// Live-reload watch of `root`; dropping it stops the watch.
     watcher: Option<watch::Watcher>,
+    /// `root` is the demo record: every write command is refused.
+    demo: bool,
 }
 
 /// Makes `root` the open record and (re)starts its watch, which emits
@@ -40,8 +42,32 @@ fn set_root(app: &AppHandle, session: &State<SessionState>, root: &Path) {
         }
     };
     let mut s = session.lock().unwrap();
-    s.root = Some(root.to_path_buf());
+    let old = s.root.replace(root.to_path_buf());
     s.watcher = watcher;
+    // Opening another record over the demo deletes the demo folder.
+    if std::mem::take(&mut s.demo)
+        && let Some(old) = old.filter(|o| o != root)
+        && let Err(e) = demo::remove(&std::env::temp_dir(), &old)
+    {
+        log::warn!("demo folder not removed: {e}");
+    }
+}
+
+/// Refuses a write while the demo is open (roadmap phase 2 spec §4.4).
+fn writable(session: &State<SessionState>) -> Result<(), String> {
+    if session.lock().unwrap().demo {
+        return Err("a demonstração é somente leitura".into());
+    }
+    Ok(())
+}
+
+/// The demo is shown read-only, with no reason and no upgrade.
+fn demo_view(mut info: RecordInfo) -> RecordInfo {
+    info.demo = true;
+    info.read_only = true;
+    info.read_only_reason = None;
+    info.upgrade = None;
+    info
 }
 
 pub type SessionState = Mutex<Session>;
@@ -201,6 +227,7 @@ pub fn plan_add_person(
     id: String,
     name: String,
 ) -> Result<PlanView, String> {
+    writable(&session)?;
     let root = root(&session)?;
     let p = ops::plan_add_person(&root, &id, &name)?;
     let v = ops::view(&p);
@@ -214,6 +241,7 @@ pub fn plan_settings(
     profile: Profile,
     git: bool,
 ) -> Result<PlanView, String> {
+    writable(&session)?;
     let root = root(&session)?;
     let p = ops::plan_settings(&root, profile, git)?;
     let v = ops::view(&p);
@@ -224,6 +252,7 @@ pub fn plan_settings(
 /// Upgrade plan for the open record (spec §4.6), kept as the pending plan.
 #[tauri::command]
 pub fn plan_upgrade(session: State<SessionState>) -> Result<PlanView, String> {
+    writable(&session)?;
     let root = root(&session)?;
     let p = ops::plan_upgrade(&root)?;
     let v = ops::view(&p);
@@ -239,6 +268,7 @@ pub fn apply_plan(
     choices: HashMap<String, Choice>,
     identity: Option<Identity>,
 ) -> Result<Report, String> {
+    writable(&session)?;
     let (root, mut p) = session
         .lock()
         .unwrap()
@@ -284,10 +314,32 @@ pub fn open_record(
     Ok(with_backup(&app, &root, info))
 }
 
+/// Installs and opens the demo record; it is not added to the recent list.
+#[tauri::command]
+pub fn open_demo(app: AppHandle, session: State<SessionState>) -> Result<RecordInfo, String> {
+    let validator = ops::bundled_validator();
+    let root = demo::create(&std::env::temp_dir(), validator.as_deref())?;
+    let info = match ops::record_info(&root) {
+        Ok(i) => i,
+        Err(e) => {
+            let _ = demo::remove(&std::env::temp_dir(), &root);
+            return Err(e);
+        }
+    };
+    log::info!("demo opened");
+    set_root(&app, &session, &root);
+    session.lock().unwrap().demo = true;
+    Ok(demo_view(info))
+}
+
 #[tauri::command]
 pub fn record_info(app: AppHandle, session: State<SessionState>) -> Result<RecordInfo, String> {
     let root = root(&session)?;
-    Ok(with_backup(&app, &root, ops::record_info(&root)?))
+    let info = ops::record_info(&root)?;
+    if session.lock().unwrap().demo {
+        return Ok(demo_view(info));
+    }
+    Ok(with_backup(&app, &root, info))
 }
 
 /// Key of a record in `AppState::last_backup` and `AppState::onboarding`.
@@ -318,6 +370,7 @@ pub fn set_onboarding(
     agent_done: Option<bool>,
     dismissed: Option<bool>,
 ) -> Result<OnboardingState, String> {
+    writable(&session)?;
     let root = root(&session)?;
     let dir = config_dir(&app)?;
     let mut state = AppState::load(&dir);
@@ -357,6 +410,7 @@ pub async fn backup_record(
     session: State<'_, SessionState>,
     today: String,
 ) -> Result<Option<BackupResult>, String> {
+    writable(&session)?;
     let root = root(&session)?;
     tauri::async_runtime::spawn_blocking(move || run_backup(&app, &root, &today))
         .await
@@ -415,9 +469,18 @@ fn run_backup(app: &AppHandle, root: &Path, today: &str) -> Result<Option<Backup
 #[tauri::command]
 pub fn close_record(session: State<SessionState>) {
     let mut s = session.lock().unwrap();
-    s.root = None;
+    let root = s.root.take();
     s.pending = None;
+    // Stop the watch before deleting the folder it watches.
     s.watcher = None;
+    if std::mem::take(&mut s.demo)
+        && let Some(root) = root
+    {
+        match demo::remove(&std::env::temp_dir(), &root) {
+            Ok(()) => log::info!("demo closed and removed"),
+            Err(e) => log::warn!("demo folder not removed: {e}"),
+        }
+    }
 }
 
 /// Every dashboard view of one person (spec §4.7).
@@ -481,6 +544,7 @@ pub fn copy_to_inbox(
     session: State<SessionState>,
     paths: Vec<String>,
 ) -> Result<Vec<CopyResult>, String> {
+    writable(&session)?;
     let root = root(&session)?;
     let sources: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
     let results = ops::copy_to_inbox(&root, &sources)?;
@@ -518,8 +582,17 @@ pub fn prompts(
 }
 
 /// Records that the user copied a prompt with this wording (clears its badge).
+/// The badges belong to the user's own records, so the demo changes nothing.
 #[tauri::command]
-pub fn mark_prompt_seen(app: AppHandle, key: String, hash: String) -> Result<(), String> {
+pub fn mark_prompt_seen(
+    app: AppHandle,
+    session: State<SessionState>,
+    key: String,
+    hash: String,
+) -> Result<(), String> {
+    if session.lock().unwrap().demo {
+        return Ok(());
+    }
     let dir = config_dir(&app)?;
     let mut s = AppState::load(&dir);
     s.seen_prompts.insert(key, hash);

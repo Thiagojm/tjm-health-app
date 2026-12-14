@@ -69,12 +69,27 @@
     await api.closeRecord();
     await home();
   }
+
+  async function openDemo() {
+    error = "";
+    try {
+      screen = { name: "record", info: await api.openDemo() };
+    } catch (e) {
+      error = errorText(e);
+    }
+  }
+
+  // "Criar meu registro" in the demo: close it, then the create wizard.
+  async function createFromDemo() {
+    await close();
+    screen = { name: "create" };
+  }
 </script>
 
 <div class="app">
   {#if screen.name === "record"}
     {#key screen.info.root}
-      <Shell initial={screen.info} version={app?.app_version ?? ""} onclose={close} />
+      <Shell initial={screen.info} version={app?.app_version ?? ""} onclose={close} oncreate={createFromDemo} />
     {/key}
   {:else}
     <!-- The record screen mounts its own, below its header. -->
@@ -86,7 +101,7 @@
           <Notices onaccept={accept} />
         </div>
       {:else if screen.name === "home" && app}
-        <Home state={app} oncreate={() => (screen = { name: "create" })} onpick={pick} onopen={openRecord} />
+        <Home state={app} oncreate={() => (screen = { name: "create" })} onpick={pick} onopen={openRecord} ondemo={openDemo} />
       {:else if screen.name === "create" && app}
         <CreateWizard
           gitAvailable={app.git_available}

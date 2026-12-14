@@ -45,7 +45,7 @@
     })}
   </p>
   <p class="muted">{t("settings.backup_advice")}</p>
-  <button disabled={backup.busy} onclick={() => backup.run(onchanged)}>
+  <button disabled={backup.busy || info.demo} onclick={() => backup.run(onchanged)}>
     {backup.busy ? t("settings.backup_busy") : t("settings.backup_button")}
   </button>
   {#if backup.result}

@@ -420,6 +420,25 @@ pub fn scaffold_person(config: &Config, id: &str) -> Result<Files, Error> {
     .collect())
 }
 
+/// Id of the fictitious person of the demo record.
+pub const DEMO_PERSON_ID: &str = "demo";
+/// Display name of the demo person.
+pub const DEMO_PERSON_NAME: &str = "Ana Demonstração";
+
+/// The demo person's files (`method/demo/<language>/people/demo/`), under
+/// `people/demo/`. Embedded with the method but never part of a generated
+/// record (roadmap phase 2 spec §4.4).
+pub fn demo_person(language: &str) -> Result<Files, Error> {
+    let files: Files = assets_under(&format!("demo/{language}/people/{DEMO_PERSON_ID}"))
+        .into_iter()
+        .map(|(rest, bytes)| (format!("people/{DEMO_PERSON_ID}/{rest}"), bytes.to_vec()))
+        .collect();
+    if files.is_empty() {
+        return Err(Error::UnsupportedLanguage(language.into()));
+    }
+    Ok(files)
+}
+
 fn write_files(root: &Path, files: &Files) -> io::Result<()> {
     for (rel, bytes) in files {
         let path = root.join(rel);
@@ -427,6 +446,11 @@ fn write_files(root: &Path, files: &Files) -> io::Result<()> {
         fs::write(path, bytes)?;
     }
     Ok(())
+}
+
+/// Writes `files` under `root`, creating folders; existing files are replaced.
+pub fn write_files_under(root: &Path, files: &Files) -> Result<(), Error> {
+    Ok(write_files(root, files)?)
 }
 
 /// Install steps 1–4 of spec §4.5 into an empty or missing folder: managed

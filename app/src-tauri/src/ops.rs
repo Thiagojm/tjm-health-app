@@ -551,6 +551,8 @@ pub struct RecordInfo {
     pub last_backup: Option<u64>,
     /// Onboarding choices by person id (filled from the app state).
     pub onboarding: BTreeMap<String, OnboardingState>,
+    /// The fictitious demo record (roadmap phase 2 spec §4.4).
+    pub demo: bool,
 }
 
 #[derive(Deserialize)]
@@ -595,6 +597,7 @@ pub fn record_info(root: &Path) -> Result<RecordInfo, String> {
         upgrade: None,
         last_backup: None,
         onboarding: BTreeMap::new(),
+        demo: false,
     };
     match hr_core::load(&r, None) {
         Ok(rec) => {

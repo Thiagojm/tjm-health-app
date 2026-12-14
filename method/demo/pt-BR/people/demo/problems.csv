@@ -1,0 +1,5 @@
+id,title,kind,status,since,resolved,source,notes
+dyslipidemia,Dislipidemia,problem,active,2025-07,,exams/labs/2025-07-12_lab-check-up.md,
+fatty-liver,Esteatose hepática leve,finding,monitoring,2025-02-10,,exams/imaging/2025-02-10_us-abdomen.md,Estável em 2026-02-20
+vitamin-d-deficiency,Deficiência de vitamina D,problem,active,2026-01,,exams/labs/2026-01-15_lab-controle.md,
+appendicitis,Apendicite,problem,resolved,2010,2010,,

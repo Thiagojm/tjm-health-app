@@ -121,6 +121,8 @@ export const ptBR = {
   "home.tagline": "Organize prontuário, exames e análises numa pasta sua, mantida pelo seu agente de IA.",
   "home.create": "Criar um registro novo",
   "home.open": "Abrir um registro existente…",
+  "home.demo": "Ver demonstração",
+  "home.demo_text": "A demonstração abre um registro fictício, só para leitura, e é apagada ao fechar.",
   "home.recent": "Recentes",
   "home.not_found": "(não encontrado)",
 
@@ -148,6 +150,9 @@ export const ptBR = {
 
   // Alerts area
   "alerts.region": "Avisos",
+  // Demo mode (roadmap phase 2 spec §4.4)
+  "demo.alert": "Demonstração com dados fictícios. Nada aqui é salvo.",
+  "demo.create": "Criar meu registro",
   "alerts.dismiss": "Dispensar",
   "alerts.overdue.one": "1 pendência vencida.",
   "alerts.overdue.many": "{count} pendências vencidas.",

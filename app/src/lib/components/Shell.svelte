@@ -21,13 +21,21 @@
   import Alerts from "./Alerts.svelte";
   import { alerts, type Alert } from "$lib/alerts.svelte";
   import { backup } from "$lib/backup.svelte";
+  import { demo } from "$lib/demo.svelte";
   import { fmtDate, localISO, t } from "$lib/i18n";
   import { badge } from "$lib/prompts";
 
-  let { initial, version, onclose }: { initial: RecordInfo; version: string; onclose: () => void } = $props();
+  let {
+    initial,
+    version,
+    onclose,
+    oncreate,
+  }: { initial: RecordInfo; version: string; onclose: () => void; oncreate: () => void } = $props();
 
   // svelte-ignore state_referenced_locally
   let info: RecordInfo = $state(initial);
+  // svelte-ignore state_referenced_locally
+  demo.active = initial.demo;
   // svelte-ignore state_referenced_locally
   let person = $state(initial.people[0]?.id ?? "");
   let tab = $state("overview");
@@ -68,7 +76,7 @@
       loadError = "";
       // Spec R8: on record open and on person change, open the checklist
       // while it is neither complete nor dismissed.
-      if (autoOpened !== d.id) {
+      if (autoOpened !== d.id && !info.demo) {
         autoOpened = d.id;
         const s = onboardingOf(d.id);
         if (!s.dismissed && !onboardingSteps(d.onboarding, s).every(Boolean)) go("start");
@@ -101,7 +109,9 @@
   // Interview block prompts live in the checklist and do not mark the tab.
   const promptsPending = $derived(prompts.some((p) => p.group !== "interview" && badge(p) != null));
 
-  const onboardingOf = (id: string) => info.onboarding[id] ?? { agent_done: false, dismissed: false };
+  // Spec §4.4: in the demo step 1 counts as done and nothing is stored.
+  const onboardingOf = (id: string) =>
+    info.demo ? { agent_done: true, dismissed: false } : (info.onboarding[id] ?? { agent_done: false, dismissed: false });
   async function setOnboarding(change: { agentDone?: boolean; dismissed?: boolean }) {
     const p = person;
     try {
@@ -169,6 +179,7 @@
     alerts.record = [];
     alerts.root = "";
     backup.reset();
+    demo.active = false;
   });
 
   const BACKUP_DAYS = 30;
@@ -177,7 +188,13 @@
   $effect(() => {
     const list: Alert[] = [];
     const up = info.upgrade;
-    if (info.read_only) {
+    if (info.demo) {
+      // Spec §4.4: explains the read-only state, so the read-only alert is off.
+      list.push({
+        id: "demo", level: "info", text: t("demo.alert"),
+        action: { label: t("demo.create"), run: oncreate }, dismissible: false,
+      });
+    } else if (info.read_only) {
       list.push({
         id: "read-only", level: "warn", title: t("shell.read_only"), text: t("shell.read_only_text"),
         detail: info.read_only_reason ?? undefined, dismissible: false,
@@ -202,7 +219,7 @@
     }
     const hasData = !!data && (data.timeline.length > 0 || data.labs.length > 0 || data.actions.length > 0);
     const last = info.last_backup;
-    if (hasData && (last == null || Date.now() / 1000 - last > BACKUP_DAYS * 86400)) {
+    if (!info.demo && hasData && (last == null || Date.now() / 1000 - last > BACKUP_DAYS * 86400)) {
       list.push({
         id: "backup", level: "info",
         text: last == null ? t("alerts.backup.never") : t("alerts.backup.old", { date: fmtDate(localISO(new Date(last * 1000))) }),
@@ -293,7 +310,7 @@
         {#key person}
           <Onboarding
             progress={data.onboarding} choices={onboardingOf(person)} {prompts} {onseen}
-            onstate={setOnboarding} ontab={go}
+            onstate={setOnboarding} ontab={go} readOnly={info.demo}
           />
         {/key}
       {/if}

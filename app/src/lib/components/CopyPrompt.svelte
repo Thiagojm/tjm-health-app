@@ -2,6 +2,7 @@
   import { writeText } from "@tauri-apps/plugin-clipboard-manager";
   import { api, errorText, type Prompt } from "$lib/api";
   import { t } from "$lib/i18n";
+  import { demo } from "$lib/demo.svelte";
 
   let {
     prompt,
@@ -28,7 +29,8 @@
       error = errorText(e);
       return;
     }
-    if (prompt.seen !== prompt.hash) {
+    // Badges belong to the user's own records: the demo leaves them alone.
+    if (!demo.active && prompt.seen !== prompt.hash) {
       // The badge is a convenience: a failed save only keeps it showing.
       await api.markPromptSeen(prompt.key, prompt.hash).catch(() => {});
       onseen(prompt);

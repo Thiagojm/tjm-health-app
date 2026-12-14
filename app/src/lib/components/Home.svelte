@@ -6,9 +6,11 @@
     oncreate,
     onpick,
     onopen,
+    ondemo,
   }: {
     state: AppStateView;
     oncreate: () => void;
+    ondemo: () => void;
     onpick: () => void;
     onopen: (path: string) => void;
   } = $props();
@@ -20,7 +22,9 @@
   <div class="row start">
     <button class="primary" onclick={oncreate}>{t("home.create")}</button>
     <button onclick={onpick}>{t("home.open")}</button>
+    <button onclick={ondemo}>{t("home.demo")}</button>
   </div>
+  <p class="muted small">{t("home.demo_text")}</p>
   {#if state.recent.length}
     <h2>{t("home.recent")}</h2>
     <ul class="plain">
