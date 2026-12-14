@@ -53,6 +53,7 @@ pub fn run() {
         .manage(updater::Pending::default())
         .invoke_handler(tauri::generate_handler![
             commands::app_state,
+            commands::forget_recent,
             commands::accept_notices,
             commands::inspect_folder,
             commands::suggest_id,
@@ -84,6 +85,7 @@ pub fn run() {
             updater::update_install,
             updater::set_update_check,
             commands::set_ui_language,
+            commands::set_ui_theme,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

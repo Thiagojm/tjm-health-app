@@ -2,6 +2,8 @@
   // Search results (roadmap phase 4 spec §4.1): newest first, at most 200.
   import type { Hit, SearchResult } from "$lib/api";
   import { fmtDate, t } from "$lib/i18n";
+  import { UI_ICON } from "$lib/icons";
+  import EmptyState from "./EmptyState.svelte";
 
   let {
     query,
@@ -33,7 +35,7 @@
     {result.hits.length === 1 ? t("search.count.one") : t("search.count.many", { count: result.hits.length })}
     {#if searching}· {t("search.searching")}{/if}
   </p>
-  {#if result.hits.length === 0}<p>{t("search.empty")}</p>{/if}
+  {#if result.hits.length === 0}<EmptyState icon={UI_ICON.noResults} title={t("search.empty")}>{t("search.empty_text")}</EmptyState>{/if}
   <ul class="hits">
     {#each result.hits as h (h.path + ":" + h.line)}
       <li>
@@ -59,6 +61,6 @@
   .hit:disabled { cursor: default; opacity: 1; }
   .meta { display: flex; gap: 0.75rem; color: var(--muted); font-size: 0.85rem; }
   .snippet { overflow-wrap: anywhere; }
-  mark { background: #fde68a; color: inherit; padding: 0 1px; border-radius: 2px; }
+  mark { background: var(--highlight); color: inherit; padding: 0 1px; border-radius: 2px; }
   .small { font-size: 0.8rem; }
 </style>

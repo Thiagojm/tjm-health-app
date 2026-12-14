@@ -28,7 +28,7 @@
 <style>
   .md :global(table) { border-collapse: collapse; margin: 0.5rem 0; }
   .md :global(th), .md :global(td) { border: 1px solid var(--line); padding: 0.25rem 0.5rem; text-align: left; }
-  .md :global(pre) { background: #f3f3f0; padding: 0.5rem; border-radius: 6px; overflow: auto; }
+  .md :global(pre) { background: var(--surface-2); padding: 0.5rem; border-radius: 6px; overflow: auto; }
   .md :global(blockquote) { border-left: 3px solid var(--line); margin: 0.5rem 0; padding-left: 0.75rem; color: var(--muted); }
   .md :global(h1) { font-size: 1.3rem; }
   .md :global(a) { color: var(--accent); }

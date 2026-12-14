@@ -2,15 +2,19 @@
   // "Imagem" tab (roadmap phase 2 spec §4.5): imaging reports, newest first.
   import type { ImagingItem } from "$lib/api";
   import { fmtDate, t } from "$lib/i18n";
+  import { NAV_ICON } from "$lib/icons";
+  import EmptyState from "./EmptyState.svelte";
 
   let {
     items,
     onopen,
     oncompare,
+    onstart,
   }: {
     items: ImagingItem[];
     onopen: (path: string) => void;
     oncompare: (newer: string, older: string) => void;
+    onstart?: () => void;
   } = $props();
 
   const exams = $derived([...new Set(items.map((i) => i.exam))].sort());
@@ -20,7 +24,9 @@
 </script>
 
 {#if items.length === 0}
-  <p class="muted">{t("imaging.empty")}</p>
+  <EmptyState icon={NAV_ICON.imaging} title={t("empty.imaging.title")} action={onstart && { label: t("empty.go_start"), run: onstart }}>
+    {t("imaging.empty")}
+  </EmptyState>
 {:else}
   {#if exams.length >= 2}
     <label class="row filter">
@@ -33,7 +39,7 @@
   {/if}
   <ul class="plain imaging">
     {#each shown as item (item.path)}
-      <li>
+      <li class="card">
         <div class="date">{fmtDate(item.date)}</div>
         <div class="body">
           <strong>{item.title}</strong> <span class="muted small">{item.exam}</span>
@@ -60,7 +66,7 @@
 
 <style>
   .filter { margin-bottom: 0.75rem; gap: 0.5rem; }
-  .imaging li { display: grid; grid-template-columns: 7rem 1fr; gap: 0.75rem; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  .imaging li { display: grid; grid-template-columns: 7rem 1fr; gap: 0.75rem; padding: 1rem 1.1rem; margin-bottom: 0.75rem; }
   .date { color: var(--muted); font-variant-numeric: tabular-nums; }
   .small { font-size: 0.85rem; }
   .conclusion { margin: 0.35rem 0; }

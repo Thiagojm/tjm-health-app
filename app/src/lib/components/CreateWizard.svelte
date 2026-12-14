@@ -13,6 +13,7 @@
   import RecordLocaleFields, { defaultCountry } from "./RecordLocaleFields.svelte";
   import ReportView from "./ReportView.svelte";
   import Tip from "./Tip.svelte";
+  import StepIndicator from "./StepIndicator.svelte";
 
   let {
     gitAvailable,
@@ -131,7 +132,7 @@
 
 <div class="panel">
   <h1>{t("create.title")}</h1>
-  {#if step <= STEPS}<p class="muted">{t("create.step", { n: step, total: STEPS })}</p>{/if}
+  {#if step <= STEPS}<StepIndicator {step} total={STEPS} />{/if}
 
   {#if step === 1}
     <h2>{t("create.where")}</h2>

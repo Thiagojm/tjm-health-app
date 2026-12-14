@@ -108,6 +108,9 @@ fn remember(app: &AppHandle, path: &Path) {
 pub struct Recent {
     path: String,
     exists: bool,
+    /// Display names of the record's people (visual redesign spec R17);
+    /// empty when the config cannot be read.
+    people: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -118,6 +121,7 @@ pub struct AppStateView {
     app_version: String,
     update_check: bool,
     ui_language: Option<String>,
+    ui_theme: Option<String>,
 }
 
 #[tauri::command]
@@ -128,16 +132,42 @@ pub fn app_state(app: AppHandle) -> Result<AppStateView, AppError> {
         recent: s
             .recent
             .into_iter()
-            .map(|p| Recent {
-                exists: Path::new(&p).join(".health/config.toml").is_file(),
-                path: p,
+            .map(|p| {
+                let exists = Path::new(&p).join(".health/config.toml").is_file();
+                let people = if exists {
+                    match plan::read_config(Path::new(&p)) {
+                        Ok(c) => c.people.into_values().map(|s| s.name).collect(),
+                        Err(e) => {
+                            log::debug!("recent record config unreadable: {e}");
+                            vec![]
+                        }
+                    }
+                } else {
+                    vec![]
+                };
+                Recent {
+                    exists,
+                    people,
+                    path: p,
+                }
             })
             .collect(),
         git_available: ops::git_available(),
         app_version: app.package_info().version.to_string(),
         update_check: s.update_check,
         ui_language: s.ui_language,
+        ui_theme: s.ui_theme,
     })
+}
+
+/// Removes a record from the recent list without touching its folder
+/// (visual redesign spec R18).
+#[tauri::command]
+pub fn forget_recent(app: AppHandle, path: String) -> Result<(), AppError> {
+    let dir = config_dir(&app)?;
+    let mut s = AppState::load(&dir);
+    s.remove_recent(&path);
+    s.save(&dir).map_err(AppError::internal)
 }
 
 /// Saves the UI language chosen in Settings (roadmap phase 4 spec R9).
@@ -152,6 +182,26 @@ pub fn set_ui_language(app: AppHandle, lang: String) -> Result<(), AppError> {
     let dir = config_dir(&app)?;
     let mut s = AppState::load(&dir);
     s.ui_language = Some(lang);
+    s.save(&dir).map_err(AppError::from)
+}
+
+/// Saves the color theme chosen in Settings: `light`, `dark`, or `system`
+/// to follow the OS again (visual redesign spec R13).
+#[tauri::command]
+pub fn set_ui_theme(app: AppHandle, theme: String) -> Result<(), AppError> {
+    let value = match theme.as_str() {
+        "system" => None,
+        "light" | "dark" => Some(theme),
+        _ => {
+            return Err(
+                AppError::new("app.bad_theme", format!("tema não suportado: {theme}"))
+                    .with("theme", &theme),
+            );
+        }
+    };
+    let dir = config_dir(&app)?;
+    let mut s = AppState::load(&dir);
+    s.ui_theme = value;
     s.save(&dir).map_err(AppError::from)
 }
 

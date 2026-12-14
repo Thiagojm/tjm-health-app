@@ -4,6 +4,7 @@
   import IdentityFields from "./IdentityFields.svelte";
   import PlanPreview from "./PlanPreview.svelte";
   import ReportView from "./ReportView.svelte";
+  import StepIndicator from "./StepIndicator.svelte";
 
   let {
     folder,
@@ -67,6 +68,7 @@
   <p><code>{folder.path}</code></p>
   {#if folder.sync_warning}<div class="warn">{t("sync_warning")}</div>{/if}
 
+  {#if !report}<StepIndicator step={plan ? 2 : 1} total={2} />{/if}
   {#if report}
     <h2>{t("adopt.done")}</h2>
     <ReportView {report} />

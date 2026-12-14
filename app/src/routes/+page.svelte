@@ -10,6 +10,7 @@
   import Shell from "$lib/components/Shell.svelte";
   import Alerts from "$lib/components/Alerts.svelte";
   import { update } from "$lib/update.svelte";
+  import { setTheme } from "$lib/theme.svelte";
 
   type Screen =
     | { name: "loading" }
@@ -26,6 +27,7 @@
   async function home() {
     app = await api.appState();
     setLocale(initialLocale(app.ui_language));
+    setTheme(app.ui_theme);
     screen = app.notices_accepted ? { name: "home" } : { name: "notices" };
     // The notices disclose the check, so it waits for them.
     if (app.notices_accepted) update.startup();
@@ -66,6 +68,17 @@
     }
   }
 
+  // Visual redesign spec R18: only the list changes; the folder stays.
+  async function forget(path: string) {
+    error = "";
+    try {
+      await api.forgetRecent(path);
+      app = await api.appState();
+    } catch (e) {
+      error = errorText(e);
+    }
+  }
+
   async function close() {
     await api.closeRecord();
     await home();
@@ -87,7 +100,7 @@
   }
 </script>
 
-<div class="app">
+<div class="app" class:record={screen.name === "record"}>
   {#if screen.name === "record"}
     {#key screen.info.root}
       <Shell initial={screen.info} version={app?.app_version ?? ""} onclose={close} oncreate={createFromDemo} />
@@ -102,7 +115,7 @@
           <Notices onaccept={accept} />
         </div>
       {:else if screen.name === "home" && app}
-        <Home state={app} oncreate={() => (screen = { name: "create" })} onpick={pick} onopen={openRecord} ondemo={openDemo} />
+        <Home state={app} oncreate={() => (screen = { name: "create" })} onpick={pick} onopen={openRecord} ondemo={openDemo} onforget={forget} />
       {:else if screen.name === "create" && app}
         <CreateWizard
           gitAvailable={app.git_available}
@@ -121,5 +134,7 @@
 
 <style>
   .app { min-height: 100vh; padding-bottom: 2.5rem; }
+  /* Spec §4.3: on the record screen it spans the content column, so the sidebar stays clear. */
+  .record footer { left: var(--sidebar-w); }
   footer { position: fixed; bottom: 0; left: 0; right: 0; padding: 0.45rem 1.25rem; font-size: 0.8rem; color: var(--muted); background: var(--panel); border-top: 1px solid var(--line); text-align: center; }
 </style>

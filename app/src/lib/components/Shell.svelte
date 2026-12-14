@@ -24,6 +24,10 @@
   import AddPerson from "./AddPerson.svelte";
   import Onboarding, { onboardingSteps } from "./Onboarding.svelte";
   import Alerts from "./Alerts.svelte";
+  import Sidebar, { type NavItem } from "./Sidebar.svelte";
+  import TopBar from "./TopBar.svelte";
+  import PageHeader from "./PageHeader.svelte";
+  import { NAV_ICON } from "$lib/icons";
   import { alerts, type Alert } from "$lib/alerts.svelte";
   import { backup } from "$lib/backup.svelte";
   import { demo } from "$lib/demo.svelte";
@@ -320,18 +324,40 @@
     backup.run(refresh);
   }
 
-  const tabs = $derived([
-    ["overview", t("tab.overview")],
-    ["recommendations", t("tab.recommendations")],
-    ["labs", t("tab.labs")],
-    ["imaging", t("tab.imaging")],
-    ["measurements", t("tab.measurements")],
-    ["timeline", t("tab.timeline")],
-    ["inbox", t("tab.inbox", { count: info.inbox_count })],
-    ["start", promptsPending ? t("tab.start_pending") : t("tab.start")],
-    ["settings", t("tab.settings")],
-    ["about", t("tab.about")],
+  // Visual redesign spec §4.3: sidebar entries and the header of each tab.
+  const nav: NavItem[] = $derived([
+    { key: "overview", label: t("tab.overview"), icon: NAV_ICON.overview, group: "health" },
+    { key: "recommendations", label: t("tab.recommendations"), icon: NAV_ICON.recommendations, group: "health" },
+    { key: "labs", label: t("tab.labs"), icon: NAV_ICON.labs, group: "health" },
+    { key: "imaging", label: t("tab.imaging"), icon: NAV_ICON.imaging, group: "health" },
+    { key: "measurements", label: t("tab.measurements"), icon: NAV_ICON.measurements, group: "health" },
+    { key: "timeline", label: t("tab.timeline"), icon: NAV_ICON.timeline, group: "health" },
+    { key: "inbox", label: t("tab.inbox"), icon: NAV_ICON.inbox, group: "record", badge: info.inbox_count },
+    { key: "start", label: t("tab.start"), icon: NAV_ICON.start, group: "record", dot: promptsPending },
+    { key: "settings", label: t("tab.settings"), icon: NAV_ICON.settings, group: "footer" },
+    { key: "about", label: t("tab.about"), icon: NAV_ICON.about, group: "footer" },
   ]);
+  const DESC: Record<string, () => string> = {
+    overview: () => t("page.overview.desc"),
+    recommendations: () => t("page.recommendations.desc"),
+    labs: () => t("page.labs.desc"),
+    imaging: () => t("page.imaging.desc"),
+    measurements: () => t("page.measurements.desc"),
+    timeline: () => t("page.timeline.desc"),
+    inbox: () => t("page.inbox.desc"),
+    start: () => t("page.start.desc"),
+    settings: () => t("page.settings.desc"),
+    about: () => t("page.about.desc"),
+  };
+  /** The tab view itself is shown (not a document, search, form or sub-view). */
+  const covered = $derived(adding || showSearch || docs.length > 0);
+  const comparing = $derived.by(() => {
+    const d: PersonData | null = data;
+    return tab === "imaging" && !!compare && !!d?.imaging.some((i) => i.path === compare?.[0]);
+  });
+  const header = $derived(
+    covered || comparing || (tab === "overview" && summary) ? null : nav.find((n) => n.key === tab) ?? null,
+  );
 
   function go(key: string) {
     tab = key;
@@ -350,40 +376,30 @@
   }
 </script>
 
-<header>
-  <div class="row">
-    <strong>{t("app.name")}</strong>
-    <code class="path" title={info.root}>{info.root}</code>
-  </div>
-  <div class="row">
-    <input
-      type="search" class="search" placeholder={t("search.placeholder")} aria-label={t("search.placeholder")}
-      bind:value={query} oninput={() => (searchOpen = true)} onfocus={() => (searchOpen = true)} onkeydown={onSearchKey}
-    />
-    {#if info.people.length > 1}
-      <select bind:value={person} aria-label={t("shell.person")}>
-        {#each info.people as p}<option value={p.id}>{p.name}</option>{/each}
-      </select>
-    {:else if info.people.length === 1}
-      <span>{info.people[0].name}</span>
-    {/if}
-    {#if !info.read_only}
-      <button onclick={() => { adding = true; docs = []; }} title={t("person.add_title")}>{t("person.add")}</button>
-    {/if}
-    <button onclick={() => api.openFolder()}>{t("common.open_folder")}</button>
-    <button onclick={onclose}>{t("shell.switch")}</button>
-  </div>
-</header>
+<div class="shell">
+<Sidebar
+  items={nav} active={covered ? "" : tab} people={info.people} {person} readOnly={info.read_only}
+  ongo={go} onperson={(id) => (person = id)} onadd={() => { adding = true; docs = []; }}
+/>
+
+<div class="content">
+<TopBar
+  bind:query root={info.root} onsearch={() => (searchOpen = true)} onkeydown={onSearchKey}
+  onfolder={() => api.openFolder()} onswitch={onclose}
+/>
 
 <Alerts />
 
-<nav>
-  {#each tabs as [key, label]}
-    <button class:active={tab === key && !docs.length && !adding && !showSearch} onclick={() => go(key)}>{label}</button>
-  {/each}
-</nav>
-
 <main class="page" class:wide={tab === "labs" || tab === "measurements" || tab === "overview" || (tab === "imaging" && !!compare)}>
+  {#if header}
+    <PageHeader icon={header.icon} title={header.label} description={DESC[header.key]()}>
+      {#snippet actions()}
+        {#if header?.key === "overview" && data && !loadError}
+          <button onclick={() => (summary = true)}>{t("summary.open")}</button>
+        {/if}
+      {/snippet}
+    </PageHeader>
+  {/if}
   {#if adding}
     <AddPerson onadded={added} oncancel={() => (adding = false)} />
   {:else if showSearch}
@@ -437,34 +453,32 @@
   {:else if tab === "overview"}
     <Overview
       {data} {latest} readOnly={info.read_only} onopen={open} ontab={go} analysis={prompt("analysis")} {onseen}
-      onsummary={() => (summary = true)}
     />
   {:else if tab === "recommendations"}
     <PromptNote language={info.config?.record.language} />
     <Recommendations {data} {prompt} onopen={open} {onseen} />
   {:else if tab === "labs"}
-    <Labs panels={data.labs} onopen={open} />
+    <Labs panels={data.labs} onopen={open} onstart={() => go("start")} />
   {:else if tab === "measurements"}
-    <Measurements charts={data.measurements} />
-  {:else if tab === "imaging" && compare && data.imaging.some((i) => i.path === compare?.[0])}
+    <Measurements charts={data.measurements} onstart={() => go("start")} />
+  {:else if comparing && compare}
     <CompareView newer={compare[0]} older={compare[1]} onopen={open} onback={() => (compare = null)} />
   {:else if tab === "imaging"}
-    <Imaging items={data.imaging} onopen={open} oncompare={(newer, older) => (compare = [newer, older])} />
+    <Imaging items={data.imaging} onopen={open} oncompare={(newer, older) => (compare = [newer, older])} onstart={() => go("start")} />
   {:else if tab === "timeline"}
-    <Timeline items={data.timeline} onopen={open} />
+    <Timeline items={data.timeline} onopen={open} onstart={() => go("start")} />
   {/if}
   {#if error}<div class="error">{error}</div>{/if}
 </main>
+</div>
+</div>
 
 {#if dragging}<div class="dropzone">{t("shell.drop")}</div>{/if}
 
 <style>
-  header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.6rem 1.25rem; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .search { width: 14rem; }
-  .path { color: var(--muted); max-width: 32rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  nav { display: flex; gap: 0.25rem; padding: 0.5rem 1.25rem 0; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; position: sticky; top: 0; z-index: 2; }
-  nav button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; }
-  nav button.active { border-bottom-color: var(--accent); color: var(--accent); }
-  main.wide { max-width: 1100px; }
-  .dropzone { position: fixed; inset: 0; background: rgba(47, 111, 94, 0.15); border: 4px dashed var(--accent); display: grid; place-items: center; font-size: 1.4rem; color: var(--accent); pointer-events: none; }
+  .shell { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100vh; }
+  .content { min-width: 0; }
+  main.wide { max-width: 1180px; }
+  main { max-width: 900px; }
+  .dropzone { position: fixed; inset: 0; background: color-mix(in srgb, var(--brand-600) 15%, transparent); border: 4px dashed var(--accent); display: grid; place-items: center; font-size: 1.4rem; color: var(--accent); pointer-events: none; }
 </style>

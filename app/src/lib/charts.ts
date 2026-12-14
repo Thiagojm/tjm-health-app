@@ -13,6 +13,7 @@ import {
 import { SVGRenderer } from "echarts/renderers";
 import type { AnalyteSeries, MetricChart, Point } from "./api";
 import { fmtDate, fmtNumber, label, named, t } from "./i18n";
+import { theme } from "./theme.svelte";
 
 echarts.use([
   LineChart,
@@ -28,9 +29,68 @@ echarts.use([
 export { echarts };
 export type Option = echarts.EChartsCoreOption;
 
-export const FLAG_COLOR: Record<string, string> = { H: "#c0392b", L: "#2e6fb7", A: "#d68910" };
-const NORMAL = "#2f6f5e";
-const BAND = "rgba(47, 111, 94, 0.12)";
+/** Flag colors for HTML (legend, table): the CSS tokens behind the chart flags. */
+export const FLAG_COLOR: Record<string, string> = { H: "var(--danger)", L: "var(--info)", A: "var(--warn)" };
+
+// Light-theme values, used when the CSS tokens cannot be read (no DOM).
+const FALLBACK = {
+  brand: "#0e5f63",
+  danger: "#b42318",
+  info: "#1f5fa8",
+  warn: "#9a5b00",
+  ai: "#6b3fa0",
+  muted: "#5b6b75",
+  line: "#e1e8ec",
+  surface: "#ffffff",
+  text: "#14212b",
+};
+
+/** `#rrggbb` with an alpha, as `rgba()`; ECharts parses rgba but not `color-mix()`. */
+function alpha(hex: string, a: number): string {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return hex;
+  const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16));
+  return `rgba(${r}, ${g}, ${b}, ${a})`;
+}
+
+/** Chart colors resolved from the design tokens in `app.css` (spec §4.6). */
+export function chartTheme() {
+  // Read the theme so a template that builds an option re-runs on an OS switch.
+  void theme.dark;
+  const css = typeof document === "undefined" ? null : getComputedStyle(document.documentElement);
+  const v = (name: string, fallback: string) => css?.getPropertyValue(name).trim() || fallback;
+  const brand = v("--brand-600", FALLBACK.brand);
+  const flags: Record<string, string> = {
+    H: v("--danger", FALLBACK.danger),
+    L: v("--info", FALLBACK.info),
+    A: v("--warn", FALLBACK.warn),
+  };
+  return {
+    normal: brand,
+    flags,
+    band: alpha(brand, 0.14),
+    reference: v("--muted", FALLBACK.muted),
+    axis: v("--muted", FALLBACK.muted),
+    grid: v("--line", FALLBACK.line),
+    surface: v("--surface", FALLBACK.surface),
+    text: v("--text", FALLBACK.text),
+    series: [brand, v("--ai", FALLBACK.ai), v("--warn", FALLBACK.warn)],
+  };
+}
+type Theme = ReturnType<typeof chartTheme>;
+
+/** Axis, grid and tooltip styling shared by both chart kinds. */
+function axisStyle(th: Theme) {
+  return {
+    axisLine: { lineStyle: { color: th.grid } },
+    axisLabel: { color: th.axis },
+    splitLine: { lineStyle: { color: th.grid } },
+    nameTextStyle: { color: th.axis, align: "right" },
+  };
+}
+function tooltipStyle(th: Theme) {
+  return { backgroundColor: th.surface, borderColor: th.grid, textStyle: { color: th.text } };
+}
 const DAY = 86_400_000;
 
 const ms = (d: string) => Date.parse(d.length === 7 ? `${d}-01` : d);
@@ -50,6 +110,7 @@ function segmentEnds(points: Point[]): string[] {
  * bounds drawn as threshold lines.
  */
 export function labOption(s: AnalyteSeries): Option {
+  const th = chartTheme();
   const pts = s.points;
   const ends = segmentEnds(pts);
   const band: unknown[] = [];
@@ -71,14 +132,14 @@ export function labOption(s: AnalyteSeries): Option {
   const pad = (hi - lo || Math.abs(hi) || 1) * 0.15;
 
   const markers = pts.map((p) => {
-    const color = FLAG_COLOR[p.flag] ?? NORMAL;
+    const color = th.flags[p.flag] ?? th.normal;
     return {
       value: [p.date, p.value],
       point: p,
       symbol: p.converted ? "diamond" : "circle",
       symbolSize: 10,
       itemStyle: p.comparator
-        ? { color: "#ffffff", borderColor: color, borderWidth: 2 }
+        ? { color: th.surface, borderColor: color, borderWidth: 2 }
         : { color, borderColor: color },
     };
   });
@@ -90,17 +151,19 @@ export function labOption(s: AnalyteSeries): Option {
       type: "time",
       min: ms(pts[0].date) - 10 * DAY,
       max: ms(ends[ends.length - 1]),
-      axisLabel: { formatter: (v: number) => fmtDate(iso(v)) },
+      ...axisStyle(th),
+      axisLabel: { color: th.axis, formatter: (v: number) => fmtDate(iso(v)) },
     },
     yAxis: {
       type: "value",
       name: s.unit,
-      nameTextStyle: { align: "right" },
-      axisLabel: { formatter: (v: number) => fmtNumber(v) },
+      ...axisStyle(th),
+      axisLabel: { color: th.axis, formatter: (v: number) => fmtNumber(v) },
       min: lo >= 0 && lo - pad < 0 ? 0 : Number((lo - pad).toPrecision(3)),
       max: Number((hi + pad).toPrecision(3)),
     },
     tooltip: {
+      ...tooltipStyle(th),
       trigger: "item",
       formatter: (params: { data?: { point?: Point } }) => {
         const p = params.data?.point;
@@ -120,13 +183,13 @@ export function labOption(s: AnalyteSeries): Option {
         data: pts.map((p) => [p.date, p.value]),
         showSymbol: false,
         silent: true,
-        lineStyle: { color: "#9a9a94", width: 1.5 },
-        markArea: { silent: true, itemStyle: { color: BAND }, data: band },
+        lineStyle: { color: th.reference, width: 1.5 },
+        markArea: { silent: true, itemStyle: { color: th.band }, data: band },
         markLine: {
           silent: true,
           symbol: "none",
           label: { show: false },
-          lineStyle: { color: NORMAL, type: "dashed", width: 1.5 },
+          lineStyle: { color: th.normal, type: "dashed", width: 1.5 },
           data: thresholds,
         },
       },
@@ -137,15 +200,18 @@ export function labOption(s: AnalyteSeries): Option {
 
 /** One metric chart; blood pressure has two lines. */
 export function metricOption(c: MetricChart): Option {
-  const colors = ["#2f6f5e", "#8e44ad", "#d68910"];
+  const th = chartTheme();
   return {
     animation: false,
-    color: colors,
+    color: th.series,
     grid: { left: 56, right: 24, top: c.lines.length > 1 ? 32 : 16, bottom: 32 },
-    legend: c.lines.length > 1 ? { top: 0 } : undefined,
-    xAxis: { type: "time", axisLabel: { formatter: (v: number) => fmtDate(iso(v)) } },
-    yAxis: { type: "value", name: c.unit, scale: true, nameTextStyle: { align: "right" }, axisLabel: { formatter: (v: number) => fmtNumber(v) } },
-    tooltip: { trigger: "axis", valueFormatter: (v: number) => `${fmtNumber(v)} ${c.unit}` },
+    legend: c.lines.length > 1 ? { top: 0, textStyle: { color: th.text } } : undefined,
+    xAxis: { type: "time", ...axisStyle(th), axisLabel: { color: th.axis, formatter: (v: number) => fmtDate(iso(v)) } },
+    yAxis: {
+      type: "value", name: c.unit, scale: true, ...axisStyle(th),
+      axisLabel: { color: th.axis, formatter: (v: number) => fmtNumber(v) },
+    },
+    tooltip: { ...tooltipStyle(th), trigger: "axis", valueFormatter: (v: number) => `${fmtNumber(v)} ${c.unit}` },
     series: c.lines.map((l) => ({
       type: "line",
       name: named(l.label, l.label_en),

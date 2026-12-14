@@ -2,13 +2,17 @@
   import type { MetricChart } from "$lib/api";
   import { metricOption } from "$lib/charts";
   import { fmtDate, fmtDecimals, named, t } from "$lib/i18n";
+  import { NAV_ICON } from "$lib/icons";
   import Chart from "./Chart.svelte";
+  import EmptyState from "./EmptyState.svelte";
 
-  let { charts }: { charts: MetricChart[] } = $props();
+  let { charts, onstart }: { charts: MetricChart[]; onstart?: () => void } = $props();
 </script>
 
 {#if charts.length === 0}
-  <p class="muted">{t("measurements.empty.a")} <code>measurements.csv</code> {t("measurements.empty.b")}</p>
+  <EmptyState icon={NAV_ICON.measurements} title={t("empty.measurements.title")} action={onstart && { label: t("empty.go_start"), run: onstart }}>
+    {t("measurements.empty.a")} <code>measurements.csv</code> {t("measurements.empty.b")}
+  </EmptyState>
 {:else}
   {#each charts as c (c.id)}
     <section class="panel" id="metric-{c.id}">
@@ -30,9 +34,9 @@
 {/if}
 
 <style>
-  section { margin-bottom: 1rem; scroll-margin-top: 4rem; }
+  section { margin-bottom: 1rem; }
   h3 { margin-top: 0; }
   table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 0.5rem; }
   th, td { text-align: left; padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-weight: 500; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; background: var(--surface-2); }
 </style>

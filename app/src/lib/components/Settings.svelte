@@ -4,6 +4,7 @@
   import { fmtDate, fmtNumber, label, localISO, t } from "$lib/i18n";
   import { PlanRunner } from "$lib/plan.svelte";
   import LanguageSelect from "./LanguageSelect.svelte";
+  import ThemeSelect from "./ThemeSelect.svelte";
   import PlanPreview from "./PlanPreview.svelte";
   import RecordLocaleFields from "./RecordLocaleFields.svelte";
   import ReportView from "./ReportView.svelte";
@@ -71,6 +72,9 @@
     </div>
   {/if}
   {#if backup.error}<div class="error">{backup.error}</div>{/if}
+
+  <h2>{t("theme.title")}</h2>
+  <ThemeSelect />
 
   <h2>{t("language.title")}</h2>
   <LanguageSelect />

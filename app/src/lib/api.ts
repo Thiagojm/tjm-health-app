@@ -21,6 +21,8 @@ export type Action =
 export interface Recent {
   path: string;
   exists: boolean;
+  /** Names of the record's people; empty when its config is unreadable. */
+  people: string[];
 }
 
 export interface AppStateView {
@@ -31,6 +33,8 @@ export interface AppStateView {
   update_check: boolean;
   /** Saved UI language; `null` follows the OS. */
   ui_language: string | null;
+  /** Saved color theme (`light`/`dark`); `null` follows the OS. */
+  ui_theme: string | null;
 }
 
 export interface UpdateInfo {
@@ -326,6 +330,7 @@ export interface Change {
 
 export const api = {
   appState: () => invoke<AppStateView>("app_state"),
+  forgetRecent: (path: string) => invoke<void>("forget_recent", { path }),
   acceptNotices: () => invoke<void>("accept_notices"),
   inspectFolder: (path: string) => invoke<FolderInfo>("inspect_folder", { path }),
   suggestId: (name: string) => invoke<string>("suggest_id", { name }),
@@ -372,6 +377,8 @@ export const api = {
   updateInstall: () => invoke<void>("update_install"),
   setUpdateCheck: (enabled: boolean) => invoke<void>("set_update_check", { enabled }),
   setUiLanguage: (lang: string) => invoke<void>("set_ui_language", { lang }),
+  /** `system` clears the saved choice. */
+  setUiTheme: (theme: string) => invoke<void>("set_ui_theme", { theme }),
   onRecordChanged: (f: (c: Change) => void): Promise<UnlistenFn> =>
     listen<Change>("record-changed", (e) => f(e.payload)),
 };
