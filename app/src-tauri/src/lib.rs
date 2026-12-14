@@ -85,6 +85,7 @@ pub fn run() {
             updater::update_install,
             updater::set_update_check,
             commands::set_ui_language,
+            commands::set_ui_theme,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

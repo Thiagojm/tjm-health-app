@@ -458,15 +458,15 @@
     <PromptNote language={info.config?.record.language} />
     <Recommendations {data} {prompt} onopen={open} {onseen} />
   {:else if tab === "labs"}
-    <Labs panels={data.labs} onopen={open} />
+    <Labs panels={data.labs} onopen={open} onstart={() => go("start")} />
   {:else if tab === "measurements"}
-    <Measurements charts={data.measurements} />
+    <Measurements charts={data.measurements} onstart={() => go("start")} />
   {:else if comparing && compare}
     <CompareView newer={compare[0]} older={compare[1]} onopen={open} onback={() => (compare = null)} />
   {:else if tab === "imaging"}
-    <Imaging items={data.imaging} onopen={open} oncompare={(newer, older) => (compare = [newer, older])} />
+    <Imaging items={data.imaging} onopen={open} oncompare={(newer, older) => (compare = [newer, older])} onstart={() => go("start")} />
   {:else if tab === "timeline"}
-    <Timeline items={data.timeline} onopen={open} />
+    <Timeline items={data.timeline} onopen={open} onstart={() => go("start")} />
   {/if}
   {#if error}<div class="error">{error}</div>{/if}
 </main>

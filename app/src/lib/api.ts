@@ -33,6 +33,8 @@ export interface AppStateView {
   update_check: boolean;
   /** Saved UI language; `null` follows the OS. */
   ui_language: string | null;
+  /** Saved color theme (`light`/`dark`); `null` follows the OS. */
+  ui_theme: string | null;
 }
 
 export interface UpdateInfo {
@@ -375,6 +377,8 @@ export const api = {
   updateInstall: () => invoke<void>("update_install"),
   setUpdateCheck: (enabled: boolean) => invoke<void>("set_update_check", { enabled }),
   setUiLanguage: (lang: string) => invoke<void>("set_ui_language", { lang }),
+  /** `system` clears the saved choice. */
+  setUiTheme: (theme: string) => invoke<void>("set_ui_theme", { theme }),
   onRecordChanged: (f: (c: Change) => void): Promise<UnlistenFn> =>
     listen<Change>("record-changed", (e) => f(e.payload)),
 };

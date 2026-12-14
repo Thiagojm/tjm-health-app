@@ -13,6 +13,7 @@ import {
 import { SVGRenderer } from "echarts/renderers";
 import type { AnalyteSeries, MetricChart, Point } from "./api";
 import { fmtDate, fmtNumber, label, named, t } from "./i18n";
+import { theme } from "./theme.svelte";
 
 echarts.use([
   LineChart,
@@ -54,6 +55,8 @@ function alpha(hex: string, a: number): string {
 
 /** Chart colors resolved from the design tokens in `app.css` (spec §4.6). */
 export function chartTheme() {
+  // Read the theme so a template that builds an option re-runs on an OS switch.
+  void theme.dark;
   const css = typeof document === "undefined" ? null : getComputedStyle(document.documentElement);
   const v = (name: string, fallback: string) => css?.getPropertyValue(name).trim() || fallback;
   const brand = v("--brand-600", FALLBACK.brand);

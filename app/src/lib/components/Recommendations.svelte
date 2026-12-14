@@ -2,7 +2,9 @@
   import type { ActionView, PersonData, Prompt } from "$lib/api";
   import { fmtDate, label, localISO, t } from "$lib/i18n";
   import { recBlock, urgentActions, type RecKind } from "$lib/recommendations";
+  import { NAV_ICON } from "$lib/icons";
   import CopyPrompt from "./CopyPrompt.svelte";
+  import EmptyState from "./EmptyState.svelte";
 
   let {
     data,
@@ -70,7 +72,7 @@
         <p class="muted">{t("recommendations.none_open")}</p>
       {/if}
     {:else}
-      <p class="muted">{t("recommendations.none_kind")}</p>
+      <EmptyState compact icon={NAV_ICON.recommendations} title={t("empty.recommendations.title")}>{t("recommendations.none_kind")}</EmptyState>
     {/if}
   </section>
 {/each}

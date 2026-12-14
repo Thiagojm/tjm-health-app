@@ -112,8 +112,11 @@
   .small { font-size: 0.85rem; }
 
   @media print {
-    :global(header), :global(nav), :global(footer), :global(.alerts), :global(.dropzone), .no-print { display: none !important; }
-    :global(body), :global(main.page) { background: #fff !important; color: #000 !important; margin: 0; padding: 0; max-width: none; }
+    :global(header), :global(nav), :global(footer), :global(.alerts), :global(.dropzone), :global(.sidebar), :global(.topbar), .no-print { display: none !important; }
+    /* Dark tokens never print (spec R14). */
+    :global(:root), :global(:root[data-theme="dark"]) { color-scheme: light; background: #fff !important; }
+    :global(.shell) { display: block !important; }
+    :global(html), :global(body), :global(main.page) { background: #fff !important; color: #000 !important; margin: 0; padding: 0; max-width: none; }
     .summary { border: none; padding: 0; color: #000; }
     .summary :global(*) { color: #000 !important; background: transparent !important; }
     th, td, .summary :global(th), .summary :global(td) { border-color: #000 !important; }

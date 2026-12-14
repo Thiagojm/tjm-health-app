@@ -30,6 +30,9 @@ pub struct AppState {
     /// UI language chosen in Settings (`pt-BR` or `en`); `None` follows the
     /// OS language (roadmap phase 4 spec R9).
     pub ui_language: Option<String>,
+    /// Color theme chosen in Settings (`light` or `dark`); `None` follows the
+    /// OS setting (visual redesign spec R13).
+    pub ui_theme: Option<String>,
 }
 
 /// What the user set on a person's onboarding checklist (roadmap phase 2
@@ -54,6 +57,7 @@ impl Default for AppState {
             seen_prompts: BTreeMap::new(),
             onboarding: BTreeMap::new(),
             ui_language: None,
+            ui_theme: None,
         }
     }
 }
@@ -119,6 +123,7 @@ mod tests {
             },
         );
         s.ui_language = Some("en".into());
+        s.ui_theme = Some("dark".into());
         s.save(&dir).unwrap();
         assert_eq!(AppState::load(&dir), s);
         fs::write(dir.join(FILE), "not json").unwrap();
@@ -146,5 +151,6 @@ mod tests {
         assert_eq!(s.recent, ["D:\\r"]);
         assert!(s.last_backup.is_empty() && s.seen_prompts.is_empty() && s.onboarding.is_empty());
         assert_eq!(s.ui_language, None);
+        assert_eq!(s.ui_theme, None);
     }
 }

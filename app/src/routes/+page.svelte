@@ -10,6 +10,7 @@
   import Shell from "$lib/components/Shell.svelte";
   import Alerts from "$lib/components/Alerts.svelte";
   import { update } from "$lib/update.svelte";
+  import { setTheme } from "$lib/theme.svelte";
 
   type Screen =
     | { name: "loading" }
@@ -26,6 +27,7 @@
   async function home() {
     app = await api.appState();
     setLocale(initialLocale(app.ui_language));
+    setTheme(app.ui_theme);
     screen = app.notices_accepted ? { name: "home" } : { name: "notices" };
     // The notices disclose the check, so it waits for them.
     if (app.notices_accepted) update.startup();

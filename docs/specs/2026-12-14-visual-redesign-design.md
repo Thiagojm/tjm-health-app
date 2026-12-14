@@ -36,7 +36,7 @@ Confirmed current state (repository, `main` at `4b2a9b7`):
 
 - Any change to features, record data, the record format, the method, or the alert rules. The only Rust change is the recent-records list (§4.8).
 - New screens or removed screens; every current view stays reachable.
-- A manual light/dark toggle in Settings (follow the OS only; a toggle can come later).
+- ~~A manual light/dark toggle in Settings.~~ Added during Phase 5 at the user's request (2026-12-14): Settings → Aparência offers Seguir o sistema / Claro / Escuro, saved in the app state (`ui_theme`) like the UI language.
 - Restructuring wizard logic (`CreateWizard`, `AdoptWizard`, `Upgrade`): they get the new styling and a step indicator, not new steps.
 - Mobile layouts below the window minimum (480 px).
 - Automated visual regression tests.
@@ -57,7 +57,7 @@ Confirmed current state (repository, `main` at `4b2a9b7`):
 | R10 | Empty states show an icon, a short explanation and, where one exists, the next action (for example Exames empty → explain `lab-results.csv` and link to Primeiros passos). | Opening an empty record shows the styled empty states in Exames, Imagem, Medidas, Linha do tempo, Overview lists. |
 | R11 | Alerts use a left color bar and an icon per level (info, warn, urgent). | Demo, read-only, urgent and backup alerts render with their icon and color. |
 | R12 | Wizards (`CreateWizard`, `AdoptWizard`) show a visual step indicator instead of only "Passo n de N" text. | The indicator marks done, current and upcoming steps; navigation logic unchanged. |
-| R13 | A dark theme applies automatically when the OS prefers dark (`prefers-color-scheme: dark`), including charts; it switches live when the OS setting changes. | Toggling the OS theme while the app is open restyles the UI and redraws charts; contrast of body text ≥ 4.5:1 in both themes. |
+| R13 | A dark theme applies automatically when the OS prefers dark (`prefers-color-scheme: dark`), including charts; it switches live when the OS setting changes. Settings can override it with Claro or Escuro (saved; "Seguir o sistema" restores the OS behavior). | Toggling the OS theme while the app is open restyles the UI and redraws charts; contrast of body text ≥ 4.5:1 in both themes. |
 | R14 | Printing the visit summary still produces black text on white in both themes. | Print preview of the summary in dark mode is black on white. |
 | R15 | Keyboard focus is visible on every interactive element (`:focus-visible` ring); sidebar items are buttons reachable by Tab. | Tabbing through the sidebar shows a focus ring on each item. |
 | R17 | Each recent record on Home shows the names of its people (from the record's config) as the main label, with the folder path below in muted text. If the config cannot be read, the folder name is the label. | A record with Ana and João shows "Ana, João" above its path; a missing folder shows its folder name and "não encontrado". |

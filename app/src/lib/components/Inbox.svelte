@@ -2,6 +2,7 @@
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { api, errorText, type CopyResult, type Prompt } from "$lib/api";
   import { t } from "$lib/i18n";
+  import { UI_ICON } from "$lib/icons";
   import CopyPrompt from "./CopyPrompt.svelte";
 
   let {
@@ -31,6 +32,7 @@
       error = errorText(e);
     }
   }
+  const UploadIcon = UI_ICON.upload;
 </script>
 
 <h2>{t("inbox.title")}</h2>
@@ -40,6 +42,7 @@
 </p>
 <p class="muted">{t("inbox.count.a", { count })} <code>inbox/</code> {t("inbox.count.b")}</p>
 <div class="drop" class:disabled={readOnly}>
+  <span class="ico" aria-hidden="true"><UploadIcon size={26} /></span>
   {#if readOnly}
     {t("inbox.read_only")}
   {:else}
@@ -66,7 +69,14 @@
 
 <style>
   .import { margin: 1rem 0; }
-  .drop { border: 2px dashed var(--line); border-radius: 10px; padding: 2rem; text-align: center; color: var(--muted); margin: 1rem 0; }
+  .drop {
+    display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+    border: 2px dashed var(--brand-100); border-radius: var(--radius-lg); background: var(--surface);
+    padding: 2rem; text-align: center; color: var(--muted); margin: 1rem 0;
+  }
+  .drop:not(.disabled):hover { border-color: var(--brand-600); background: var(--brand-50); }
+  .ico { display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: var(--brand-50); color: var(--brand-600); }
+  .drop.disabled .ico { background: var(--surface-2); color: var(--muted); }
   .drop div { margin-top: 0.75rem; }
   .drop.disabled { background: var(--surface-2); }
   .results li { padding: 0.15rem 0; font-size: 0.9rem; }

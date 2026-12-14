@@ -121,6 +121,7 @@ pub struct AppStateView {
     app_version: String,
     update_check: bool,
     ui_language: Option<String>,
+    ui_theme: Option<String>,
 }
 
 #[tauri::command]
@@ -155,6 +156,7 @@ pub fn app_state(app: AppHandle) -> Result<AppStateView, AppError> {
         app_version: app.package_info().version.to_string(),
         update_check: s.update_check,
         ui_language: s.ui_language,
+        ui_theme: s.ui_theme,
     })
 }
 
@@ -180,6 +182,26 @@ pub fn set_ui_language(app: AppHandle, lang: String) -> Result<(), AppError> {
     let dir = config_dir(&app)?;
     let mut s = AppState::load(&dir);
     s.ui_language = Some(lang);
+    s.save(&dir).map_err(AppError::from)
+}
+
+/// Saves the color theme chosen in Settings: `light`, `dark`, or `system`
+/// to follow the OS again (visual redesign spec R13).
+#[tauri::command]
+pub fn set_ui_theme(app: AppHandle, theme: String) -> Result<(), AppError> {
+    let value = match theme.as_str() {
+        "system" => None,
+        "light" | "dark" => Some(theme),
+        _ => {
+            return Err(
+                AppError::new("app.bad_theme", format!("tema não suportado: {theme}"))
+                    .with("theme", &theme),
+            );
+        }
+    };
+    let dir = config_dir(&app)?;
+    let mut s = AppState::load(&dir);
+    s.ui_theme = value;
     s.save(&dir).map_err(AppError::from)
 }
 

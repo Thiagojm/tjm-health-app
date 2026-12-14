@@ -3,8 +3,11 @@
 import {
   Activity,
   ArrowLeftRight,
+  Check,
   CirclePlay,
+  ClipboardList,
   FilePlus,
+  FileText,
   FlaskConical,
   FolderOpen,
   FolderSearch,
@@ -12,13 +15,19 @@ import {
   History,
   Inbox,
   Info,
+  Lightbulb,
   LayoutDashboard,
   ListChecks,
   ScanLine,
   Search,
+  SearchX,
   Settings,
   Siren,
+  Sparkles,
+  Stethoscope,
+  Syringe,
   TriangleAlert,
+  Upload,
   UserPlus,
   X,
   type LucideIcon as Icon,
@@ -57,4 +66,24 @@ export const ACTION_ICON = {
   open: FolderSearch,
   demo: CirclePlay,
   remove: X,
+} satisfies Record<string, Icon>;
+
+/** Icon of each timeline item kind (`TimelineItem.kind`). */
+export const KIND_ICON: Record<string, Icon> = {
+  lab: FlaskConical,
+  imaging: ScanLine,
+  visit: Stethoscope,
+  analysis: Sparkles,
+  procedure: Syringe,
+  other: FileText,
+};
+
+/** Icons of the Overview tiles, empty states and wizard steps. */
+export const UI_ICON = {
+  actions: ClipboardList,
+  problems: Stethoscope,
+  newLabs: Lightbulb,
+  noResults: SearchX,
+  upload: Upload,
+  done: Check,
 } satisfies Record<string, Icon>;
