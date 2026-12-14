@@ -65,6 +65,12 @@ code, pre { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; fon
 .num, table { font-variant-numeric: tabular-nums; }
 .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 
+/* Record layout (spec §4.3): sidebar width, narrower below 900 px. */
+:root { --sidebar-w: 232px; --topbar-h: 3.4rem; }
+@media (max-width: 900px) { :root { --sidebar-w: 64px; } }
+/* Scroll targets clear the sticky top bar. */
+[id^="panel-"], [id^="analyte-"], [id^="metric-"] { scroll-margin-top: calc(var(--topbar-h) + 1rem); }
+
 /* Buttons. */
 button {
   font: inherit; font-weight: 500; cursor: pointer; border-radius: var(--radius-sm); padding: 0.45rem 0.95rem;

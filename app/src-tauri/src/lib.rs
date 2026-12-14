@@ -53,6 +53,7 @@ pub fn run() {
         .manage(updater::Pending::default())
         .invoke_handler(tauri::generate_handler![
             commands::app_state,
+            commands::forget_recent,
             commands::accept_notices,
             commands::inspect_folder,
             commands::suggest_id,

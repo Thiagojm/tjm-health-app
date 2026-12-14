@@ -82,6 +82,12 @@ impl AppState {
         self.recent.insert(0, path.to_string());
         self.recent.truncate(MAX_RECENT);
     }
+
+    /// Drops `path` from the recent list (visual redesign spec R18); the
+    /// record itself is not touched.
+    pub fn remove_recent(&mut self, path: &str) {
+        self.recent.retain(|p| p != path);
+    }
 }
 
 #[cfg(test)]
@@ -118,6 +124,18 @@ mod tests {
         fs::write(dir.join(FILE), "not json").unwrap();
         assert_eq!(AppState::load(&dir), AppState::default());
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn remove_recent_keeps_the_others_in_order() {
+        let mut s = AppState::default();
+        for p in ["a", "b", "c"] {
+            s.add_recent(p);
+        }
+        s.remove_recent("b");
+        assert_eq!(s.recent, ["c", "a"]);
+        s.remove_recent("unknown");
+        assert_eq!(s.recent, ["c", "a"]);
     }
 
     #[test]

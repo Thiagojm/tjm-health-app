@@ -21,6 +21,8 @@ export type Action =
 export interface Recent {
   path: string;
   exists: boolean;
+  /** Names of the record's people; empty when its config is unreadable. */
+  people: string[];
 }
 
 export interface AppStateView {
@@ -326,6 +328,7 @@ export interface Change {
 
 export const api = {
   appState: () => invoke<AppStateView>("app_state"),
+  forgetRecent: (path: string) => invoke<void>("forget_recent", { path }),
   acceptNotices: () => invoke<void>("accept_notices"),
   inspectFolder: (path: string) => invoke<FolderInfo>("inspect_folder", { path }),
   suggestId: (name: string) => invoke<string>("suggest_id", { name }),

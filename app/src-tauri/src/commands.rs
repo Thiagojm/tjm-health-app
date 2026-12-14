@@ -108,6 +108,9 @@ fn remember(app: &AppHandle, path: &Path) {
 pub struct Recent {
     path: String,
     exists: bool,
+    /// Display names of the record's people (visual redesign spec R17);
+    /// empty when the config cannot be read.
+    people: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -128,9 +131,24 @@ pub fn app_state(app: AppHandle) -> Result<AppStateView, AppError> {
         recent: s
             .recent
             .into_iter()
-            .map(|p| Recent {
-                exists: Path::new(&p).join(".health/config.toml").is_file(),
-                path: p,
+            .map(|p| {
+                let exists = Path::new(&p).join(".health/config.toml").is_file();
+                let people = if exists {
+                    match plan::read_config(Path::new(&p)) {
+                        Ok(c) => c.people.into_values().map(|s| s.name).collect(),
+                        Err(e) => {
+                            log::debug!("recent record config unreadable: {e}");
+                            vec![]
+                        }
+                    }
+                } else {
+                    vec![]
+                };
+                Recent {
+                    exists,
+                    people,
+                    path: p,
+                }
             })
             .collect(),
         git_available: ops::git_available(),
@@ -138,6 +156,16 @@ pub fn app_state(app: AppHandle) -> Result<AppStateView, AppError> {
         update_check: s.update_check,
         ui_language: s.ui_language,
     })
+}
+
+/// Removes a record from the recent list without touching its folder
+/// (visual redesign spec R18).
+#[tauri::command]
+pub fn forget_recent(app: AppHandle, path: String) -> Result<(), AppError> {
+    let dir = config_dir(&app)?;
+    let mut s = AppState::load(&dir);
+    s.remove_recent(&path);
+    s.save(&dir).map_err(AppError::internal)
 }
 
 /// Saves the UI language chosen in Settings (roadmap phase 4 spec R9).
