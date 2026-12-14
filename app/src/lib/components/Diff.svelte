@@ -67,13 +67,13 @@
 
 <style>
   .toggle { font-size: 0.85rem; margin-top: 0.3rem; }
-  .diff { background: #fbfbfa; border: 1px solid var(--line); border-radius: 6px; padding: 0.5rem; max-height: 22rem; overflow: auto; margin: 0.4rem 0; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; }
+  .diff { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 0.5rem; max-height: 22rem; overflow: auto; margin: 0.4rem 0; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; }
   .side { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.5rem; }
   .cell { padding: 0 0.25rem; min-height: 1.2em; }
   .wide { grid-column: 1 / -1; }
-  .add { background: #e6f4ea; display: block; }
-  .del { background: #fbe9e9; display: block; }
-  .none { background: #f1f1ef; }
+  .add { background: var(--ok-soft); display: block; }
+  .del { background: var(--danger-soft); display: block; }
+  .none { background: var(--bg); }
   .hunk { color: var(--muted); display: block; }
   span { display: block; }
 </style>

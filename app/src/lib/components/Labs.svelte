@@ -76,8 +76,8 @@
   .top { justify-content: space-between; }
   .legend { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; font-size: 0.8rem; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-left: 0.5rem; }
-  .dot.hollow { border: 2px solid var(--accent); background: #fff; }
-  .band { display: inline-block; width: 18px; height: 10px; background: rgba(47, 111, 94, 0.18); margin-left: 0.5rem; }
+  .dot.hollow { border: 2px solid var(--accent); background: var(--surface); }
+  .band { display: inline-block; width: 18px; height: 10px; background: color-mix(in srgb, var(--brand-600) 18%, transparent); margin-left: 0.5rem; }
   .panels { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 0.75rem 0; font-size: 0.9rem; }
   .panels a { color: var(--accent); }
   .analyte { margin-bottom: 1rem; }

@@ -1,57 +1,149 @@
+/* Design tokens and global styles (visual redesign spec §4.1). Components
+   use these custom properties only; no color literals outside print rules. */
 :root {
-  --bg: #f7f7f5;
-  --panel: #ffffff;
-  --text: #1d1d1b;
-  --muted: #6b6b66;
-  --line: #e2e1dc;
-  --accent: #2f6f5e;
-  --accent-soft: #e5f0ec;
-  --warn: #8a5a00;
-  --warn-soft: #fff4dc;
-  --danger: #a12a2a;
-  --danger-soft: #fbe9e9;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Brand: the app icon teal. */
+  --brand-700: #0b4b4e;
+  --brand-600: #0e5f63;
+  --brand-500: #14787d;
+  --brand-100: #ddf0ef;
+  --brand-50: #eef7f6;
+
+  /* Surfaces and text. */
+  --bg: #f4f7f8;
+  --surface: #ffffff;
+  --surface-2: #f8fafb;
+  --text: #14212b;
+  --muted: #5b6b75;
+  --line: #e1e8ec;
+  --line-strong: #cdd8de;
+  --on-brand: #ffffff;
+
+  /* Status pairs (foreground / soft background). */
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --warn: #9a5b00;
+  --warn-soft: #fff4db;
+  --ok: #1f7a4d;
+  --ok-soft: #e6f4ec;
+  --info: #1f5fa8;
+  --info-soft: #e7f0fa;
+  --ai: #6b3fa0;
+  --ai-soft: #f1eaf8;
+  --highlight: #fde68a;
+
+  /* Shape and depth. */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.04);
+  --shadow-md: 0 4px 12px rgb(16 24 40 / 0.08);
+  --focus: 0 0 0 3px rgb(20 120 125 / 0.35);
+
+  /* Aliases kept for components not yet migrated. */
+  --panel: var(--surface);
+  --accent: var(--brand-600);
+  --accent-soft: var(--brand-50);
+
+  font-family: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 15px;
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
+
 * { box-sizing: border-box; }
 body { margin: 0; }
-h1 { font-size: 1.5rem; margin: 0 0 0.75rem; }
-h2 { font-size: 1.15rem; margin: 1.25rem 0 0.5rem; }
-h3 { font-size: 1rem; margin: 1rem 0 0.4rem; }
+
+/* Typography. */
+h1 { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 0.75rem; }
+h2 { font-size: 1.1rem; font-weight: 620; margin: 1.25rem 0 0.5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin: 1rem 0 0.4rem; }
 p { margin: 0.4rem 0; }
+a { color: var(--brand-500); }
 code, pre { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.85rem; }
+.num, table { font-variant-numeric: tabular-nums; }
+.eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+/* Buttons. */
 button {
-  font: inherit; cursor: pointer; border-radius: 6px; padding: 0.45rem 0.9rem;
-  border: 1px solid var(--line); background: var(--panel); color: var(--text);
+  font: inherit; font-weight: 500; cursor: pointer; border-radius: var(--radius-sm); padding: 0.45rem 0.95rem;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--text);
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  transition: background-color 0.12s, border-color 0.12s, color 0.12s, box-shadow 0.12s;
 }
-button:hover:not(:disabled) { border-color: var(--accent); }
+button:hover:not(:disabled) { border-color: var(--brand-500); background: var(--brand-50); }
 button:disabled { opacity: 0.5; cursor: default; }
-button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-button.link { border: none; background: none; color: var(--accent); padding: 0; text-decoration: underline; }
-input[type="text"], input[type="email"], select {
-  font: inherit; padding: 0.4rem 0.55rem; border: 1px solid var(--line); border-radius: 6px;
-  background: var(--panel); color: var(--text); min-width: 18rem;
+button.primary { background: var(--brand-600); border-color: var(--brand-600); color: var(--on-brand); }
+button.primary:hover:not(:disabled) { background: var(--brand-700); border-color: var(--brand-700); }
+button.ghost { border-color: transparent; background: transparent; }
+button.ghost:hover:not(:disabled) { background: var(--brand-50); border-color: transparent; }
+button.danger { color: var(--danger); border-color: var(--danger); }
+button.danger:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger); }
+button.icon-btn { padding: 0.4rem; width: 2.25rem; height: 2.25rem; }
+button.link {
+  border: none; background: none; color: var(--brand-500); padding: 0; display: inline;
+  text-decoration: underline; text-underline-offset: 2px; font-weight: inherit;
 }
-label.field { display: block; margin: 0.6rem 0; }
-label.field > span { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.2rem; }
+button.link:hover:not(:disabled) { background: none; color: var(--brand-700); }
+
+/* Form controls. */
+input[type="text"], input[type="email"], input[type="search"], select, textarea {
+  font: inherit; padding: 0.5rem 0.7rem; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text); min-width: 18rem;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+input[type="text"]:hover, input[type="email"]:hover, input[type="search"]:hover, select:hover, textarea:hover { border-color: var(--brand-500); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--brand-500); box-shadow: var(--focus); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--brand-600); }
+label.field { display: block; margin: 0.75rem 0; }
+label.field > span { display: block; font-size: 0.85rem; font-weight: 500; color: var(--muted); margin-bottom: 0.25rem; }
 /* A field whose label sits next to a Tip ("?"); the tip text wraps below them. */
-div.field { margin: 0.6rem 0; }
-.field-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.4rem; margin-bottom: 0.2rem; }
-.field-head > label, .field-head > .label { font-size: 0.85rem; color: var(--muted); }
+div.field { margin: 0.75rem 0; }
+.field-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.4rem; margin-bottom: 0.25rem; }
+.field-head > label, .field-head > .label { font-size: 0.85rem; font-weight: 500; color: var(--muted); }
 details.advanced { margin: 0.75rem 0; }
 details.advanced > summary { cursor: pointer; color: var(--muted); }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem 1.5rem; }
-.page { max-width: 860px; margin: 0 auto; padding: 1.5rem 1.5rem 4rem; }
+
+/* Focus: visible ring for keyboard users on every control. */
+:focus-visible { outline: none; box-shadow: var(--focus); }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: none; box-shadow: var(--focus); }
+
+/* Cards (`.panel` is the old name, kept as an alias). */
+.card, .panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md);
+  padding: 1.25rem 1.5rem; box-shadow: var(--shadow-sm);
+}
+
+/* Layout helpers. */
+.page { max-width: 860px; margin: 0 auto; padding: 1.75rem 1.5rem 4rem; }
 .row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
 .actions { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1.25rem; }
 .muted { color: var(--muted); font-size: 0.9rem; }
-.error { background: var(--danger-soft); color: var(--danger); border-radius: 6px; padding: 0.6rem 0.8rem; margin: 0.6rem 0; }
-.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 0.6rem 0.8rem; margin: 0.6rem 0; }
-.ok { background: var(--accent-soft); color: var(--accent); border-radius: 6px; padding: 0.6rem 0.8rem; margin: 0.6rem 0; }
-.badge { display: inline-block; font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--line); color: var(--text); white-space: nowrap; }
+
+/* Callouts: soft background with a status bar on the left. */
+.error, .warn, .ok, .info {
+  border-radius: var(--radius-sm); padding: 0.65rem 0.9rem; margin: 0.6rem 0; border-left: 4px solid currentColor;
+}
+.error { background: var(--danger-soft); color: var(--danger); }
+.warn { background: var(--warn-soft); color: var(--warn); }
+.ok { background: var(--ok-soft); color: var(--ok); }
+.info { background: var(--info-soft); color: var(--info); }
+
+/* Badges: soft status pills. */
+.badge {
+  display: inline-block; font-size: 0.75rem; font-weight: 550; padding: 0.1rem 0.55rem; border-radius: 999px;
+  background: var(--bg); color: var(--muted); white-space: nowrap;
+}
 .badge.conflict, .badge.restore { background: var(--warn-soft); color: var(--warn); }
-.badge.create, .badge.replace, .badge.append-rows, .badge.merge { background: var(--accent-soft); color: var(--accent); }
+.badge.create, .badge.replace, .badge.append-rows, .badge.merge { background: var(--brand-50); color: var(--brand-600); }
+
+/* Tables. */
+table { border-collapse: collapse; }
+th { color: var(--muted); font-weight: 550; background: var(--surface-2); }
+tbody tr:hover > td { background: var(--surface-2); }
+
 ul.plain { list-style: none; padding: 0; margin: 0; }
+
+/* Scrollbars. */
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }

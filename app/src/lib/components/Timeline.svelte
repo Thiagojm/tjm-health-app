@@ -34,5 +34,5 @@
   .date { color: var(--muted); font-variant-numeric: tabular-nums; }
   .small { font-size: 0.85rem; }
   .badge { margin-right: 0.35rem; }
-  .badge.kind-analysis { background: #efe6f7; color: #6c3483; }
+  .badge.kind-analysis { background: var(--ai-soft); color: var(--ai); }
 </style>

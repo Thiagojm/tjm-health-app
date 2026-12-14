@@ -68,7 +68,7 @@
   .import { margin: 1rem 0; }
   .drop { border: 2px dashed var(--line); border-radius: 10px; padding: 2rem; text-align: center; color: var(--muted); margin: 1rem 0; }
   .drop div { margin-top: 0.75rem; }
-  .drop.disabled { background: #f0f0ee; }
+  .drop.disabled { background: var(--surface-2); }
   .results li { padding: 0.15rem 0; font-size: 0.9rem; }
   .results li.err { color: var(--danger); }
 </style>

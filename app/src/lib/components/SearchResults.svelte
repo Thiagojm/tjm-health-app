@@ -59,6 +59,6 @@
   .hit:disabled { cursor: default; opacity: 1; }
   .meta { display: flex; gap: 0.75rem; color: var(--muted); font-size: 0.85rem; }
   .snippet { overflow-wrap: anywhere; }
-  mark { background: #fde68a; color: inherit; padding: 0 1px; border-radius: 2px; }
+  mark { background: var(--highlight); color: inherit; padding: 0 1px; border-radius: 2px; }
   .small { font-size: 0.8rem; }
 </style>

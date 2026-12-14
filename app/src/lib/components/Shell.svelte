@@ -466,5 +466,5 @@
   nav button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; }
   nav button.active { border-bottom-color: var(--accent); color: var(--accent); }
   main.wide { max-width: 1100px; }
-  .dropzone { position: fixed; inset: 0; background: rgba(47, 111, 94, 0.15); border: 4px dashed var(--accent); display: grid; place-items: center; font-size: 1.4rem; color: var(--accent); pointer-events: none; }
+  .dropzone { position: fixed; inset: 0; background: color-mix(in srgb, var(--brand-600) 15%, transparent); border: 4px dashed var(--accent); display: grid; place-items: center; font-size: 1.4rem; color: var(--accent); pointer-events: none; }
 </style>

@@ -155,15 +155,15 @@
   .summary-bar { display: flex; justify-content: flex-end; margin-bottom: 0.75rem; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
   section.panel { margin-bottom: 1rem; }
-  .new-labs { justify-content: space-between; background: #eef5f2; }
+  .new-labs { justify-content: space-between; background: var(--brand-50); }
   .grid section.panel { margin-bottom: 0; }
   h2 { margin-top: 0; }
   .list li { padding: 0.45rem 0; border-bottom: 1px solid var(--line); }
   .list li:last-child { border-bottom: none; }
   .small { font-size: 0.85rem; }
   .late, .urgent { color: var(--danger); font-weight: 600; }
-  .badge.origin-ai { background: #efe6f7; color: #6c3483; }
-  .badge.origin-clinician { background: #e3edf9; color: #1f4e89; }
+  .badge.origin-ai { background: var(--ai-soft); color: var(--ai); }
+  .badge.origin-clinician { background: var(--info-soft); color: var(--info); }
   .badge.active { background: var(--danger-soft); color: var(--danger); }
   .badge.monitoring { background: var(--warn-soft); color: var(--warn); }
   .analysis { max-height: 28rem; overflow: auto; border-top: 1px solid var(--line); padding-top: 0.5rem; }
