@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { ActionView, PersonData, Prompt } from "$lib/api";
+  import { api, errorText, type ActionView, type PersonData, type Prompt } from "$lib/api";
+  import { linkParts } from "$lib/markdown";
   import { fmtDate, label, localISO, t } from "$lib/i18n";
   import { recBlock, urgentActions, type RecKind } from "$lib/recommendations";
   import { NAV_ICON } from "$lib/icons";
@@ -20,6 +21,12 @@
   } = $props();
 
   const urgent = $derived(urgentActions(data));
+  let linkError = $state("");
+
+  function openLink(url: string) {
+    linkError = "";
+    api.openExternal(url).catch((x) => (linkError = errorText(x)));
+  }
   const blocks = $derived(
     (["prevention", "specific"] as RecKind[]).map((k) => recBlock(data, k, localISO())),
   );
@@ -34,11 +41,12 @@
       {#if a.due} · <span class:late={a.overdue}>{t("overview.due", { date: fmtDate(a.due) })}{a.overdue ? t("overview.late") : ""}</span>{/if}
       {#if a.source} · <button class="link" onclick={() => a.source && onopen(a.source)}>{t("common.source")}</button>{/if}
     </div>
-    {#if a.notes}<div class="small notes">{a.notes}</div>{/if}
+    {#if a.notes}<div class="small notes">{#each linkParts(a.notes) as part}{#if part.url}<a href={part.url} title={part.url} onclick={(e) => { e.preventDefault(); openLink(part.url!); }}>{part.text}</a>{:else}{part.text}{/if}{/each}</div>{/if}
   </li>
 {/snippet}
 
 <div class="warn">{t("recommendations.disclaimer")}</div>
+{#if linkError}<div class="error">{linkError}</div>{/if}
 
 {#if urgent.length}
   <section class="panel urgent-block">
@@ -88,7 +96,8 @@
   .list li { padding: 0.45rem 0; border-bottom: 1px solid var(--line); }
   .list li:last-child { border-bottom: none; }
   .small { font-size: 0.85rem; }
-  .notes { margin-top: 0.2rem; }
+  .notes { margin-top: 0.2rem; overflow-wrap: anywhere; }
+  .notes a { color: var(--accent); }
   .late, .urgent { color: var(--danger); font-weight: 600; }
   .badge.stale { background: var(--warn-soft); color: var(--warn); margin-left: 0.4rem; }
 </style>

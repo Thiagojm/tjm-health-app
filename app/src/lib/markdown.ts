@@ -41,3 +41,26 @@ export function classifyLink(docPath: string, href: string): LinkTarget {
   if (!path) return { kind: "invalid" };
   return path.toLowerCase().endsWith(".md") ? { kind: "document", path } : { kind: "file", path };
 }
+
+export type TextPart = { text: string; url?: string };
+
+/**
+ * Splits plain text (an action's notes) into text and links: `http(s)://` URLs, and
+ * DOIs (`doi:10.…` or a bare `10.xxxx/…`) as `https://doi.org/…`. Trailing punctuation
+ * stays in the text.
+ */
+export function linkParts(text: string): TextPart[] {
+  const re = /https?:\/\/[^\s<>"]+|(?:doi:\s?)?\b10\.\d{4,9}\/[^\s<>"]+/gi;
+  const parts: TextPart[] = [];
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    const raw = m[0].replace(/[.,;:!?)\]]+$/, "");
+    const start = m.index!;
+    if (start > last) parts.push({ text: text.slice(last, start) });
+    const url = /^https?:/i.test(raw) ? raw : "https://doi.org/" + raw.replace(/^doi:\s?/i, "");
+    parts.push({ text: raw, url });
+    last = start + raw.length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) });
+  return parts;
+}
