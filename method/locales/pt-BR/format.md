@@ -105,7 +105,7 @@ id,created,action,category,priority,due,status,origin,source,problem_id,notes
 | `origin` | `ai` (sugerida em uma análise ou achado urgente de um laudo), `user` ou `clinician` (pedida em consulta). |
 | `source` | Caminho que deve existir. Obrigatório quando `origin` = `ai`, e então aponta para `analyses/` ou `exams/`. |
 | `problem_id` | Vazio ou um `id` de `problems.csv`. |
-| `notes` | Texto livre (nível de evidência ou diretriz, nas sugestões da IA; nas recomendações, `Motivo: <dados do registro>. Fonte: <diretriz, ano>.`). |
+| `notes` | Texto livre (nível de evidência ou diretriz, nas sugestões da IA; nas recomendações, `Motivo: <dados do registro>. Fonte: <organização, título, ano, grau, DOI ou link>.`). |
 
 ## `analyses/YYYY-MM-DD_<tema>.md`
 

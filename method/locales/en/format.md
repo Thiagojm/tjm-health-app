@@ -105,7 +105,7 @@ id,created,action,category,priority,due,status,origin,source,problem_id,notes
 | `origin` | `ai` (suggested in an analysis or an urgent finding of a report), `user`, or `clinician` (ordered at a visit). |
 | `source` | Path that must exist. Required when `origin` = `ai`, and then it points to `analyses/` or `exams/`. |
 | `problem_id` | Empty or an `id` from `problems.csv`. |
-| `notes` | Free text (level of evidence or guideline, in AI suggestions; in recommendations, `Reason: <record data>. Source: <guideline, year>.`). |
+| `notes` | Free text (level of evidence or guideline, in AI suggestions; in recommendations, `Reason: <record data>. Source: <organization, title, year, grade, DOI or link>.`). |
 
 ## `analyses/YYYY-MM-DD_<topic>.md`
 

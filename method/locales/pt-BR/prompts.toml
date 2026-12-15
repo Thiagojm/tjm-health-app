@@ -12,7 +12,7 @@ label = "Entrevista"
 when = "Para preencher o prontuário pela primeira vez: dados pessoais, histórico, família, medicações, alergias e hábitos."
 expect = "O agente faz poucas perguntas por vez, escreve cada bloco nos arquivos e mostra um resumo antes de salvar."
 sections = ["Interview"]
-text = "Vamos preencher o prontuário de {{name}} (people/{{person}}/). Siga a seção Interview do AGENTS.md: blocos curtos, poucas perguntas por vez, e mostre o resumo antes de salvar."
+text = "Vamos preencher o prontuário de {{name}} (people/{{person}}/). Siga a seção Interview do AGENTS.md: veja primeiro o que já está preenchido, depois blocos curtos, poucas perguntas por vez, e mostre o resumo antes de salvar."
 
 [[prompt]]
 key = "import_inbox"
@@ -28,10 +28,10 @@ text = "Importe os arquivos da pasta inbox/ para o prontuário de {{name}} (peop
 key = "analysis"
 group = "start"
 label = "Análise"
-when = "Depois de importar exames novos, ou quando quiser uma revisão do prontuário."
-expect = "Um arquivo em analyses/ que separa fatos de interpretação, e as sugestões registradas como pendências."
-sections = ["Analysis"]
-text = "Faça uma análise do prontuário de {{name}} (people/{{person}}/) seguindo a seção Analysis do AGENTS.md: separe fatos de interpretação, cite datas, valores e fontes, e registre cada sugestão em actions.csv com origin ai."
+when = "Depois de importar exames novos, ou quando quiser entender os resultados e as tendências do prontuário."
+expect = "Um arquivo em analyses/ que separa fatos de interpretação, com a fonte e o nível de evidência de cada sugestão. Rastreamentos, vacinas e acompanhamento por especialidade ficam para as recomendações."
+sections = ["Analysis", "Evidence"]
+text = "Faça uma análise do prontuário de {{name}} (people/{{person}}/) seguindo as seções Analysis e Evidence do AGENTS.md: interprete os resultados e as tendências, separe fatos de interpretação, cite datas, valores e arquivos, e apoie cada sugestão em diretriz ou revisão sistemática atual, com a citação ao lado (organização ou autores, título, ano, nível de evidência e DOI ou link). Não repita pendências que já existem em actions.csv. Se faltarem rastreamentos ou acompanhamento por especialidade, diga qual recomendação rodar em vez de listá-los aqui."
 
 [[prompt]]
 key = "interview_resume"
@@ -74,21 +74,21 @@ text = "Vou a uma consulta com {{name}} (people/{{person}}/). Siga a seção Pre
 key = "recommend_prevention"
 group = "routine"
 label = "Recomendações de prevenção e checkup"
-when = "Para saber quais rastreamentos, vacinas e exames de rotina cabem na idade, no sexo e no histórico, ou para atualizar essa lista."
-before = "Se o seu agente puder pesquisar na web, deixe a pesquisa ativada para ele conferir as diretrizes atuais."
-expect = "Um arquivo analyses/AAAA-MM-DD_prevention.md com as fontes citadas e cada recomendação registrada como pendência, com o motivo e a fonte. Nada é salvo antes do seu OK."
-sections = ["Recommendations", "Privacy"]
-text = "Faça as recomendações de prevenção e checkup de {{name}} (people/{{person}}/), seguindo a seção Recommendations do AGENTS.md com kind prevention. Use diretrizes atuais e cite organização, título e ano de cada fonte. Se pesquisar na web, siga também a seção Privacy: envie só idade, sexo e condições, nunca nomes ou documentos. Se já houver recomendações desse tipo, diga o que manter, atualizar ou dispensar. Mostre o resumo e espere o meu OK antes de salvar."
+when = "Para saber quais rastreamentos, vacinas e exames de rotina cabem na idade, no sexo e nos fatores de risco, ou para atualizar essa lista."
+before = "Se o seu agente puder pesquisar na web, deixe a pesquisa ativada: sem ela, as fontes saem marcadas como não verificadas."
+expect = "Um arquivo analyses/AAAA-MM-DD_prevention.md com a citação ao lado de cada recomendação (organização, título, ano, força da recomendação, DOI ou link) e cada recomendação registrada como pendência, com o motivo e a fonte. Nada é salvo antes do seu OK."
+sections = ["Recommendations", "Evidence", "Privacy"]
+text = "Faça as recomendações de prevenção e checkup de {{name}} (people/{{person}}/), seguindo as seções Recommendations (kind prevention) e Evidence do AGENTS.md: rastreamentos, vacinas e checkup pela idade e pelo sexo, ajustados pelos fatores de risco do prontuário. Pesquise as diretrizes atuais do país e as internacionais de referência e, quando não houver diretriz, revisões sistemáticas; confira se cada uma é a versão mais recente e informe o grau de recomendação e a certeza da evidência. Coloque ao lado de cada recomendação a sua citação (organização ou autores, título, ano, grau e DOI ou link), no arquivo e nas notas da pendência. Na pesquisa, envie só faixa etária, sexo e condições (seção Privacy). Não repita o que já está nas recomendações específicas nem nas pendências abertas, e diga o que manter, atualizar ou dispensar das recomendações anteriores. Mostre o resumo e espere o meu OK antes de salvar."
 
 [[prompt]]
 key = "recommend_specific"
 group = "routine"
 label = "Recomendações específicas"
-when = "Para saber qual acompanhamento os problemas, o histórico e os exames pedem, por especialidade, ou para atualizar essa lista."
-before = "Se o seu agente puder pesquisar na web, deixe a pesquisa ativada para ele conferir as diretrizes atuais."
-expect = "Um arquivo analyses/AAAA-MM-DD_specific.md com as fontes citadas e cada recomendação registrada como pendência, com o motivo e a fonte. Nada é salvo antes do seu OK."
-sections = ["Recommendations", "Privacy"]
-text = "Faça as recomendações específicas de {{name}} (people/{{person}}/), seguindo a seção Recommendations do AGENTS.md com kind specific: acompanhamento dos problemas, do histórico pessoal e familiar e dos exames, por especialidade. Use diretrizes atuais e cite organização, título e ano de cada fonte. Se pesquisar na web, siga também a seção Privacy: envie só idade, sexo e condições, nunca nomes ou documentos. Se já houver recomendações desse tipo, diga o que manter, atualizar ou dispensar. Mostre o resumo e espere o meu OK antes de salvar."
+when = "Para saber qual acompanhamento os problemas, os exames alterados e as medicações pedem, por especialidade, ou para atualizar essa lista."
+before = "Se o seu agente puder pesquisar na web, deixe a pesquisa ativada: sem ela, as fontes saem marcadas como não verificadas."
+expect = "Um arquivo analyses/AAAA-MM-DD_specific.md com a citação ao lado de cada recomendação (organização, título, ano, força da recomendação, DOI ou link) e cada recomendação registrada como pendência, com o motivo e a fonte. Nada é salvo antes do seu OK."
+sections = ["Recommendations", "Evidence", "Privacy"]
+text = "Faça as recomendações específicas de {{name}} (people/{{person}}/), seguindo as seções Recommendations (kind specific) e Evidence do AGENTS.md: acompanhamento, por especialidade, do que a pessoa já tem — problemas, sequelas do histórico, exames alterados ou limítrofes e a monitorização que as medicações pedem. Pesquise as diretrizes atuais das sociedades médicas do país e as internacionais de referência e, quando não houver diretriz, revisões sistemáticas; confira se cada uma é a versão mais recente e informe o grau de recomendação e a certeza da evidência. Coloque ao lado de cada recomendação a sua citação (organização ou autores, título, ano, grau e DOI ou link), no arquivo e nas notas da pendência. Na pesquisa, envie só faixa etária, sexo e condições (seção Privacy). Não repita o que já está nas recomendações de prevenção nem nas pendências abertas, e diga o que manter, atualizar ou dispensar das recomendações anteriores. Mostre o resumo e espere o meu OK antes de salvar."
 
 [[prompt]]
 key = "fix_validation"

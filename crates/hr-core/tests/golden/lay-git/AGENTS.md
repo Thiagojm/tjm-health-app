@@ -56,11 +56,11 @@ Files in `inbox/` may have been copied there by the app; the user's original sta
 
 ## Interview
 
-Short thematic blocks, in order: personal data and attending physicians → past history → family history → medications, supplements, allergies, vaccines → habits and current measurements. Ask a few questions at a time. At the end of each block write the corresponding file(s), add known conditions to `problems.csv`, update `timeline.md` for dated events, validate, show the summary, and follow **Saving changes**.
+Short thematic blocks, in order: personal data and attending physicians → past history → family history → medications, supplements, allergies, vaccines → habits and current measurements. Before asking anything, read the person's existing files and list what is already filled; never ask again about items that are already filled, unless the user wants to review them. Ask a few questions at a time. At the end of each block write the corresponding file(s), add known conditions to `problems.csv`, update `timeline.md` for dated events, append dated measurement values to `measurements.csv` as in **Recording measurements**, validate, show the summary, and follow **Saving changes**.
 
 When the user asks for a single block, do only that block: write its file(s), show the summary, follow **Saving changes**, and stop.
 
-To resume an interview, read the person's existing files first and list what is already filled. Continue from the first incomplete block. Never ask again about items that are already filled, unless the user wants to review them.
+To resume an interview, continue from the first incomplete block.
 
 ## Recording a visit
 
@@ -104,38 +104,54 @@ Use `urgent` only for this; it is never a way to rank ordinary suggestions.
 - `people/<id>/problems.csv` lists active problems and findings under follow-up; `people/<id>/actions.csv` lists pending items (screenings, exams, visits, medication reviews, lifestyle goals), including AI suggestions. Formats: `.health/docs/format.md`.
 - `priority` of an action: `urgent` (only for **Urgent findings**), `high`, `medium`, or `low`.
 - `origin` of an action: `ai` (suggested in an analysis, or an urgent finding from a report; `source` must point into `analyses/` or `exams/`), `user`, or `clinician` (ordered at a visit).
+- **One item, one row.** Before adding an action, look for an open action (any `origin`) for the same exam, visit, vaccine, or goal. If one exists, do not add another: mention it in the summary and, if your suggestion changes its due date, priority, or reason, propose that change.
 - **Never change the `status` of an action without the user's confirmation.**
 - Keep `00-clinical-summary.md` as a narrative consistent with `problems.csv` and `actions.csv`.
 
 ## Analysis
 
+An analysis interprets the record: results, trends, and how they relate to the problems and medications. Screening, vaccines, check-ups, and the follow-up plan of each problem by specialty belong to **Recommendations**; when the analysis shows that one of those is missing or outdated, say so and suggest running the matching recommendation instead of listing it here.
+
 - Write each analysis to `people/<id>/analyses/YYYY-MM-DD_<topic>.md` from `templates/analysis.md`, keeping its sections and its disclaimer.
 - Separate **recorded fact** from **interpretation**.
 - Cite dates and values (and the source file) in every comparison or trend.
 - Flag what needs in-person evaluation or a specialist.
-- State the level of evidence and the guideline or source for each suggestion.
+- Support each suggestion as in **Evidence**: the source, its year, and its level of evidence.
 - Mirror every suggestion as an `actions.csv` row with `origin` = `ai`, `status` = `open`, and `source` pointing to the analysis file.
 - If the analysis finds a critical value or a finding that needs prompt care, follow **Urgent findings**.
+
+## Evidence
+
+Applies to every suggestion in an analysis and to every recommendation.
+
+1. **Established syntheses only**, in this order: (a) current clinical practice guidelines of health authorities and medical societies of the record's country (BR); (b) international guidelines and preventive-care bodies (for example WHO, USPSTF, CDC/ACIP, NICE, Canadian Task Force on Preventive Health Care, ESC, ADA, KDIGO); (c) systematic reviews and meta-analyses (for example Cochrane) when no guideline covers the question. Never base a recommendation on a single study, a preprint, news, a commercial or undated page, or general knowledge.
+2. **Strength and certainty:** report them as the source states them (for example USPSTF grade A, B, C, D, or I; GRADE strong or conditional with high, moderate, low, or very low certainty; ESC class I–III and level A–C). If the source grades nothing, write "not graded". Do not recommend items the sources advise against or find insufficient evidence for (USPSTF D or I, for example); mention them only when the user might expect them, with the reason.
+3. **Current version:** use the latest version of each source and check that it has not been updated, replaced, or withdrawn. Mark a source older than five years as possibly outdated unless you confirmed it is still current.
+4. **Disagreement:** when sources disagree (for example the country's guideline and an international one), show both, say which you follow and why.
+5. **Citation:** organization (or authors), title, year, and a DOI or official link when there is one; never a source without a date. Put the citation **next to each suggestion or recommendation it supports**, not only in the sources section, so every item can be checked on its own: for example `— USPSTF, Colorectal Cancer: Screening, 2021, grade A, https://www.uspreventiveservicestaskforce.org/…`. Cite only what you have checked. If you could not check a source (no web search, page unavailable), mark it `(not verified)` and say so in the analysis's sources section.
+6. **Web search:** if you can search the web, do it before writing, preferring official guideline sites, PubMed, and the Cochrane Library. Queries carry only age range, sex, and conditions — never names, documents, dates of birth, or the full history (see **Privacy**). If you cannot search, say so in the analysis's sources section.
+7. List every source in the analysis's sources section, each with its grade and the recommendations it supports.
 
 ## Recommendations
 
 Recommendations are analyses of one of two kinds, set in the frontmatter as `kind`:
 
-- `prevention`: screening, vaccines, and check-up for the person's age, sex, and history. File `people/<id>/analyses/YYYY-MM-DD_prevention.md`.
-- `specific`: follow-up of the person's problems, past and family history, and exams, by specialty. File `people/<id>/analyses/YYYY-MM-DD_specific.md`.
+- `prevention`: screening, vaccines, and check-up for someone without symptoms, by age and sex, adjusted for risk factors in the record (family history, smoking, occupation, pregnancy…). Earlier or more frequent screening because of a risk factor belongs here. File `people/<id>/analyses/YYYY-MM-DD_prevention.md`.
+- `specific`: follow-up of what the person already has: problems and findings in `problems.csv`, sequelae of past history, abnormal or borderline exams, and the monitoring the current medications require, by specialty. File `people/<id>/analyses/YYYY-MM-DD_specific.md`.
 
-1. Write the analysis from `templates/analysis.md`, adding `kind: prevention` or `kind: specific` to its frontmatter, and follow **Analysis**.
-2. **Sources:** current official guidelines and medical-society statements. Cite each with organization, title, and year; never cite a source without a date. Prefer guidelines of the record's country (BR), then international ones.
-3. **Specialties:** the main ones for the person's age and sex, plus those tied to `problems.csv` and to the past and family history.
-4. **Web search:** if you can search the web, do it to check that the guidelines are current. Queries carry only age, sex, and conditions — never names, documents, dates of birth, or the full history. If you cannot search, say so in the analysis's sources section.
-5. Each recommendation becomes an `actions.csv` row: `origin` = `ai`, `status` = `open`, `source` = the analysis file, the usual `category`, and `notes` = `Motivo: <data from the record>. Fonte: <guideline, year>.`
-6. **Refresh:** when an analysis of the same kind already exists, list its open AI actions and propose which to keep, update, or dismiss. Change `status` only after the user confirms.
-7. Respect the profile in **Who the user is**. Then present the summary and follow **Saving changes**.
+Each item belongs to one kind only. Before writing, read the latest analysis of the other kind and do not repeat its items; refer to them if needed.
+
+1. Write the analysis from `templates/analysis.md`, adding `kind: prevention` or `kind: specific` to its frontmatter, and follow **Analysis** and **Evidence**.
+2. **Specialties:** the main ones for the person's age and sex, plus those tied to `problems.csv` and to the past and family history.
+3. Each recommendation becomes an `actions.csv` row, following **One item, one row** in **Problems and actions**: `origin` = `ai`, `status` = `open`, `source` = the analysis file, the usual `category`, and `notes` = `Motivo: <data from the record>. Fonte: <organization, title, year, grade, DOI or link>.`
+4. **Refresh:** when an analysis of the same kind already exists, list its open AI actions and propose which to keep, update, or dismiss. Change `status` only after the user confirms.
+5. Respect the profile in **Who the user is**. Then present the summary and follow **Saving changes**.
 
 ## Who the user is
 
 - The user is not a health professional. Use plain language, explain every medical term and abbreviation the first time it appears, and avoid jargon in summaries.
 - **Never suggest starting, stopping, or changing a medication or its dose.** Medication questions go to the prescribing physician.
+- When citing how strong a recommendation is or how good its evidence is, say it in plain words (for example "strong recommendation, based on good-quality studies").
 - Recommend discussing every finding, trend, and suggestion with a physician; analyses inform that conversation and never replace it.
 - For a critical value or a finding that needs prompt care, follow **Urgent findings** and say it in plain words, without jargon.
 

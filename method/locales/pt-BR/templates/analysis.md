@@ -24,7 +24,7 @@ generated_by: —
 
 ## Sugestões
 
-<!-- Cada sugestão também vira uma linha em actions.csv com origin=ai e source apontando para este arquivo. -->
+<!-- Cada sugestão seguida da sua citação: organização, título, ano, grau, DOI ou link. Cada uma também vira uma linha em actions.csv com origin=ai e source apontando para este arquivo. -->
 
 —
 

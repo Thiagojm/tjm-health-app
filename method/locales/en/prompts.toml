@@ -12,7 +12,7 @@ label = "Interview"
 when = "To fill in the health record for the first time: personal data, history, family, medications, allergies, and habits."
 expect = "The agent asks a few questions at a time, writes each block to the files, and shows a summary before saving."
 sections = ["Interview"]
-text = "Let's fill in the health record of {{name}} (people/{{person}}/). Follow the Interview section of AGENTS.md: short blocks, a few questions at a time, and show the summary before saving."
+text = "Let's fill in the health record of {{name}} (people/{{person}}/). Follow the Interview section of AGENTS.md: first check what is already filled in, then short blocks, a few questions at a time, and show the summary before saving."
 
 [[prompt]]
 key = "import_inbox"
@@ -28,10 +28,10 @@ text = "Import the files in the inbox/ folder into the health record of {{name}}
 key = "analysis"
 group = "start"
 label = "Analysis"
-when = "After importing new tests, or when you want a review of the record."
-expect = "A file in analyses/ that keeps facts apart from interpretation, and the suggestions recorded as to-dos."
-sections = ["Analysis"]
-text = "Analyze the health record of {{name}} (people/{{person}}/) following the Analysis section of AGENTS.md: keep facts apart from interpretation, cite dates, values, and sources, and record each suggestion in actions.csv with origin ai."
+when = "After importing new tests, or when you want to understand the results and trends in the record."
+expect = "A file in analyses/ that keeps facts apart from interpretation, with the source and level of evidence of each suggestion. Screenings, vaccines, and follow-up by specialty are left to the recommendations."
+sections = ["Analysis", "Evidence"]
+text = "Analyze the health record of {{name}} (people/{{person}}/) following the Analysis and Evidence sections of AGENTS.md: interpret the results and trends, keep facts apart from interpretation, cite dates, values, and files, and support each suggestion with a current guideline or systematic review, with its citation next to it (organization or authors, title, year, level of evidence, and DOI or link). Do not repeat to-dos that already exist in actions.csv. If screenings or follow-up by specialty are missing, say which recommendation to run instead of listing them here."
 
 [[prompt]]
 key = "interview_resume"
@@ -74,21 +74,21 @@ text = "I am going to a doctor's visit with {{name}} (people/{{person}}/). Follo
 key = "recommend_prevention"
 group = "routine"
 label = "Prevention and checkup recommendations"
-when = "To find out which screenings, vaccines, and routine tests fit the age, sex, and history, or to update that list."
-before = "If your agent can search the web, leave search on so it can check the current guidelines."
-expect = "A file analyses/YYYY-MM-DD_prevention.md with the sources cited and each recommendation recorded as a to-do, with the reason and the source. Nothing is saved before your OK."
-sections = ["Recommendations", "Privacy"]
-text = "Write the prevention and checkup recommendations for {{name}} (people/{{person}}/), following the Recommendations section of AGENTS.md with kind prevention. Use current guidelines and cite the organization, title, and year of each source. If you search the web, also follow the Privacy section: send only age, sex, and conditions, never names or documents. If there are already recommendations of this kind, say what to keep, update, or dismiss. Show the summary and wait for my OK before saving."
+when = "To find out which screenings, vaccines, and routine tests fit the age, sex, and risk factors, or to update that list."
+before = "If your agent can search the web, leave search on: without it, the sources are marked as not verified."
+expect = "A file analyses/YYYY-MM-DD_prevention.md with the citation next to each recommendation (organization, title, year, strength of recommendation, DOI or link) and each recommendation recorded as a to-do, with the reason and the source. Nothing is saved before your OK."
+sections = ["Recommendations", "Evidence", "Privacy"]
+text = "Write the prevention and checkup recommendations for {{name}} (people/{{person}}/), following the Recommendations (kind prevention) and Evidence sections of AGENTS.md: screenings, vaccines, and checkup by age and sex, adjusted for the risk factors in the record. Search for the current guidelines of the country and the leading international ones and, where there is no guideline, systematic reviews; check that each is the latest version and report the grade of recommendation and the certainty of evidence. Put each recommendation's citation next to it (organization or authors, title, year, grade, and DOI or link), in the file and in the to-do's notes. When searching, send only age range, sex, and conditions (Privacy section). Do not repeat what is already in the specific recommendations or in the open to-dos, and say what to keep, update, or dismiss from earlier recommendations. Show the summary and wait for my OK before saving."
 
 [[prompt]]
 key = "recommend_specific"
 group = "routine"
 label = "Specific recommendations"
-when = "To find out which follow-up the problems, history, and tests call for, by specialty, or to update that list."
-before = "If your agent can search the web, leave search on so it can check the current guidelines."
-expect = "A file analyses/YYYY-MM-DD_specific.md with the sources cited and each recommendation recorded as a to-do, with the reason and the source. Nothing is saved before your OK."
-sections = ["Recommendations", "Privacy"]
-text = "Write the specific recommendations for {{name}} (people/{{person}}/), following the Recommendations section of AGENTS.md with kind specific: follow-up of the problems, the personal and family history, and the tests, by specialty. Use current guidelines and cite the organization, title, and year of each source. If you search the web, also follow the Privacy section: send only age, sex, and conditions, never names or documents. If there are already recommendations of this kind, say what to keep, update, or dismiss. Show the summary and wait for my OK before saving."
+when = "To find out which follow-up the problems, abnormal tests, and medications call for, by specialty, or to update that list."
+before = "If your agent can search the web, leave search on: without it, the sources are marked as not verified."
+expect = "A file analyses/YYYY-MM-DD_specific.md with the citation next to each recommendation (organization, title, year, strength of recommendation, DOI or link) and each recommendation recorded as a to-do, with the reason and the source. Nothing is saved before your OK."
+sections = ["Recommendations", "Evidence", "Privacy"]
+text = "Write the specific recommendations for {{name}} (people/{{person}}/), following the Recommendations (kind specific) and Evidence sections of AGENTS.md: follow-up, by specialty, of what the person already has — problems, sequelae of past history, abnormal or borderline tests, and the monitoring the medications call for. Search for the current guidelines of the country's medical societies and the leading international ones and, where there is no guideline, systematic reviews; check that each is the latest version and report the grade of recommendation and the certainty of evidence. Put each recommendation's citation next to it (organization or authors, title, year, grade, and DOI or link), in the file and in the to-do's notes. When searching, send only age range, sex, and conditions (Privacy section). Do not repeat what is already in the prevention recommendations or in the open to-dos, and say what to keep, update, or dismiss from earlier recommendations. Show the summary and wait for my OK before saving."
 
 [[prompt]]
 key = "fix_validation"
