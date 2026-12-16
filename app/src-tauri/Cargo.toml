@@ -1,6 +1,6 @@
 [package]
 name = "tjm-health-app"
-version = "0.5.0"
+version = "0.6.0"
 description = "Personal health record: scaffolds the method and shows a read-only dashboard"
 license = "MIT"
 publish = false

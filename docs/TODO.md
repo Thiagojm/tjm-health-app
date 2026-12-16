@@ -6,6 +6,7 @@
 - Roadmap phases 1–4 (i18n, prompt catalog, alerts, backup, create flow, onboarding, imaging, demo, recommendations, visit summary, search, English) — plans `plans/2026-12-1[34]-roadmap-phase*-plan.md`.
 - Visual redesign — [plan](plans/2026-12-14-visual-redesign-plan.md). All on `main`, released as v0.4.0.
 - Overview layout and health questions ("Dúvidas", schema v3) — [plan](plans/2026-12-16-overview-and-questions-plan.md). Validated and released as v0.5.0.
+- Health summary to carry (`health-summary.md`, "Resumo de saúde" view, schema v4) — [plan](plans/2026-12-16-health-summary-plan.md). Validated and released as v0.6.0.
 
 ## Active
 
