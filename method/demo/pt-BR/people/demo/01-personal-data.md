@@ -8,6 +8,10 @@
 | Tipo sanguíneo | O+ |
 | Altura | 165 cm |
 | Contato de emergência | Pessoa fictícia — (00) 0000-0000 |
+| Dispositivos implantados | Nenhum |
+| Plano de saúde | Plano Exemplo (fictício) — carteira 0000000 |
+| Diretivas antecipadas | Não registradas |
+| Doação de órgãos | Deseja ser doadora |
 
 ## Médicos assistentes
 

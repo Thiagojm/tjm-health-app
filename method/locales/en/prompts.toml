@@ -79,6 +79,16 @@ expect = "A short list in the conversation: medications, active problems, recent
 sections = ["Preparing for a visit"]
 text = "I am going to a doctor's visit with {{name}} (people/{{person}}/). Follow the Preparing for a visit section of AGENTS.md and give me the summary in the conversation, without writing anything."
 
+
+[[prompt]]
+key = "health_summary"
+group = "routine"
+label = "Create or update the health summary"
+when = "To keep a summary to print for a new doctor, or to leave with a trusted person for an emergency. Use it again after changes in the record."
+expect = "The agent may first ask for missing emergency data (blood type, contacts, implanted devices, health insurance, directives, organ donation) and saves it only after your OK. Then it writes health-summary.md, which the app shows under \"Health summary\"."
+sections = ["Health summary"]
+text = "Create or update the health summary of {{name}} (people/{{person}}/). Follow the Health summary section of AGENTS.md: first ask me for the missing emergency data, then rewrite health-summary.md from the current record."
+
 [[prompt]]
 key = "recommend_prevention"
 group = "routine"

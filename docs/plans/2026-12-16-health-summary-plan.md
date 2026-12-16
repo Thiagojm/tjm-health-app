@@ -7,12 +7,12 @@
 
 | Field | Value |
 |-------|-------|
-| Approval | Spec approved 2026-12-16 ("Aprovo a spec"). Plan written; not yet approved for implementation. |
-| Authorized phase | None yet. |
-| Completed phases | None. |
-| Verification status | Nothing run. |
+| Approval | Spec approved 2026-12-16 ("Aprovo a spec"). Spec and plan committed on `main` (`7d41b26`) at the user's request ("Commit no main e depois faça o worktree"). Phase A authorized 2026-12-16 ("Começar a Fase A"); Phase B authorized with testing deferred ("Testo depois, siga até completar"); both phases validated by the user 2026-12-16 ("Testei, funcionou"). |
+| Authorized phase | Phases A and B (2026-12-16, "Testo depois, siga até completar. commit a cada fasae"); user validation deferred to the end; one commit per phase. |
+| Completed phases | Phase A committed on `feat/health-summary` (`85a0160`). Phase B implemented: tabbed view in `ConsultSummary.svelte` (full tab, automatic tab unchanged), `newestRecordDate` / `isoDate` in `app/src/lib/summary.ts`, i18n keys, fictitious demo summaries, project memory. Choices where the plan was silent: the validator has no clock, so a small `utc_date()` helper (no new dependency) gives today's UTC date and the future-date rule allows one day of slack; `Person` gains `health_summary: Option<Event>`, loaded only when the file exists; the template lists directives and organ donation as list items; the prompt sits right after `prepare_visit`; the full tab is one branch of `ConsultSummary.svelte` (no new component); the empty state uses the Overview icon; demo summaries are dated 2026-07-15, after the newest demo item (2026-07-12), and list the 12 mm lung nodule as a critical condition. |
+| Verification status | Phases A and B: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `npm run build`, `cargo test --workspace` (includes the demo validation test, confirmed to check the summary by a temporary future date) and `npm run check` (0/0) clean. R13 diff review: no change to capabilities, dependencies or write commands. Not run by the agent: the `tauri dev` manual check (tabs, default tab, print page break, clipboard), the upgrade notice on a real v3 record, and the agent flow in Claude Desktop; the user deferred testing to the end. |
 | Blockers | None. |
-| Next action | The user chooses: implement Phase A here, or a `tjm-handoff` prompt for another agent. |
+| Next action | Done: user validated Phases A and B on 2026-12-16 ("Testei, funcionou. Commit, push, merge e nova release"); merged into `main` and released as 0.6.0. |
 
 ## Goal
 

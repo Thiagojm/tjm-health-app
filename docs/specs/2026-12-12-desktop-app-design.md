@@ -197,6 +197,12 @@ Schema v3 is v2 plus health questions ([overview and questions spec](2026-12-16-
 
 The `2 → 3` migration stamps `schema_version` and creates `people/<id>/questions/.gitkeep` for each person when absent. New records and new people are created at v3. An app built before v3 opens a v3 folder read-only.
 
+#### Schema v4 (health summary, 2026-12-16)
+
+Schema v4 is v3 plus the optional `people/<id>/health-summary.md` ([health summary spec](2026-12-16-health-summary-design.md) §4.1), written by the agent from `templates/health-summary.md`. When present, its frontmatter needs `type: health-summary`, a `title` and a valid `date` that is not in the future. It is not an event and does not appear in the timeline.
+
+The `3 → 4` migration only stamps `schema_version`. New records are created at v4. An app built before v4 opens a v4 folder read-only.
+
 ### 4.4 `hr-core` and `hr-validate`
 
 #### 4.4.1 Library API (conceptual)

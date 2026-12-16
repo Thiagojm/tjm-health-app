@@ -1,4 +1,4 @@
-# Data format (schema v3)
+# Data format (schema v4)
 
 Full reference of this folder's format, for AI agents and for people. Structure (folders, keys, columns, ids) and content are in English.
 
@@ -117,6 +117,12 @@ Recommendations are analyses with `kind` in the frontmatter: `kind: prevention` 
 ## `questions/YYYY-MM-DD_<topic>.md`
 
 Health questions answered by an AI agent, one file per subject (schema v3). Sections of the `templates/question.md` template: `## Question`, `## Record context used`, `## Answer`, `## Warning signs — when to seek care`, `## Next steps` (ids created in `actions.csv` or `problems.csv` after approval), `## Sources and level of evidence`, and the fixed notice line. A follow-up on the same subject appends a dated section to the same file.
+
+## `health-summary.md`
+
+Optional summary of the record to carry to a visit or hand over in an emergency, written by an AI agent from `templates/health-summary.md` (schema v4). Frontmatter `type: health-summary`, `title` and `date` (the day of the last update, not in the future) are required. Two parts: `## Emergency` (identification, contacts, allergies, current medications, critical conditions, implanted devices, directives and organ donation) and `## For the visit` (active problems, past and family history, recent exams, vaccines, habits, open items). Every update rewrites the whole file.
+
+`01-personal-data.md` holds the emergency fields the summary uses: blood type, emergency contact, implanted devices, health insurance, advance directives, and organ donation.
 
 ## `timeline.md`
 

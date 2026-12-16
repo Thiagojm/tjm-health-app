@@ -26,6 +26,7 @@ templates/                        event templates + templates/person/ skeleton f
 inbox/                            drop zone for new reports (not versioned)
 people/<id>/
   00-clinical-summary.md … 07-measurements.md, timeline.md, measurements.csv
+  health-summary.md               optional summary to carry to a visit or an emergency
   problems.csv                    active problems and findings under follow-up
   actions.csv                     pending items and AI suggestions
   exams/labs/                     YYYY-MM-DD_lab-<desc>.md + lab-results.csv
@@ -57,7 +58,7 @@ Files in `inbox/` may have been copied there by the app; the user's original sta
 
 ## Interview
 
-Short thematic blocks, in order: personal data and attending physicians → past history → family history → medications, supplements, allergies, vaccines → habits and current measurements. Before asking anything, read the person's existing files and list what is already filled; never ask again about items that are already filled, unless the user wants to review them. Ask a few questions at a time. At the end of each block write the corresponding file(s), add known conditions to `problems.csv`, update `timeline.md` for dated events, append dated measurement values to `measurements.csv` as in **Recording measurements**, validate, show the summary, and follow **Saving changes**.
+Short thematic blocks, in order: personal data (including blood type, emergency contact, implanted devices, health insurance, advance directives, and organ donation) and attending physicians → past history → family history → medications, supplements, allergies, vaccines → habits and current measurements. Before asking anything, read the person's existing files and list what is already filled; never ask again about items that are already filled, unless the user wants to review them. Ask a few questions at a time. At the end of each block write the corresponding file(s), add known conditions to `problems.csv`, update `timeline.md` for dated events, append dated measurement values to `measurements.csv` as in **Recording measurements**, validate, show the summary, and follow **Saving changes**.
 
 When the user asks for a single block, do only that block: write its file(s), show the summary, follow **Saving changes**, and stop.
 
@@ -81,7 +82,18 @@ The user gives notes, prescriptions, or orders from a visit, typed in the chat o
 
 ## Preparing for a visit
 
-Read the person's record and answer **in the chat** with a short list: current medications, active problems, recent abnormal results with their dates, open actions, and questions to ask at the visit. **Write nothing** unless the user asks to save it; if they do, save it where they say and follow **Saving changes**.
+Read the person's record and answer **in the chat** with a short list: current medications, active problems, recent abnormal results with their dates, open actions, and questions to ask at the visit. **Write nothing** unless the user asks to save it; if they do, save it where they say and follow **Saving changes**. For a saved summary to print or hand over, use **Health summary**.
+
+## Health summary
+
+`people/<id>/health-summary.md` is a summary of the record for someone who does not know the person: a new doctor, or a hospital in an emergency, reached through a trusted person. The app shows it, prints it, and asks for an update through a prompt.
+
+1. **Emergency fields first.** Read `01-personal-data.md` and list the empty fields among blood type, emergency contact, implanted devices, health insurance, advance directives, and organ donation (an older file may lack the last four rows). Ask for them in one batch. Write the answers to `01-personal-data.md`, adding missing rows, only after the user approves. A field the user declines stays `—`.
+2. **Write the whole file** from `templates/health-summary.md`, keeping its sections, its notice, and its frontmatter (`type: health-summary`, `title`, `date` = today). On every update, rewrite the file from the current record; do not append.
+3. **Emergency part** (`##` first part): identification, contacts and health insurance, allergies (severe ones first, with the reaction), current medications with dose and frequency (mark high-risk drugs such as anticoagulants, insulin, immunosuppressants, and antiepileptics), critical conditions, implanted devices, advance directives, and organ donation. Keep it to one printed A4 page: short lines, tables, no narrative.
+4. **Visit part** (`##` second part): active problems and their follow-up, past history (diseases, surgeries, hospital stays, with dates), relevant family history, relevant recent exams with value and date, vaccines, habits, and open items from `actions.csv`. No questions for the visit: those belong to **Preparing for a visit**.
+5. **Use only the record.** Values, units, and dates come verbatim from the source files; absent data is `—` (see **Quality**). Write in {{language}}.
+6. Run the validator, show the summary and the changed files, and follow **Saving changes**.
 
 ## Quality
 

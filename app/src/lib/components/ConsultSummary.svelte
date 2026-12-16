@@ -1,16 +1,43 @@
 <script lang="ts">
+  // Health summary view (health summary spec §4.4): the agent's saved
+  // `health-summary.md` ("full" tab) and the app's automatic summary.
   import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-  import { api, errorText, type Document, type PersonData } from "$lib/api";
+  import { api, errorText, type Document, type PersonData, type Prompt } from "$lib/api";
   import { fmtDate, localISO, t } from "$lib/i18n";
-  import { actionLine, buildSummary, labLine, problemLine, recommendationsLine, summaryMarkdown } from "$lib/summary";
+  import { NAV_ICON } from "$lib/icons";
+  import {
+    actionLine, buildSummary, isoDate, labLine, newestRecordDate, problemLine, recommendationsLine, summaryMarkdown,
+  } from "$lib/summary";
+  import CopyPrompt from "./CopyPrompt.svelte";
+  import EmptyState from "./EmptyState.svelte";
   import Markdown from "./Markdown.svelte";
 
-  let { data, name, onopen, onback }: {
+  let { data, name, prompt, onopen, onback, onseen }: {
     data: PersonData;
     name: string;
+    /** The `health_summary` catalog prompt, when loaded. */
+    prompt: Prompt | undefined;
     onopen: (path: string) => void;
     onback: () => void;
+    onseen: (p: Prompt) => void;
   } = $props();
+
+  /** Chosen once per opening, after the first read of the saved summary. */
+  let tab = $state<"full" | "auto" | null>(null);
+  let full = $state<Document | null>(null);
+  let fullLoaded = $state(false);
+
+  $effect(() => {
+    const path = `people/${data.id}/health-summary.md`;
+    api.readDocument(path).catch(() => null).then((d) => {
+      full = d;
+      fullLoaded = true;
+      tab ??= d ? "full" : "auto";
+    });
+  });
+
+  const fullDate = $derived(isoDate(full?.date));
+  const stale = $derived(fullDate != null && newestRecordDate(data) > fullDate);
 
   let meds: Document | null = $state(null);
   let allergies: Document | null = $state(null);
@@ -32,9 +59,10 @@
   });
 
   const s = $derived(buildSummary(data, name, localISO(), meds, allergies));
+  const ready = $derived(tab === "full" ? fullLoaded && full != null : tab === "auto" && loaded);
   async function copy() {
     try {
-      await writeText(summaryMarkdown(s));
+      await writeText(tab === "full" ? (full?.body ?? "") : summaryMarkdown(s));
       copied = true;
       error = "";
       setTimeout(() => (copied = false), 2000);
@@ -48,13 +76,36 @@
 
 <div class="no-print bar">
   <button onclick={onback}>{t("common.back")}</button>
+  <div class="tabs" role="tablist" aria-label={t("summary.tabs")}>
+    <button role="tab" aria-selected={tab === "full"} class:active={tab === "full"} onclick={() => (tab = "full")}>
+      {t("summary.tab_full")}
+    </button>
+    <button role="tab" aria-selected={tab === "auto"} class:active={tab === "auto"} onclick={() => (tab = "auto")}>
+      {t("summary.tab_auto")}
+    </button>
+  </div>
   <span class="row">
-    <button class="primary" onclick={() => window.print()} disabled={!loaded}>{t("summary.print")}</button>
-    <button onclick={copy} disabled={!loaded}>{copied ? t("start.copied") : t("summary.copy")}</button>
+    <button class="primary" onclick={() => window.print()} disabled={!ready}>{t("summary.print")}</button>
+    <button onclick={copy} disabled={!ready}>{copied ? t("start.copied") : t("summary.copy")}</button>
   </span>
 </div>
 {#if error}<div class="error no-print">{error}</div>{/if}
 
+{#if tab === null}
+  <p class="muted">{t("common.loading")}</p>
+{:else if tab === "full"}
+  {#if full}
+    <div class="no-print row update">
+      <span class="grow muted">{fullDate ? t("summary.updated", { date: fmtDate(fullDate) }) : ""}</span>
+      {#if prompt}<CopyPrompt {prompt} text={t("summary.update")} {onseen} />{/if}
+    </div>
+    {#if stale}<div class="warn no-print notice">{t("summary.stale")}</div>{/if}
+    <article class="summary full"><Markdown doc={full} {onopen} /></article>
+  {:else}
+    <EmptyState icon={NAV_ICON.overview} title={t("summary.empty")}>{t("summary.empty_hint")}</EmptyState>
+    {#if prompt}<div class="row empty-action"><CopyPrompt {prompt} text={t("summary.update")} primary {onseen} /></div>{/if}
+  {/if}
+{:else}
 <article class="summary">
   <h1>{t("summary.title")} — {s.name}</h1>
   <p class="muted">{t("summary.generated", { date: fmtDate(s.today) })}</p>
@@ -98,6 +149,7 @@
   <hr />
   <p class="small">{t("summary.disclaimer")}</p>
 </article>
+{/if}
 
 <style>
   .bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
@@ -110,6 +162,14 @@
   th, td { border: 1px solid var(--line); padding: 0.25rem 0.5rem; text-align: left; }
   .urgent { color: var(--danger); }
   .small { font-size: 0.85rem; }
+  .tabs { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--radius-md); overflow: hidden; }
+  .tabs button { border: none; border-radius: 0; background: var(--surface); }
+  .tabs button + button { border-left: 1px solid var(--line-strong); }
+  .tabs button.active { background: var(--brand-50); color: var(--brand-700); font-weight: 600; }
+  .grow { flex: 1; min-width: 12rem; }
+  .update { align-items: center; gap: 1rem; margin-bottom: 0.75rem; }
+  .notice { padding: 0.6rem 0.9rem; border-radius: var(--radius-md); margin-bottom: 0.75rem; }
+  .empty-action { justify-content: center; margin-top: 1rem; }
 
   @media print {
     :global(header), :global(nav), :global(footer), :global(.alerts), :global(.dropzone), :global(.sidebar), :global(.topbar), .no-print { display: none !important; }
@@ -120,5 +180,7 @@
     .summary { border: none; padding: 0; color: #000; }
     .summary :global(*) { color: #000 !important; background: transparent !important; }
     th, td, .summary :global(th), .summary :global(td) { border-color: #000 !important; }
+    /* The visit part of the saved summary starts on page 2 (spec R10). */
+    .full :global(h2:nth-of-type(2)) { break-before: page; }
   }
 </style>

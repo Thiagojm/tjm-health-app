@@ -1,4 +1,4 @@
-# Formato dos dados (schema v3)
+# Formato dos dados (schema v4)
 
 Referência completa do formato desta pasta, para agentes de IA e para pessoas. Estrutura (pastas, chaves, colunas, ids) em inglês; conteúdo em português.
 
@@ -117,6 +117,12 @@ Recomendações são análises com `kind` no frontmatter: `kind: prevention` em 
 ## `questions/YYYY-MM-DD_<tema>.md`
 
 Dúvidas de saúde respondidas por um agente de IA, um arquivo por assunto (schema v3). Seções do modelo `templates/question.md`: `## Pergunta`, `## Contexto do prontuário usado`, `## Resposta`, `## Sinais de alerta — quando procurar atendimento`, `## Próximos passos` (ids criados em `actions.csv` ou `problems.csv` após aprovação), `## Fontes e nível de evidência` e a linha fixa de aviso. Um retorno ao mesmo assunto acrescenta uma seção datada ao mesmo arquivo.
+
+## `health-summary.md`
+
+Resumo opcional do prontuário para levar a uma consulta ou entregar em uma emergência, escrito por um agente de IA a partir de `templates/health-summary.md` (schema v4). O frontmatter exige `type: health-summary`, `title` e `date` (o dia da última atualização, nunca no futuro). Duas partes: `## Emergência` (identificação, contatos, alergias, medicações em uso, condições críticas, dispositivos implantados, diretivas e doação de órgãos) e `## Para a consulta` (problemas ativos, antecedentes pessoais e familiares, exames recentes, vacinas, hábitos, pendências). Cada atualização reescreve o arquivo inteiro.
+
+`01-personal-data.md` guarda os campos de emergência que o resumo usa: tipo sanguíneo, contato de emergência, dispositivos implantados, plano de saúde, diretivas antecipadas e doação de órgãos.
 
 ## `timeline.md`
 
