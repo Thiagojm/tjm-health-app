@@ -451,7 +451,7 @@
   {:else if tab === "overview" && summary}
     <ConsultSummary
       {data} name={info.people.find((p) => p.id === data?.id)?.name ?? data.id}
-      onopen={open} onback={() => (summary = false)}
+      prompt={prompt("health_summary")} onopen={open} onback={() => (summary = false)} {onseen}
     />
   {:else if tab === "overview"}
     <Overview

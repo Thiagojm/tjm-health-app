@@ -123,3 +123,15 @@ export function summaryMarkdown(s: Summary): string {
   out.push("", "---", "", t("summary.disclaimer"));
   return out.join("\n") + "\n";
 }
+
+/** `value` when it is a `YYYY-MM-DD` date, otherwise `null`. */
+export function isoDate(value: string | null | undefined): string | null {
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
+
+/** Newest date among the person's timeline items and measurement rows, or
+ * `""`; the saved summary is out of date when it is newer (spec R9). */
+export function newestRecordDate(data: PersonData): string {
+  const dates = [...data.timeline.map((i) => i.date), ...data.measurements.flatMap((m) => m.rows.map((r) => r.date))];
+  return dates.reduce((max, d) => (isoDate(d) && d > max ? d : max), "");
+}

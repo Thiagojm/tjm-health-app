@@ -6,7 +6,7 @@
 
 1. **Scaffold or adopt.** A wizard creates a record folder: per-person skeleton, reference tables, a generated `AGENTS.md` for the user's agent (with `CLAUDE.md` importing it), the validator binary in `.health/bin/`, optional git. It can also adopt a prototype-format folder after a preview.
 2. **Agent does the work.** The user opens the folder in their own agent (Claude Desktop Code tab is the primary guide; Codex etc. also work) and pastes ready-made prompts the app copies to the clipboard: interview, import inbox, analysis, recommendations, visits, measurements, fix validation…
-3. **Read-only dashboard.** The app watches the folder and shows it live: overview, labs and measurement charts, imaging with report comparison, timeline, recommendations, visit summary (print / copy), search, alerts, validation.
+3. **Read-only dashboard.** The app watches the folder and shows it live: overview, labs and measurement charts, imaging with report comparison, timeline, recommendations, health summary (the agent's saved `health-summary.md` plus the app's automatic summary, print / copy), search, alerts, validation.
 
 The user is the owner of the record (lay or health professional profile). The maintainer is a physician; talk with the maintainer in pt-BR.
 
@@ -21,7 +21,7 @@ The user is the owner of the record (lay or health professional profile). The ma
 
 ## Record folder (installed)
 
-`people/<id>/` per person: `00-clinical-summary.md` … `07-measurements.md`, `timeline.md`, `measurements.csv`, `problems.csv`, `actions.csv`, `exams/{labs,imaging,other}/`, `visits/`, `analyses/`, `questions/` (health questions answered by the agent, one file per subject), `attachments/` (originals). Plus `inbox/` (drop zone), `reference/`, and `.health/` (`method.toml` with schema/method versions and a hash manifest of managed files, `config.toml`, `bin/`, `docs/format.md`, `backups/`). Current schema: **v3** (v2 added recommendations: `kind` `prevention` / `specific` analyses and urgent actions; v3 added `questions/`, listed in the "Dúvidas" tab, the Overview, the timeline and search).
+`people/<id>/` per person: `00-clinical-summary.md` … `07-measurements.md`, `timeline.md`, `measurements.csv`, `problems.csv`, `actions.csv`, `exams/{labs,imaging,other}/`, `visits/`, `analyses/`, `questions/` (health questions answered by the agent, one file per subject), `health-summary.md` (optional summary written by the agent for a new doctor or an emergency, emergency part first), `attachments/` (originals). Plus `inbox/` (drop zone), `reference/`, and `.health/` (`method.toml` with schema/method versions and a hash manifest of managed files, `config.toml`, `bin/`, `docs/format.md`, `backups/`). Current schema: **v4** (v2 added recommendations: `kind` `prevention` / `specific` analyses and urgent actions; v3 added `questions/`, listed in the "Dúvidas" tab, the Overview, the timeline and search; v4 added `health-summary.md`, shown in the "Resumo de saúde" view, and emergency rows in `01-personal-data.md`).
 
 ## Vocabulary
 
@@ -34,4 +34,4 @@ The user is the owner of the record (lay or health professional profile). The ma
 
 ## Current state (2026-12-16)
 
-v1, roadmap phases 1–4, the visual redesign, and the Overview layout with health questions ("Dúvidas", schema v3) are on `main` and released up to **v0.5.0**; `hr-core` crate version is still 0.1.0. Base v1 acceptance still lacks the Linux AppImage update test and a traffic capture (see `docs/TODO.md`).
+v1, roadmap phases 1–4, the visual redesign, and the Overview layout with health questions ("Dúvidas", schema v3) are on `main` and released up to **v0.5.0**; the health summary (schema v4) is on branch `feat/health-summary`, awaiting user validation; `hr-core` crate version is still 0.1.0. Base v1 acceptance still lacks the Linux AppImage update test and a traffic capture (see `docs/TODO.md`).

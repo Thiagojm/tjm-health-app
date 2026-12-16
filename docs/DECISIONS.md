@@ -26,12 +26,13 @@ Status: accepted (base design R16 and §10 item 10, 2026-12-12).
 
 ## D4 — Data format, validator and upgrades
 
-Status: accepted (base design §10 items 3, 5, 6, 2026-12-12; schema v2 in phase 3 spec, approved 2026-12-13; schema v3 in the overview and questions spec, approved 2026-12-16).
+Status: accepted (base design §10 items 3, 5, 6, 2026-12-12; schema v2 in phase 3 spec, approved 2026-12-13; schema v3 in the overview and questions spec, approved 2026-12-16; schema v4 in the health summary spec, approved 2026-12-16).
 
 - Markdown + CSV, no database. `hr-core` is the single parser for the dashboard and the `hr-validate` CLI, which is copied into `.health/bin/` and called by relative path (exit codes 0/1/2).
 - Managed method files are versioned in `.health/method.toml` with hashes; upgrades are three-way merges with preview, backups and per-file choices; reference CSVs merge by id. A folder with a newer `schema_version` opens read-only.
 - Schema v2 (recommendations) was a version-only migration. Analyses carry `kind` `prevention` / `specific`; actions note format `Motivo: … Fonte: …`; recommendations go stale on newer labs/imaging or after 12 months.
 - Schema v3 (health questions) creates `questions/.gitkeep` per person on upgrade. A question is an event note (`type: question`, `generated_by`); an action with `origin=ai` may cite `questions/…` as its `source` only at v3 or later. Follow-ups reach `actions.csv` / `problems.csv` only after the user approves them in the conversation.
+- Schema v4 (health summary) is a version-only migration. `people/<id>/health-summary.md` is optional, written whole by the agent from `templates/health-summary.md` (`type: health-summary`, `title`, `date` not in the future, UTC with one day of slack); new emergency rows in `01-personal-data.md` are written only after the user approves them. The app shows the file read-only and flags it as out of date when a timeline item or measurement row is newer than its `date`.
 
 ## D5 — Agent rules and prompts
 
