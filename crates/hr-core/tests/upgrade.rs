@@ -101,6 +101,34 @@ fn schema_v1_folder_is_upgraded_to_v2() {
 }
 
 #[test]
+fn schema_v2_folder_is_upgraded_to_v3() {
+    let t = TempDir::new();
+    let (root, _) = installed(&t);
+    let m = root.join(".health/method.toml");
+    let current = format!("schema_version = {SCHEMA_VERSION}");
+    let text = read(&root, ".health/method.toml");
+    fs::write(&m, text.replace(&current, "schema_version = 2")).unwrap();
+    // A v2 person has no questions/ folder.
+    fs::remove_dir_all(root.join("people/ana/questions")).unwrap();
+    let r = root.to_str().unwrap();
+
+    let st = status(&root).unwrap();
+    assert!(st.needed && st.schema_outdated);
+    let p = plan_upgrade(&root).unwrap();
+    assert!(p.is_automatic());
+    assert_eq!(p.create_if_absent, vec!["people/ana/questions/.gitkeep"]);
+    assert!(
+        !p.items.iter().any(|i| i.writes()),
+        "only .health/ and the skeleton file"
+    );
+    apply(&root, &p, None).unwrap();
+    assert!(root.join("people/ana/questions/.gitkeep").is_file());
+    assert_eq!(hr_core::load(r, None).unwrap().schema_version, 3);
+    assert_eq!(validate(r, "").unwrap(), vec![]);
+    assert!(!status(&root).unwrap().needed);
+}
+
+#[test]
 fn config_edited_outside_the_app_is_detected() {
     let t = TempDir::new();
     let (root, _) = installed(&t);

@@ -48,3 +48,29 @@ export function recBlock(data: PersonData, kind: RecKind, today: string): RecBlo
     .map((x) => x.a);
   return { kind, latest, stale: !!latest && isStale(data, latest.date, today), items };
 }
+
+const PRIORITY_RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
+
+/**
+ * The `n` actions the Overview shows (overview spec R1): urgent first, then
+ * overdue, then priority high > medium > low, then the nearest `due` (empty
+ * last), then file order.
+ */
+export function topActions(actions: ActionView[], n: number): ActionView[] {
+  const rank = (a: ActionView) => PRIORITY_RANK[a.priority] ?? 4;
+  // Plain string order: `YYYY-MM` sorts before the days of its month.
+  const byDue = (x: ActionView, y: ActionView) =>
+    x.due === y.due ? 0 : !x.due ? 1 : !y.due ? -1 : x.due < y.due ? -1 : 1;
+  return actions
+    .map((a, i) => ({ a, i }))
+    .sort(
+      (x, y) =>
+        Number(y.a.priority === "urgent") - Number(x.a.priority === "urgent") ||
+        Number(y.a.overdue) - Number(x.a.overdue) ||
+        rank(x.a) - rank(y.a) ||
+        byDue(x.a, y.a) ||
+        x.i - y.i,
+    )
+    .slice(0, n)
+    .map((x) => x.a);
+}

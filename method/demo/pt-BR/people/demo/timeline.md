@@ -13,3 +13,4 @@
 - 2026-06-22 — analysis — Revisão semestral dos exames — [análise](analyses/2026-06-22_revisao-semestral.md)
 - 2026-06-30 — imaging — Radiografia de tórax — [laudo](exams/imaging/2026-06-30_rx-torax.md)
 - 2026-07-05 — analysis — Recomendações específicas — [análise](analyses/2026-07-05_specific.md)
+- 2026-07-12 — question — Dor de cabeça no fim da tarde — [dúvida](questions/2026-07-12_dor-de-cabeca.md)

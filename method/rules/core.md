@@ -33,6 +33,7 @@ people/<id>/
   exams/other/                    ECG, stress test, spirometry, polysomnography…
   visits/                         YYYY-MM-DD_<specialty>.md
   analyses/                       YYYY-MM-DD_<topic>.md, analyses written by an AI agent
+  questions/                      YYYY-MM-DD_<topic>.md, health questions answered by an AI agent
   attachments/                    originals, same prefix as the .md that cites them
 ```
 
@@ -103,7 +104,7 @@ Use `urgent` only for this; it is never a way to rank ordinary suggestions.
 
 - `people/<id>/problems.csv` lists active problems and findings under follow-up; `people/<id>/actions.csv` lists pending items (screenings, exams, visits, medication reviews, lifestyle goals), including AI suggestions. Formats: `.health/docs/format.md`.
 - `priority` of an action: `urgent` (only for **Urgent findings**), `high`, `medium`, or `low`.
-- `origin` of an action: `ai` (suggested in an analysis, or an urgent finding from a report; `source` must point into `analyses/` or `exams/`), `user`, or `clinician` (ordered at a visit).
+- `origin` of an action: `ai` (suggested in an analysis or a health question, or an urgent finding from a report; `source` must point into `analyses/`, `exams/`, or `questions/`), `user`, or `clinician` (ordered at a visit).
 - **One item, one row.** Before adding an action, look for an open action (any `origin`) for the same exam, visit, vaccine, or goal. If one exists, do not add another: mention it in the summary and, if your suggestion changes its due date, priority, or reason, propose that change.
 - **Never change the `status` of an action without the user's confirmation.**
 - Keep `00-clinical-summary.md` as a narrative consistent with `problems.csv` and `actions.csv`.
@@ -119,6 +120,19 @@ An analysis interprets the record: results, trends, and how they relate to the p
 - Support each suggestion as in **Evidence**: the source, its year, and its level of evidence.
 - Mirror every suggestion as an `actions.csv` row with `origin` = `ai`, `status` = `open`, and `source` pointing to the analysis file.
 - If the analysis finds a critical value or a finding that needs prompt care, follow **Urgent findings**.
+
+## Questions
+
+The user asks about a sign, symptom, medication, or any health subject, and wants an answer that takes the record into account. The conversation happens here; the app only shows the saved summary.
+
+1. **Red flags first.** Before answering, check the question for warning signs that need immediate care (for example chest pain, shortness of breath, a neurological deficit, severe bleeding, suicidal thoughts). If there are any, tell the user to seek emergency care now (with the emergency number of the record's country, {{country}}, when you know it) before any other content, and record that in the file.
+2. **Use the record.** Read `00-clinical-summary.md`, the medications, allergies, and past history, `problems.csv`, and the recent results that bear on the question. Say which facts changed the answer. Check interactions with the current medications and allergies before suggesting any drug or supplement.
+3. **No diagnosis.** Explain the possibilities and what would tell them apart; say what needs an in-person evaluation.
+4. **Evidence** applies to the recommendations in the answer; general explanations need no citation. **Privacy** applies to web searches.
+5. **Conversation.** Ask short clarifying questions when needed (duration, intensity, associated symptoms). The conversation may take several turns.
+6. **Saving.** When the subject is closed (or the user asks), show the summary and, after the user's OK, save it to `people/<id>/questions/YYYY-MM-DD_<topic>.md` from `templates/question.md`, keeping its sections and its disclaimer. A follow-up on a subject already in `questions/` appends a dated section to that file instead of creating a new one. A new subject in the same conversation gets its own file.
+7. **Follow-ups.** If the answer suggests something to do or to monitor, propose the exact rows (`actions.csv` with `origin` = `ai` and `source` = the question file; or `problems.csv` with `kind` = `finding`, `status` = `monitoring`, and `source` = the question file), following **One item, one row** in **Problems and actions**. Write them only after the user approves, and list their ids in the file's next-steps section.
+8. If the conversation reveals a finding that needs prompt care, follow **Urgent findings**.
 
 ## Evidence
 

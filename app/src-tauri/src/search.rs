@@ -444,6 +444,27 @@ mod tests {
     }
 
     #[test]
+    fn question_files_are_searched() {
+        let d = record("question");
+        let q = d.join("people/ana/questions");
+        fs::create_dir_all(&q).unwrap();
+        fs::write(
+            q.join("2026-03-01_dor-de-cabeca.md"),
+            "---\ntype: question\ndate: 2026-03-01\ntitle: Dor de cabeça\n---\n\nEnxaqueca com aura?\n",
+        )
+        .unwrap();
+        let r = run(&d, "enxaqueca");
+        assert!(
+            r.hits
+                .iter()
+                .any(|h| h.path.ends_with("questions/2026-03-01_dor-de-cabeca.md")),
+            "{:?}",
+            r.hits
+        );
+        fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
     fn attachments_are_skipped() {
         let d = record("attach");
         assert!(run(&d, "escondida").hits.is_empty());

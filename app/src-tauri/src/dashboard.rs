@@ -146,6 +146,8 @@ pub struct PersonData {
     pub problems: Vec<ProblemView>,
     /// Analyses, newest first.
     pub analyses: Vec<TimelineItem>,
+    /// Health questions (`questions/`), newest first.
+    pub questions: Vec<TimelineItem>,
     pub timeline: Vec<TimelineItem>,
     pub labs: Vec<Panel>,
     pub measurements: Vec<MetricChart>,
@@ -169,6 +171,7 @@ pub fn load_person(root: &Path, id: &str, today: &str) -> Result<PersonData, App
         AppError::new("person.not_found", format!("pessoa não encontrada: {id}")).with("id", id)
     })?;
     let (analyses, timeline) = timeline(person);
+    let questions = event_files(&timeline, "question");
     let language = plan::read_config(root)
         .map(|c| c.record.language)
         .unwrap_or_else(|_| "pt-BR".into());
@@ -177,6 +180,7 @@ pub fn load_person(root: &Path, id: &str, today: &str) -> Result<PersonData, App
         actions: open_actions(person, today),
         problems: current_problems(person),
         analyses,
+        questions,
         timeline,
         labs: lab_panels(&record.reference.analytes.rows, person),
         measurements: measurement_charts(&record.reference.metrics.rows, person),
@@ -534,12 +538,18 @@ pub fn timeline(person: &Person) -> (Vec<TimelineItem>, Vec<TimelineItem>) {
         });
     }
     items.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| a.title.cmp(&b.title)));
-    let analyses = items
-        .iter()
-        .filter(|i| i.kind == "analysis" && !i.from_timeline)
-        .cloned()
-        .collect();
+    let analyses = event_files(&items, "analysis");
     (analyses, items)
+}
+
+/// The timeline items of one kind that are event files (not `timeline.md`
+/// lines), in timeline order.
+pub fn event_files(items: &[TimelineItem], kind: &str) -> Vec<TimelineItem> {
+    items
+        .iter()
+        .filter(|i| i.kind == kind && !i.from_timeline)
+        .cloned()
+        .collect()
 }
 
 // ----------------------------------------------------------------- lab series
@@ -1214,6 +1224,37 @@ mod tests {
         assert_eq!(kinds, [None, Some("prevention")]);
         let visit = items.iter().find(|i| i.kind == "visit").unwrap();
         assert_eq!(visit.analysis_kind, None);
+    }
+
+    #[test]
+    fn questions_are_listed_newest_first() {
+        let mut p = person();
+        for name in ["2026-01-05_tosse.md", "2026-03-01_dor-de-cabeca.md"] {
+            let (fm, _) = hr_core::frontmatter::parse(&format!(
+                "---\ntype: question\ndate: {}\ntitle: T {name}\n---\n",
+                &name[..10]
+            ));
+            p.events.push(Event {
+                path: format!("people/ana/questions/{name}"),
+                name: name.into(),
+                folder_type: "question",
+                read_error: None,
+                problems: vec![],
+                frontmatter: fm,
+            });
+        }
+        let (analyses, items) = timeline(&p);
+        assert!(analyses.is_empty());
+        let qs = event_files(&items, "question");
+        let paths: Vec<_> = qs.iter().map(|q| q.path.as_deref().unwrap()).collect();
+        assert_eq!(
+            paths,
+            [
+                "people/ana/questions/2026-03-01_dor-de-cabeca.md",
+                "people/ana/questions/2026-01-05_tosse.md"
+            ]
+        );
+        assert!(items.iter().any(|i| i.kind == "question"));
     }
 
     #[test]

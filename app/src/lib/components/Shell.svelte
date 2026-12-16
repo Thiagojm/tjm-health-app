@@ -11,6 +11,7 @@
   import About from "./About.svelte";
   import Overview from "./Overview.svelte";
   import Recommendations from "./Recommendations.svelte";
+  import Questions from "./Questions.svelte";
   import PromptNote from "./PromptNote.svelte";
   import ConsultSummary from "./ConsultSummary.svelte";
   import Labs from "./Labs.svelte";
@@ -328,6 +329,7 @@
   const nav: NavItem[] = $derived([
     { key: "overview", label: t("tab.overview"), icon: NAV_ICON.overview, group: "health" },
     { key: "recommendations", label: t("tab.recommendations"), icon: NAV_ICON.recommendations, group: "health" },
+    { key: "questions", label: t("tab.questions"), icon: NAV_ICON.questions, group: "health" },
     { key: "labs", label: t("tab.labs"), icon: NAV_ICON.labs, group: "health" },
     { key: "imaging", label: t("tab.imaging"), icon: NAV_ICON.imaging, group: "health" },
     { key: "measurements", label: t("tab.measurements"), icon: NAV_ICON.measurements, group: "health" },
@@ -340,6 +342,7 @@
   const DESC: Record<string, () => string> = {
     overview: () => t("page.overview.desc"),
     recommendations: () => t("page.recommendations.desc"),
+    questions: () => t("page.questions.desc"),
     labs: () => t("page.labs.desc"),
     imaging: () => t("page.imaging.desc"),
     measurements: () => t("page.measurements.desc"),
@@ -452,11 +455,14 @@
     />
   {:else if tab === "overview"}
     <Overview
-      {data} {latest} readOnly={info.read_only} onopen={open} ontab={go} analysis={prompt("analysis")} {onseen}
+      {data} {latest} readOnly={info.read_only} onopen={open} ontab={go} analysis={prompt("analysis")} question={prompt("question")} {onseen}
     />
   {:else if tab === "recommendations"}
     <PromptNote language={info.config?.record.language} />
     <Recommendations {data} {prompt} onopen={open} {onseen} />
+  {:else if tab === "questions"}
+    <PromptNote language={info.config?.record.language} />
+    <Questions questions={data.questions} prompt={prompt("question")} onopen={open} {onseen} />
   {:else if tab === "labs"}
     <Labs panels={data.labs} onopen={open} onstart={() => go("start")} />
   {:else if tab === "measurements"}

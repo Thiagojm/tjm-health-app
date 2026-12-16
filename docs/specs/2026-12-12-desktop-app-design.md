@@ -188,6 +188,15 @@ Schema v2 is v1 plus three relaxations; a folder below v2 keeps the v1 rules ([P
 
 The `1 → 2` migration changes only `schema_version` in `.health/method.toml`: applying any upgrade plan stamps the build's version, and `upgrade::status` offers the plan when a folder's `schema_version` is below the build's. New records are created at v2. An app built before v2 opens a v2 folder read-only.
 
+#### Schema v3 (overview and questions, 2026-12-16)
+
+Schema v3 is v2 plus health questions ([overview and questions spec](2026-12-16-overview-and-questions-design.md) §4.2):
+
+- New event folder `people/<id>/questions/` with `type: question` (`YYYY-MM-DD_<topic>.md`, one file per subject, from `templates/question.md`).
+- `origin = ai` also accepts a `source` pointing into `questions/`.
+
+The `2 → 3` migration stamps `schema_version` and creates `people/<id>/questions/.gitkeep` for each person when absent. New records and new people are created at v3. An app built before v3 opens a v3 folder read-only.
+
 ### 4.4 `hr-core` and `hr-validate`
 
 #### 4.4.1 Library API (conceptual)

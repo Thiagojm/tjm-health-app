@@ -8,7 +8,7 @@
 
 ## Active
 
-- **Overview layout and health questions ("Dúvidas")** — [spec](specs/2026-12-16-overview-and-questions-design.md), draft awaiting user approval; file not yet committed. Next: user reviews the spec, then write the plan (phases A layout, B format/rules/prompt, C app surfaces, each with a validation gate).
+- **Overview layout and health questions ("Dúvidas")** — [spec](specs/2026-12-16-overview-and-questions-design.md), [plan](plans/2026-12-16-overview-and-questions-plan.md) (state in its "Execution state" table). Phases A–C implemented on branch `feat/overview-questions` and validated by the user (2026-12-16); next: finish the worktree (merge or PR) when the user asks.
 
 ## Next
 

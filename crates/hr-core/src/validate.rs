@@ -560,11 +560,14 @@ impl Checker<'_> {
                         format!("source {} does not exist", quote(&r.source)),
                     );
                 }
-                let v2 = self.schema >= 2;
-                let allowed =
-                    points_into_analyses(&r.source) || (v2 && points_into("exams", &r.source));
+                let (v2, v3) = (self.schema >= 2, self.schema >= 3);
+                let allowed = points_into_analyses(&r.source)
+                    || (v2 && points_into("exams", &r.source))
+                    || (v3 && points_into("questions", &r.source));
                 if r.origin == "ai" && !allowed {
-                    let dirs = if v2 {
+                    let dirs = if v3 {
+                        "analyses/, exams/ or questions/"
+                    } else if v2 {
                         "analyses/ or exams/"
                     } else {
                         "analyses/"
