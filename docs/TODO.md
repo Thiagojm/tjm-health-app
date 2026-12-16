@@ -9,7 +9,7 @@
 
 ## Active
 
-- Health summary to carry ([plan](plans/2026-12-16-health-summary-plan.md), execution state there): Phases A and B implemented on branch `feat/health-summary` (worktree `D:/Projetos/tjm-health-app--feat-health-summary`); user validation of both phases pending, then merge.
+- None.
 
 ## Next
 
