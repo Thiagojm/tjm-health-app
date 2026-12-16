@@ -291,6 +291,8 @@ export interface PersonData {
   actions: ActionView[];
   problems: ProblemView[];
   analyses: TimelineItem[];
+  /** Health questions (`questions/`), newest first. */
+  questions: TimelineItem[];
   timeline: TimelineItem[];
   labs: Panel[];
   measurements: MetricChart[];

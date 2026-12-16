@@ -13,3 +13,4 @@
 - 2026-06-22 — analysis — Six-month test review — [analysis](analyses/2026-06-22_semiannual-review.md)
 - 2026-06-30 — imaging — Chest X-ray — [report](exams/imaging/2026-06-30_chest-xray.md)
 - 2026-07-05 — analysis — Specific recommendations — [analysis](analyses/2026-07-05_specific.md)
+- 2026-07-12 — question — Late-afternoon headache — [question](questions/2026-07-12_headache.md)

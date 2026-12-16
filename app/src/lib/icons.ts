@@ -18,6 +18,7 @@ import {
   Lightbulb,
   LayoutDashboard,
   ListChecks,
+  MessageCircleQuestionMark,
   ScanLine,
   Search,
   SearchX,
@@ -39,6 +40,7 @@ export type { Icon };
 export const NAV_ICON: Record<string, Icon> = {
   overview: LayoutDashboard,
   recommendations: HeartPulse,
+  questions: MessageCircleQuestionMark,
   labs: FlaskConical,
   imaging: ScanLine,
   measurements: Activity,
@@ -74,6 +76,7 @@ export const KIND_ICON: Record<string, Icon> = {
   imaging: ScanLine,
   visit: Stethoscope,
   analysis: Sparkles,
+  question: MessageCircleQuestionMark,
   procedure: Syringe,
   other: FileText,
 };

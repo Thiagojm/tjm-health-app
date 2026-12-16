@@ -21,7 +21,7 @@ The user is the owner of the record (lay or health professional profile). The ma
 
 ## Record folder (installed)
 
-`people/<id>/` per person: `00-clinical-summary.md` … `07-measurements.md`, `timeline.md`, `measurements.csv`, `problems.csv`, `actions.csv`, `exams/{labs,imaging,other}/`, `visits/`, `analyses/`, `attachments/` (originals). Plus `inbox/` (drop zone), `reference/`, and `.health/` (`method.toml` with schema/method versions and a hash manifest of managed files, `config.toml`, `bin/`, `docs/format.md`, `backups/`). Current schema: **v2** (v2 added recommendations: `kind` `prevention` / `specific` analyses and urgent actions).
+`people/<id>/` per person: `00-clinical-summary.md` … `07-measurements.md`, `timeline.md`, `measurements.csv`, `problems.csv`, `actions.csv`, `exams/{labs,imaging,other}/`, `visits/`, `analyses/`, `questions/` (health questions answered by the agent, one file per subject), `attachments/` (originals). Plus `inbox/` (drop zone), `reference/`, and `.health/` (`method.toml` with schema/method versions and a hash manifest of managed files, `config.toml`, `bin/`, `docs/format.md`, `backups/`). Current schema: **v3** (v2 added recommendations: `kind` `prevention` / `specific` analyses and urgent actions; v3 added `questions/`, listed in the "Dúvidas" tab, the Overview, the timeline and search).
 
 ## Vocabulary
 
@@ -34,4 +34,4 @@ The user is the owner of the record (lay or health professional profile). The ma
 
 ## Current state (2026-12-16)
 
-v1, roadmap phases 1–4 and the visual redesign are on `main` and released up to **v0.4.0** (tag pushed); `hr-core` crate version is still 0.1.0. Base v1 acceptance still lacks the Linux AppImage update test and a traffic capture (see `docs/TODO.md`). A new design for an Overview layout fix and a "Dúvidas" (health questions) feature is in draft.
+v1, roadmap phases 1–4 and the visual redesign are on `main` and released up to **v0.4.0** (tag pushed); `hr-core` crate version is still 0.1.0. Base v1 acceptance still lacks the Linux AppImage update test and a traffic capture (see `docs/TODO.md`). The Overview main + side layout and the "Dúvidas" (health questions, schema v3) feature are implemented on branch `feat/overview-questions` (worktree `../tjm-health-app--feat-overview-questions`), awaiting user validation; not merged or released.

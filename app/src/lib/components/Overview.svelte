@@ -16,6 +16,7 @@
     onopen,
     ontab,
     analysis,
+    question,
     onseen,
   }: {
     data: PersonData;
@@ -25,6 +26,8 @@
     ontab: (tab: string) => void;
     /** The `analysis` prompt, when loaded. */
     analysis: Prompt | undefined;
+    /** The `question` prompt, when loaded. */
+    question: Prompt | undefined;
     onseen: (p: Prompt) => void;
   } = $props();
   let showViolations = $state(false);
@@ -50,6 +53,8 @@
   );
   /** Actions shown on the Overview (spec R1); the rest are on Recommendations. */
   const TOP = 5;
+  /** Questions shown on the Overview (spec R12). */
+  const TOP_QUESTIONS = 3;
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const UrgentIcon = ALERT_ICON.urgent;
   const LateIcon = ALERT_ICON.warn;
@@ -153,6 +158,27 @@
         </ul>
       {/if}
     </section>
+    <section class="panel" id="ov-questions">
+      <div class="row head">
+        <h2>{t("overview.questions")}</h2>
+        {#if question}<CopyPrompt prompt={question} text={t("questions.copy")} {onseen} />{/if}
+      </div>
+      {#if data.questions.length === 0}
+        <EmptyState compact icon={NAV_ICON.questions} title={t("questions.empty")} />
+      {:else}
+        <ul class="plain list">
+          {#each data.questions.slice(0, TOP_QUESTIONS) as q (q.path)}
+            <li>
+              <span class="muted small">{fmtDate(q.date)}</span><br />
+              <button class="link" onclick={() => q.path && onopen(q.path)}>{q.title}</button>
+            </li>
+          {/each}
+        </ul>
+        {#if data.questions.length > TOP_QUESTIONS}
+          <button class="link" onclick={() => ontab("questions")}>{t("overview.see_all_questions", { count: data.questions.length })}</button>
+        {/if}
+      {/if}
+    </section>
     <section class="panel">
       <h2>{t("overview.recent")}</h2>
       {#if data.timeline.length === 0}
@@ -214,6 +240,8 @@
   :global(.inline-icon) { vertical-align: -2px; margin-right: 0.2rem; }
   .side section.panel { padding: 1rem 1.1rem; }
   .side h2 { font-size: 1.05rem; }
+  .head { justify-content: space-between; margin-bottom: 0.5rem; }
+  .head h2 { margin-bottom: 0; }
   h2 { margin-top: 0; }
   .list li { padding: 0.45rem 0; border-bottom: 1px solid var(--line); }
   .list li:last-child { border-bottom: none; }
