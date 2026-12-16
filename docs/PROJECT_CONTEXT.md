@@ -1,0 +1,37 @@
+# Project context
+
+## Product
+
+**Anamnesis** (repository, cargo package and app identifier keep `tjm-health-app` / `io.github.thiagojm.tjmhealth`) is a desktop app for an individual, AI-assisted personal health record. Public on GitHub (`Thiagojm/tjm-health-app`), MIT, Windows 11 and Linux (Ubuntu, Omarchy).
+
+1. **Scaffold or adopt.** A wizard creates a record folder: per-person skeleton, reference tables, a generated `AGENTS.md` for the user's agent (with `CLAUDE.md` importing it), the validator binary in `.health/bin/`, optional git. It can also adopt a prototype-format folder after a preview.
+2. **Agent does the work.** The user opens the folder in their own agent (Claude Desktop Code tab is the primary guide; Codex etc. also work) and pastes ready-made prompts the app copies to the clipboard: interview, import inbox, analysis, recommendations, visits, measurements, fix validation…
+3. **Read-only dashboard.** The app watches the folder and shows it live: overview, labs and measurement charts, imaging with report comparison, timeline, recommendations, visit summary (print / copy), search, alerts, validation.
+
+The user is the owner of the record (lay or health professional profile). The maintainer is a physician; talk with the maintainer in pt-BR.
+
+## Repository layout
+
+- `crates/hr-core/` — data model, loader, validator (`hr-validate` CLI), method generation and upgrade planning. Method assets from `method/` are embedded in the binary.
+- `app/src-tauri/` — Tauri backend: commands, path confinement (`confine.rs`), dashboard assembly, file watching, backup, search, demo, updater.
+- `app/src/` — SvelteKit (static adapter) + Svelte 5 + TypeScript frontend; ECharts charts, Lucide icons, Inter font, i18n catalogs, components in `app/src/lib/components/`.
+- `method/` — what gets installed into a record: `rules/` (blocks of the generated `AGENTS.md`), `locales/{pt-BR,en}/` (templates, `format.md`, `README.md`, `prompts.toml`), `reference/` (`analytes.csv`, `metrics.csv`, `labels-en.csv`), `demo/{pt-BR,en}/` (fictitious demo person), `root/`.
+- `prototype/` — frozen snapshot of the original generic method. `docs/specs/`, `docs/plans/` — designs and execution plans.
+- `.github/workflows/` — `ci.yml` (check, fmt, clippy, tests), `build.yml` (installers as artifacts), `release.yml` (manual, signed draft release).
+
+## Record folder (installed)
+
+`people/<id>/` per person: `00-clinical-summary.md` … `07-measurements.md`, `timeline.md`, `measurements.csv`, `problems.csv`, `actions.csv`, `exams/{labs,imaging,other}/`, `visits/`, `analyses/`, `attachments/` (originals). Plus `inbox/` (drop zone), `reference/`, and `.health/` (`method.toml` with schema/method versions and a hash manifest of managed files, `config.toml`, `bin/`, `docs/format.md`, `backups/`). Current schema: **v2** (v2 added recommendations: `kind` `prevention` / `specific` analyses and urgent actions).
+
+## Vocabulary
+
+- **Method** — the managed files the app installs (rules, templates, reference tables, prompts); versioned and upgraded with a per-file preview.
+- **Profile** — `lay` (default) or `health-professional`; changes the tone blocks of `AGENTS.md`.
+- **Record language** (content of the folder, chosen at creation) vs **UI language** (app preference, switchable anytime); both pt-BR or en.
+- **Prompt catalog** — `prompts.toml`, grouped `start` / `routine` / `maintenance` / `interview`.
+- **Actions** (`actions.csv`: category, priority, due, status, origin) and **problems** (`problems.csv`); **urgent** actions show in the alerts area.
+- **Demo record** — read-only fictitious person ("Ana Demonstração") for first-time users.
+
+## Current state (2026-12-16)
+
+v1, roadmap phases 1–4 and the visual redesign are on `main` and released up to **v0.4.0** (tag pushed); `hr-core` crate version is still 0.1.0. Base v1 acceptance still lacks the Linux AppImage update test and a traffic capture (see `docs/TODO.md`). A new design for an Overview layout fix and a "Dúvidas" (health questions) feature is in draft.
