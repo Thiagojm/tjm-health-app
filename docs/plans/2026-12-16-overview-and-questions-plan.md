@@ -8,11 +8,11 @@
 | Field | Value |
 |-------|-------|
 | Approval | Spec approved 2026-12-16 ("veja se isso altera algo no nossa spec, senão está aprovada"; the spec was aligned with the memory docs from `b50c0cf` with no change to any decision). Phase A authorized 2026-12-16 ("Implementar Fase A"); the user chose to commit the spec and plan on `main` before creating the worktree. |
-| Authorized phase | Phase A. |
-| Completed phases | None. |
-| Verification status | Nothing run. |
+| Authorized phase | Phases A, B and C (2026-12-16, "Vou testar tudo no fim, faça todas as fases sem parar, apenas commite entre elas"); user validation deferred to the end. |
+| Completed phases | Phase A implemented in worktree `feat/overview-questions` (uncommitted); user validation pending. Phases B and C not authorized. Implementation choice: the one-column breakpoint is a container query on the Overview content width (52rem) instead of a 64rem viewport media query, so the sidebar width does not distort it; side panels use slightly tighter padding. |
+| Verification status | `npm run check`: 0 errors, 0 warnings. `npm run build`: OK. `npm run tauri dev` launched from the worktree. Phase A gate tests (5 items + "Ver todas (41)", side column, narrow window, dark mode, English) not yet confirmed by the user. |
 | Blockers | None. |
-| Next action | Create the worktree (`feat/overview-questions`) and implement Phase A. |
+| Next action | Implement Phase B (user authorized all phases on 2026-12-16: "faça todas as fases sem parar, apenas commite entre elas"; validation deferred to the end). |
 
 ## Goal
 

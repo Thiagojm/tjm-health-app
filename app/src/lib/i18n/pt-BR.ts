@@ -419,7 +419,8 @@ export const ptBR = {
   "inbox.import_copy": "Copiar pedido de importação",
 
   // Overview
-  "overview.actions": "Ações pendentes",
+  "overview.next_actions": "Próximas ações",
+  "overview.see_all_actions": "Ver todas ({count})",
   "overview.no_actions": "Nenhuma ação em aberto.",
   "overview.priority": "prioridade {priority}",
   "overview.due": "até {date}",

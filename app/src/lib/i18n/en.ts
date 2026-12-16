@@ -418,7 +418,8 @@ export const en: Record<Key, string> = {
   "inbox.import_copy": "Copy import request",
 
   // Overview
-  "overview.actions": "Pending actions",
+  "overview.next_actions": "Next actions",
+  "overview.see_all_actions": "See all ({count})",
   "overview.no_actions": "No open actions.",
   "overview.priority": "{priority} priority",
   "overview.due": "by {date}",
