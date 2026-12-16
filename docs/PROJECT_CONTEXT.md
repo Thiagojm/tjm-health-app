@@ -30,8 +30,9 @@ The user is the owner of the record (lay or health professional profile). The ma
 - **Record language** (content of the folder, chosen at creation) vs **UI language** (app preference, switchable anytime); both pt-BR or en.
 - **Prompt catalog** — `prompts.toml`, grouped `start` / `routine` / `maintenance` / `interview`.
 - **Actions** (`actions.csv`: category, priority, due, status, origin) and **problems** (`problems.csv`); **urgent** actions show in the alerts area.
+- **Health summary** — `health-summary.md`, written whole by the agent through the `health_summary` prompt (emergency part first, then the visit part); the app shows it next to its own automatic summary and flags it as out of date when dated record items are newer.
 - **Demo record** — read-only fictitious person ("Ana Demonstração") for first-time users.
 
 ## Current state (2026-12-16)
 
-v1, roadmap phases 1–4, the visual redesign, and the Overview layout with health questions ("Dúvidas", schema v3) the health summary (schema v4) are on `main` and released up to **v0.6.0**; `hr-core` crate version is still 0.1.0. Base v1 acceptance still lacks the Linux AppImage update test and a traffic capture (see `docs/TODO.md`).
+v1, roadmap phases 1–4, the visual redesign, and the Overview layout with health questions ("Dúvidas", schema v3), and the health summary (schema v4) are on `main` and released up to **v0.6.0**; `hr-core` crate version is still 0.1.0. Base v1 acceptance still lacks the Linux AppImage update test and a traffic capture (see `docs/TODO.md`).
