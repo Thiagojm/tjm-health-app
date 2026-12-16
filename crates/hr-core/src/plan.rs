@@ -268,7 +268,7 @@ fn item(path: &str, action: Action, current: Option<&[u8]>, proposed: String, ne
     }
 }
 
-/// Files of the schema 0→1 migration (spec §4.6) that are absent, plus the
+/// Absent files of the data migrations (`migrates`), plus the
 /// skeleton of every configured person whose folder does not exist.
 fn data_files(root: &Path, config: &Config) -> Result<Files, Error> {
     let from =
@@ -296,6 +296,8 @@ fn migrates(from: u32, path: &str) -> bool {
         (0, &["/problems.csv", "/actions.csv", "/analyses/.gitkeep"]),
         // 1 → 2 creates no file: applying the plan rewrites `schema_version`
         // in `.health/method.toml` (Phase 3 spec §4.1).
+        // 2 → 3: the health-questions folder (overview and questions spec §4.2).
+        (2, &["/questions/.gitkeep"]),
     ];
     STEPS
         .iter()
@@ -660,6 +662,9 @@ mod tests {
         assert!(migrates(0, "people/x/problems.csv"));
         assert!(!migrates(1, "people/x/problems.csv"));
         assert!(!migrates(0, "people/x/timeline.md"));
+        assert!(migrates(1, "people/x/questions/.gitkeep"));
+        assert!(migrates(2, "people/x/questions/.gitkeep"));
+        assert!(!migrates(3, "people/x/questions/.gitkeep"));
     }
 
     #[test]

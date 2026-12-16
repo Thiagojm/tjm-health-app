@@ -172,6 +172,8 @@ fn generate_is_deterministic_and_complete() {
         "templates/lab.md",
         "templates/person/actions.csv",
         "templates/person/analyses/.gitkeep",
+        "templates/person/questions/.gitkeep",
+        "templates/question.md",
         "templates/person/problems.csv",
     ] {
         assert!(paths.contains(&p), "missing {p}");
@@ -270,6 +272,7 @@ fn new_record_validates_clean() {
         assert_eq!(rec.people.len(), 1);
         assert!(root.join("inbox").is_dir());
         assert!(root.join("people/ana/analyses/.gitkeep").is_file());
+        assert!(root.join("people/ana/questions/.gitkeep").is_file());
         // .health/base mirrors the managed files.
         for (rel, bytes) in generate(&config).unwrap() {
             assert_eq!(fs::read(root.join(&rel)).unwrap(), bytes, "{rel}");
@@ -412,6 +415,7 @@ fn prompts_are_filled_in() {
             "interview",
             "import_inbox",
             "analysis",
+            "question",
             "interview_resume",
             "record_visit",
             "record_measurements",
@@ -433,6 +437,7 @@ fn prompts_are_filled_in() {
             "start",
             "start",
             "start",
+            "routine",
             "routine",
             "routine",
             "routine",

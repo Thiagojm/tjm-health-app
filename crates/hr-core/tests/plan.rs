@@ -86,7 +86,12 @@ fn adoption_keeps_existing_files() {
     assert_eq!(action("reference/analytes.csv"), Action::Unchanged);
     assert!(!p.is_automatic());
     let person = plan::person_dirs(&root).unwrap()[0].clone();
-    for f in ["problems.csv", "actions.csv", "analyses/.gitkeep"] {
+    for f in [
+        "problems.csv",
+        "actions.csv",
+        "analyses/.gitkeep",
+        "questions/.gitkeep",
+    ] {
         assert!(
             p.create_if_absent.contains(&format!("people/{person}/{f}")),
             "{f}"

@@ -1,4 +1,4 @@
-# Data format (schema v2)
+# Data format (schema v3)
 
 Full reference of this folder's format, for AI agents and for people. Structure (folders, keys, columns, ids) and content are in English.
 
@@ -22,6 +22,7 @@ Folders per person and the required `type`:
 | `exams/other/` | `other-exam` |
 | `visits/` | `visit` |
 | `analyses/` | `analysis` |
+| `questions/` | `question` |
 
 Frontmatter:
 
@@ -38,7 +39,7 @@ tags: [check-up]          # optional
 ---
 ```
 
-Only `key: value` pairs, `[a, b]` lists, and `- item` lists are accepted. Analyses also accept `scope` (list of the areas covered), `generated_by` (agent/model), and `kind` (`prevention` or `specific`, in recommendations).
+Only `key: value` pairs, `[a, b]` lists, and `- item` lists are accepted. Analyses also accept `scope` (list of the areas covered), `generated_by` (agent/model), and `kind` (`prevention` or `specific`, in recommendations). Questions also accept `generated_by`.
 
 ## `exams/labs/lab-results.csv`
 
@@ -102,8 +103,8 @@ id,created,action,category,priority,due,status,origin,source,problem_id,notes
 | `priority` | `urgent` (only for urgent findings), `high`, `medium`, or `low`. |
 | `due` | Empty, `YYYY-MM`, or `YYYY-MM-DD`. |
 | `status` | `open`, `done`, or `dismissed`. Changes only with the user's confirmation. |
-| `origin` | `ai` (suggested in an analysis or an urgent finding of a report), `user`, or `clinician` (ordered at a visit). |
-| `source` | Path that must exist. Required when `origin` = `ai`, and then it points to `analyses/` or `exams/`. |
+| `origin` | `ai` (suggested in an analysis or a health question, or an urgent finding of a report), `user`, or `clinician` (ordered at a visit). |
+| `source` | Path that must exist. Required when `origin` = `ai`, and then it points to `analyses/`, `exams/`, or `questions/` (`questions/` since schema v3). |
 | `problem_id` | Empty or an `id` from `problems.csv`. |
 | `notes` | Free text (level of evidence or guideline, in AI suggestions; in recommendations, `Reason: <record data>. Source: <organization, title, year, grade, DOI or link>.`). |
 
@@ -112,6 +113,10 @@ id,created,action,category,priority,due,status,origin,source,problem_id,notes
 Sections of the `templates/analysis.md` template: `## Recorded facts` (dates, values, and links to the sources), `## Interpretation`, `## Suggestions` (each one also in `actions.csv`), `## Sources and level of evidence`, and the fixed notice line.
 
 Recommendations are analyses with `kind` in the frontmatter: `kind: prevention` in `YYYY-MM-DD_prevention.md` (screening, vaccines, and check-up) and `kind: specific` in `YYYY-MM-DD_specific.md` (follow-up by specialty). Any other `kind` value is a violation.
+
+## `questions/YYYY-MM-DD_<topic>.md`
+
+Health questions answered by an AI agent, one file per subject (schema v3). Sections of the `templates/question.md` template: `## Question`, `## Record context used`, `## Answer`, `## Warning signs — when to seek care`, `## Next steps` (ids created in `actions.csv` or `problems.csv` after approval), `## Sources and level of evidence`, and the fixed notice line. A follow-up on the same subject appends a dated section to the same file.
 
 ## `timeline.md`
 

@@ -9,10 +9,10 @@
 |-------|-------|
 | Approval | Spec approved 2026-12-16 ("veja se isso altera algo no nossa spec, senão está aprovada"; the spec was aligned with the memory docs from `b50c0cf` with no change to any decision). Phase A authorized 2026-12-16 ("Implementar Fase A"); the user chose to commit the spec and plan on `main` before creating the worktree. |
 | Authorized phase | Phases A, B and C (2026-12-16, "Vou testar tudo no fim, faça todas as fases sem parar, apenas commite entre elas"); user validation deferred to the end. |
-| Completed phases | Phase A implemented in worktree `feat/overview-questions` (uncommitted); user validation pending. Phases B and C not authorized. Implementation choice: the one-column breakpoint is a container query on the Overview content width (52rem) instead of a 64rem viewport media query, so the sidebar width does not distort it; side panels use slightly tighter padding. |
-| Verification status | `npm run check`: 0 errors, 0 warnings. `npm run build`: OK. `npm run tauri dev` launched from the worktree. Phase A gate tests (5 items + "Ver todas (41)", side column, narrow window, dark mode, English) not yet confirmed by the user. |
+| Completed phases | Phase A (commit `b7cb615`) and Phase B implemented in worktree `feat/overview-questions`; Phase C in progress. Phase A choice: the one-column breakpoint is a container query on the Overview content width (52rem) instead of a 64rem viewport media query. Phase B choices: the `question` prompt text names all three sections (Questions, Evidence, Privacy), as the prompt-sections test requires; it is listed first in the routine group. |
+| Verification status | Phase A: `npm run check` 0/0, `npm run build` OK. Phase B: `cargo fmt`, `cargo clippy -D warnings` and `cargo test --workspace` clean (new `schema_v3.rs`, upgrade 2→3 test, regenerated goldens). User validation of all phases deferred to the end. |
 | Blockers | None. |
-| Next action | Implement Phase B (user authorized all phases on 2026-12-16: "faça todas as fases sem parar, apenas commite entre elas"; validation deferred to the end). |
+| Next action | Implement Phase C. |
 
 ## Goal
 

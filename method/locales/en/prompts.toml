@@ -34,6 +34,15 @@ sections = ["Analysis", "Evidence"]
 text = "Analyze the health record of {{name}} (people/{{person}}/) following the Analysis and Evidence sections of AGENTS.md: interpret the results and trends, keep facts apart from interpretation, cite dates, values, and files, and support each suggestion with a current guideline or systematic review, with its citation next to it (organization or authors, title, year, level of evidence, and DOI or link). Do not repeat to-dos that already exist in actions.csv. If screenings or follow-up by specialty are missing, say which recommendation to run instead of listing them here."
 
 [[prompt]]
+key = "question"
+group = "routine"
+label = "Ask a health question"
+when = "To ask about a sign, symptom, medication, or any health subject, with an answer that takes your record into account."
+expect = "A conversation in the agent. At the end, a summary in questions/ and, if you approve, pending items in actions.csv."
+sections = ["Questions", "Evidence", "Privacy"]
+text = "I want to ask a health question about {{name}} (people/{{person}}/). Follow the Questions, Evidence, and Privacy sections of AGENTS.md: check for warning signs first, use the record, back recommendations with current sources, send only age range, sex, and conditions in web searches, and at the end show me the summary and wait for my OK before saving. My question: "
+
+[[prompt]]
 key = "interview_resume"
 group = "routine"
 label = "Continue the interview"

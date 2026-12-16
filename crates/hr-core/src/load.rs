@@ -18,7 +18,7 @@ use crate::primitives::{quote, valid_date};
 use crate::validate::{Error, check};
 
 /// Highest `schema_version` this build understands.
-pub const SCHEMA_VERSION: u32 = 2;
+pub const SCHEMA_VERSION: u32 = 3;
 
 /// Event folder (relative to the person folder) and its required `type`.
 pub const EVENT_DIRS: &[(&str, &str)] = &[
@@ -27,6 +27,7 @@ pub const EVENT_DIRS: &[(&str, &str)] = &[
     ("exams/other", "other-exam"),
     ("visits", "visit"),
     ("analyses", "analysis"),
+    ("questions", "question"),
 ];
 
 /// Turns a root-relative slash path into an OS path with Go's lexical join.
