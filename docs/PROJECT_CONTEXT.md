@@ -34,4 +34,4 @@ The user is the owner of the record (lay or health professional profile). The ma
 
 ## Current state (2026-12-16)
 
-v1, roadmap phases 1–4 and the visual redesign are on `main` and released up to **v0.4.0** (tag pushed); `hr-core` crate version is still 0.1.0. Base v1 acceptance still lacks the Linux AppImage update test and a traffic capture (see `docs/TODO.md`). The Overview main + side layout and the "Dúvidas" (health questions, schema v3) feature are merged on `main` (2026-12-16) and validated by the user; not released yet.
+v1, roadmap phases 1–4, the visual redesign, and the Overview layout with health questions ("Dúvidas", schema v3) are on `main` and released up to **v0.5.0**; `hr-core` crate version is still 0.1.0. Base v1 acceptance still lacks the Linux AppImage update test and a traffic capture (see `docs/TODO.md`).

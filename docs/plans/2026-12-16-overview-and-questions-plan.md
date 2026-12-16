@@ -12,7 +12,7 @@
 | Completed phases | Phases A (`b7cb615`), B (`a852c7b`) and C implemented in worktree `feat/overview-questions`. Phase A choice: the one-column breakpoint is a container query on the Overview content width (52rem) instead of a 64rem viewport media query. Phase B choices: the `question` prompt text names all three sections (Questions, Evidence, Privacy), as the prompt-sections test requires; it is listed first in the routine group. Phase C choices: questions use the AI color tokens of analyses in the timeline and the `MessageCircleQuestionMark` icon; the Questions tab shows its own AI banner (`questions.banner`) instead of the analysis wording; the Overview shows the 3 newest questions; the demo question (fictitious headache, 2026-07-12) also adds a timeline line and the `headache-diary` action. |
 | Verification status | Phase A: `npm run check` 0/0, `npm run build` OK. Phase B: `cargo fmt`, `cargo clippy -D warnings` and `cargo test --workspace` clean (new `schema_v3.rs`, upgrade 2→3 test, regenerated goldens). Phase C: `npm run check` 0/0, `npm run build`, `cargo fmt`, `cargo clippy -D warnings`, `cargo test --workspace` (incl. new dashboard and search tests, demo validation) clean; User validated Phases A–C in the running app on 2026-12-16 ("Ok, testado."), after the dev worktree got a validator rebuilt with `node app/scripts/sidecar.mjs` (a stale copied sidecar had rejected schema v3; installers rebuild it, so releases are unaffected). |
 | Blockers | None. |
-| Next action | None: merged into `main` locally on 2026-12-16 (worktree and branch removed). Release only on request. |
+| Next action | None: merged into `main` locally on 2026-12-16 (worktree and branch removed); released in v0.5.0. |
 
 ## Goal
 

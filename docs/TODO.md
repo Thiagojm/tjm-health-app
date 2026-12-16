@@ -5,10 +5,11 @@
 - v1 desktop app (scaffold, adopt, validator, dashboard, upgrade, packaging, signed auto-update) — [plan](plans/2026-12-12-desktop-app-plan.md).
 - Roadmap phases 1–4 (i18n, prompt catalog, alerts, backup, create flow, onboarding, imaging, demo, recommendations, visit summary, search, English) — plans `plans/2026-12-1[34]-roadmap-phase*-plan.md`.
 - Visual redesign — [plan](plans/2026-12-14-visual-redesign-plan.md). All on `main`, released as v0.4.0.
+- Overview layout and health questions ("Dúvidas", schema v3) — [plan](plans/2026-12-16-overview-and-questions-plan.md). Validated and released as v0.5.0.
 
 ## Active
 
-- **Overview layout and health questions ("Dúvidas")** — [spec](specs/2026-12-16-overview-and-questions-design.md), [plan](plans/2026-12-16-overview-and-questions-plan.md) (state in its "Execution state" table). Phases A–C validated by the user and merged on `main` (2026-12-16); not released yet (a release only on request).
+- None.
 
 ## Next
 
