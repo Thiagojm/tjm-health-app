@@ -8,7 +8,7 @@
 
 ## Active
 
-- **Overview layout and health questions ("Dúvidas")** — [spec](specs/2026-12-16-overview-and-questions-design.md), [plan](plans/2026-12-16-overview-and-questions-plan.md) (state in its "Execution state" table). Phases A–C implemented on branch `feat/overview-questions`; next: user validation of all phases, then finishing the worktree (merge or PR) when the user asks.
+- **Overview layout and health questions ("Dúvidas")** — [spec](specs/2026-12-16-overview-and-questions-design.md), [plan](plans/2026-12-16-overview-and-questions-plan.md) (state in its "Execution state" table). Phases A–C implemented on branch `feat/overview-questions` and validated by the user (2026-12-16); next: finish the worktree (merge or PR) when the user asks.
 
 ## Next
 
