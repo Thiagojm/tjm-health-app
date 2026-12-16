@@ -79,6 +79,16 @@ expect = "Uma lista curta na conversa: medicações, problemas ativos, resultado
 sections = ["Preparing for a visit"]
 text = "Vou a uma consulta com {{name}} (people/{{person}}/). Siga a seção Preparing for a visit do AGENTS.md e me dê o resumo na conversa, sem gravar nada."
 
+
+[[prompt]]
+key = "health_summary"
+group = "routine"
+label = "Criar ou atualizar o resumo de saúde"
+when = "Para ter um resumo para imprimir para um médico novo, ou deixar com uma pessoa de confiança para uma emergência. Use de novo depois de mudanças no prontuário."
+expect = "O agente pode antes pedir dados de emergência que faltam (tipo sanguíneo, contatos, dispositivos implantados, plano de saúde, diretivas, doação de órgãos) e só grava após o seu OK. Depois escreve o health-summary.md, que o app mostra em \"Resumo de saúde\"."
+sections = ["Health summary"]
+text = "Crie ou atualize o resumo de saúde de {{name}} (people/{{person}}/). Siga a seção Health summary do AGENTS.md: primeiro me peça os dados de emergência que faltam e depois reescreva o health-summary.md a partir do prontuário atual."
+
 [[prompt]]
 key = "recommend_prevention"
 group = "routine"

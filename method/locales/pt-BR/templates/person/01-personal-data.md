@@ -8,6 +8,10 @@
 | Tipo sanguíneo | — |
 | Altura | — |
 | Contato de emergência | — |
+| Dispositivos implantados | — |
+| Plano de saúde | — |
+| Diretivas antecipadas | — |
+| Doação de órgãos | — |
 
 ## Médicos assistentes
 

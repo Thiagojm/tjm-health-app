@@ -9,7 +9,7 @@
 
 ## Active
 
-- None.
+- Health summary to carry ([plan](plans/2026-12-16-health-summary-plan.md), execution state there): Phase A in worktree `feat/health-summary`, awaiting user validation.
 
 ## Next
 

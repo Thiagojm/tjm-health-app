@@ -123,7 +123,33 @@ fn schema_v2_folder_is_upgraded_to_v3() {
     );
     apply(&root, &p, None).unwrap();
     assert!(root.join("people/ana/questions/.gitkeep").is_file());
-    assert_eq!(hr_core::load(r, None).unwrap().schema_version, 3);
+    assert_eq!(
+        hr_core::load(r, None).unwrap().schema_version,
+        SCHEMA_VERSION
+    );
+    assert_eq!(validate(r, "").unwrap(), vec![]);
+    assert!(!status(&root).unwrap().needed);
+}
+
+/// 3 → 4 creates no person file (health summary spec R2).
+#[test]
+fn schema_v3_folder_is_upgraded_to_v4() {
+    let t = TempDir::new();
+    let (root, _) = installed(&t);
+    let m = root.join(".health/method.toml");
+    let current = format!("schema_version = {SCHEMA_VERSION}");
+    let text = read(&root, ".health/method.toml");
+    fs::write(&m, text.replace(&current, "schema_version = 3")).unwrap();
+    let r = root.to_str().unwrap();
+
+    let st = status(&root).unwrap();
+    assert!(st.needed && st.schema_outdated);
+    let p = plan_upgrade(&root).unwrap();
+    assert!(p.is_noop() && p.is_automatic(), "only .health/ changes");
+    assert!(p.create_if_absent.is_empty(), "{:?}", p.create_if_absent);
+    let applied = apply(&root, &p, None).unwrap();
+    assert!(applied.written.is_empty(), "{:?}", applied.written);
+    assert_eq!(hr_core::load(r, None).unwrap().schema_version, 4);
     assert_eq!(validate(r, "").unwrap(), vec![]);
     assert!(!status(&root).unwrap().needed);
 }

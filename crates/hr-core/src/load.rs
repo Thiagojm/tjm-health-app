@@ -18,7 +18,10 @@ use crate::primitives::{quote, valid_date};
 use crate::validate::{Error, check};
 
 /// Highest `schema_version` this build understands.
-pub const SCHEMA_VERSION: u32 = 3;
+pub const SCHEMA_VERSION: u32 = 4;
+
+/// File name and `type` of the health summary (health summary spec §4.1).
+pub const HEALTH_SUMMARY: (&str, &str) = ("health-summary.md", "health-summary");
 
 /// Event folder (relative to the person folder) and its required `type`.
 pub const EVENT_DIRS: &[(&str, &str)] = &[
@@ -213,6 +216,11 @@ fn load_person(root: &str, id: &str) -> Person {
     let timeline = fs::read(fs_path(root, &format!("{path}/timeline.md")))
         .map(|d| parse_timeline(&String::from_utf8_lossy(&d)))
         .unwrap_or_default();
+    let (summary_name, summary_type) = HEALTH_SUMMARY;
+    let summary_path = format!("{path}/{summary_name}");
+    let health_summary = fs::metadata(fs_path(root, &summary_path))
+        .is_ok_and(|m| m.is_file())
+        .then(|| load_event(root, summary_path, summary_name.to_string(), summary_type));
     Person {
         id: id.to_string(),
         lab_results: read_table(
@@ -245,6 +253,7 @@ fn load_person(root: &str, id: &str) -> Person {
         ),
         events,
         timeline,
+        health_summary,
         path,
     }
 }

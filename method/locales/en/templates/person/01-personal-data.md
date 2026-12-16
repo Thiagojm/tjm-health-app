@@ -8,6 +8,10 @@
 | Blood type | — |
 | Height | — |
 | Emergency contact | — |
+| Implanted devices | — |
+| Health insurance | — |
+| Advance directives | — |
+| Organ donation | — |
 
 ## Doctors
 

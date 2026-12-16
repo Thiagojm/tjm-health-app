@@ -910,6 +910,7 @@ mod tests {
             problems: t("p"),
             actions: t("a"),
             timeline: vec![],
+            health_summary: None,
         }
     }
 

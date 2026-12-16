@@ -16,7 +16,7 @@ use std::fs;
 use crate::load::{fs_path, load};
 use crate::model::{Event, Person, Record, Table};
 use crate::paths;
-use crate::primitives::{is_number, quote, valid_date};
+use crate::primitives::{is_number, quote, utc_date, valid_date};
 use crate::violation::Violation;
 
 const ID_PATTERN: &str = "^[a-z0-9_]+$";
@@ -413,6 +413,52 @@ impl Checker<'_> {
         }
     }
 
+    /// `health-summary.md` from schema v4 (health summary spec §4.1): `type`,
+    /// `title` and a `date` that is valid and not in the future. One day of
+    /// slack covers local dates ahead of UTC.
+    fn check_health_summary(&mut self, ev: &Event) {
+        let path = ev.path.as_str();
+        if let Some(e) = &ev.read_error {
+            self.add(path, 0, format!("cannot read: {e}"));
+            return;
+        }
+        for (line, msg) in &ev.problems {
+            self.add(path, *line, msg.clone());
+        }
+        let Some(fm) = &ev.frontmatter else { return };
+        for key in ["type", "date", "title"] {
+            match fm.get(key) {
+                Some(f) if !f.is_list && !f.value.trim().is_empty() => {}
+                _ => self.add(
+                    path,
+                    1,
+                    format!("frontmatter key {} is required", quote(key)),
+                ),
+            }
+        }
+        if let Some(f) = fm
+            .get("type")
+            .filter(|f| !f.value.is_empty() && f.value != ev.folder_type)
+        {
+            self.add(
+                path,
+                f.line,
+                format!("type {} must be {}", quote(&f.value), quote(ev.folder_type)),
+            );
+        }
+        if let Some(f) = fm.get("date").filter(|f| !f.value.is_empty()) {
+            if !valid_date(&f.value) {
+                self.add(
+                    path,
+                    f.line,
+                    format!("invalid date {} (want YYYY-MM-DD)", quote(&f.value)),
+                );
+            } else if f.value > utc_date(1) {
+                self.add(path, f.line, format!("date {} is in the future", f.value));
+            }
+        }
+    }
+
     /// Reports a missing, malformed or duplicate kebab-case id; records the
     /// first line of each valid id in `seen`.
     fn kebab_id(&mut self, path: &str, line: usize, id: &str, seen: &mut HashMap<String, usize>) {
@@ -615,6 +661,11 @@ pub(crate) fn check(record: &Record) -> Vec<Violation> {
         c.check_measurements(person, &metrics);
         for ev in &person.events {
             c.check_event(person, ev);
+        }
+        if c.schema >= 4
+            && let Some(ev) = &person.health_summary
+        {
+            c.check_health_summary(ev);
         }
         let problem_ids = c.check_problems(person);
         c.check_actions(person, &problem_ids);

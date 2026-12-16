@@ -125,6 +125,8 @@ pub struct Person {
     pub problems: Table<Problem>,
     pub actions: Table<Action>,
     pub timeline: Vec<TimelineEntry>,
+    /// `health-summary.md`, when present (checked from schema v4).
+    pub health_summary: Option<Event>,
 }
 
 #[derive(Debug, Clone)]

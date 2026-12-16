@@ -298,6 +298,8 @@ fn migrates(from: u32, path: &str) -> bool {
         // in `.health/method.toml` (Phase 3 spec §4.1).
         // 2 → 3: the health-questions folder (overview and questions spec §4.2).
         (2, &["/questions/.gitkeep"]),
+        // 3 → 4 creates no file: the optional `health-summary.md` is written
+        // by the agent (health summary spec §4.1).
     ];
     STEPS
         .iter()
@@ -665,6 +667,7 @@ mod tests {
         assert!(migrates(1, "people/x/questions/.gitkeep"));
         assert!(migrates(2, "people/x/questions/.gitkeep"));
         assert!(!migrates(3, "people/x/questions/.gitkeep"));
+        assert!(!migrates(3, "people/x/health-summary.md"));
     }
 
     #[test]
