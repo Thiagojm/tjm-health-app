@@ -10,7 +10,7 @@
 
 ## Active
 
-- None.
+- Labs tab as a compact list — [plan](plans/2026-12-21-labs-tab-plan.md) (state and next action there).
 
 ## Next
 
