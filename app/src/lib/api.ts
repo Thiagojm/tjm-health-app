@@ -370,7 +370,8 @@ export const api = {
     invoke<OnboardingState>("set_onboarding", { person, agentDone: change.agentDone ?? null, dismissed: change.dismissed ?? null }),
   openFolder: () => invoke<void>("open_folder"),
   openLogDir: () => invoke<void>("open_log_dir"),
-  loadPerson: (id: string) => invoke<PersonData>("load_person", { id }),
+  /** `today` is the local date, so due dates turn overdue at local midnight. */
+  loadPerson: (id: string, today: string) => invoke<PersonData>("load_person", { id, today }),
   readDocument: (path: string) => invoke<Document>("read_document", { path }),
   search: (person: string, query: string) => invoke<SearchResult>("search", { person, query }),
   openAttachment: (path: string) => invoke<void>("open_attachment", { path }),
