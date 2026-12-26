@@ -33,7 +33,6 @@
   import { backup } from "$lib/backup.svelte";
   import { demo } from "$lib/demo.svelte";
   import { fmtDate, localISO, t } from "$lib/i18n";
-  import { badge } from "$lib/prompts";
 
   let {
     initial,
@@ -169,7 +168,7 @@
     }
   }
 
-  // Prompt catalog (spec §4.4): loaded once per person; copying marks it seen.
+  // Short requests to the agent, loaded once per person.
   let prompts: Prompt[] = $state([]);
   let promptsError = $state("");
   $effect(() => {
@@ -183,8 +182,6 @@
       }
     }).catch((e) => (promptsError = errorText(e)));
   });
-  // Interview block prompts live in the checklist and do not mark the tab.
-  const promptsPending = $derived(prompts.some((p) => p.group !== "interview" && badge(p) != null));
 
   // Spec §4.4: in the demo step 1 counts as done and nothing is stored.
   const onboardingOf = (id: string) =>
@@ -198,10 +195,6 @@
     }
   }
   const prompt = (key: string) => prompts.find((p) => p.key === key);
-  function onseen(p: Prompt) {
-    const i = prompts.findIndex((x) => x.key === p.key);
-    if (i >= 0) prompts[i] = { ...prompts[i], seen: prompts[i].hash };
-  }
 
   async function onChange(c: Change) {
     if (c.all) await refresh();
@@ -335,7 +328,7 @@
     { key: "measurements", label: t("tab.measurements"), icon: NAV_ICON.measurements, group: "health" },
     { key: "timeline", label: t("tab.timeline"), icon: NAV_ICON.timeline, group: "health" },
     { key: "inbox", label: t("tab.inbox"), icon: NAV_ICON.inbox, group: "record", badge: info.inbox_count },
-    { key: "start", label: t("tab.start"), icon: NAV_ICON.start, group: "record", dot: promptsPending },
+    { key: "start", label: t("tab.start"), icon: NAV_ICON.start, group: "record" },
     { key: "settings", label: t("tab.settings"), icon: NAV_ICON.settings, group: "footer" },
     { key: "about", label: t("tab.about"), icon: NAV_ICON.about, group: "footer" },
   ]);
@@ -426,20 +419,20 @@
       {#if data && data.id === person}
         {#key person}
           <Onboarding
-            progress={data.onboarding} choices={onboardingOf(person)} {prompts} {onseen}
+            progress={data.onboarding} choices={onboardingOf(person)} {prompts}
             onstate={setOnboarding} ontab={go} readOnly={info.demo}
           />
         {/key}
       {/if}
       <FirstSteps
-        {prompts} error={promptsError} {onseen}
+        {prompts} error={promptsError}
         outdated={!!info.upgrade?.needed && (info.upgrade.from !== info.upgrade.to || info.upgrade.schema_outdated)}
         onupgrade={() => go("upgrade")}
       />
     {:else}<p>{t("shell.no_people.a")} <code>people/</code>{t("shell.no_people.b")}</p>{/if}
   {:else if tab === "inbox"}
     <PromptNote language={info.config?.record.language} />
-    <Inbox readOnly={info.read_only} count={info.inbox_count} {results} oncopy={copy} prompt={prompt("import_inbox")} {onseen} />
+    <Inbox readOnly={info.read_only} count={info.inbox_count} {results} oncopy={copy} prompt={prompt("import_inbox")} />
   {:else if tab === "settings"}
     <Settings {info} onchanged={refresh} />
   {:else if tab === "about"}
@@ -451,18 +444,18 @@
   {:else if tab === "overview" && summary}
     <ConsultSummary
       {data} name={info.people.find((p) => p.id === data?.id)?.name ?? data.id}
-      prompt={prompt("health_summary")} onopen={open} onback={() => (summary = false)} {onseen}
+      prompt={prompt("health_summary")} onopen={open} onback={() => (summary = false)}
     />
   {:else if tab === "overview"}
     <Overview
-      {data} {latest} readOnly={info.read_only} onopen={open} ontab={go} analysis={prompt("analysis")} question={prompt("question")} {onseen}
+      {data} {latest} readOnly={info.read_only} onopen={open} ontab={go} analysis={prompt("analysis")} question={prompt("question")}
     />
   {:else if tab === "recommendations"}
     <PromptNote language={info.config?.record.language} />
-    <Recommendations {data} {prompt} onopen={open} {onseen} />
+    <Recommendations {data} request={prompt("recommendations")} onopen={open} />
   {:else if tab === "questions"}
     <PromptNote language={info.config?.record.language} />
-    <Questions questions={data.questions} prompt={prompt("question")} onopen={open} {onseen} />
+    <Questions questions={data.questions} prompt={prompt("question")} onopen={open} />
   {:else if tab === "labs"}
     <Labs panels={data.labs} onopen={open} onstart={() => go("start")} />
   {:else if tab === "measurements"}

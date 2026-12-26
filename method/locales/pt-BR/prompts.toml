@@ -1,165 +1,70 @@
-# Pedidos que o app mostra em "Primeiros passos" e copia para a área de transferência.
-# A ordem do arquivo é a ordem na tela. {{name}} e {{person}} são substituídos pelo
-# nome e pelo id da pessoa selecionada. `sections` lista as seções do AGENTS.md que o
-# texto usa; um teste confere que elas existem em todas as variantes do AGENTS.md.
-# group: start | routine | maintenance | interview (os blocos da entrevista: aparecem só
-# no checklist de primeiros passos, fora do catálogo).
+# Short requests the user says to the agent. The app shows and copies them, and
+# the skills and the Tasks index of AGENTS.md quote them as examples.
+# File order is screen order. `skill` is a file in method/skills/.
+# Same keys and skills in every locale; at most 60 characters in `text`.
+
+[[prompt]]
+key = "next_step"
+skill = "next-step"
+text = "o que faço agora?"
+hint = "O agente olha o prontuário e sugere um próximo passo, com o motivo. Não grava nada."
 
 [[prompt]]
 key = "interview"
-group = "start"
-label = "Entrevista"
-when = "Para preencher o prontuário pela primeira vez: dados pessoais, histórico, família, medicações, alergias e hábitos."
-expect = "O agente faz poucas perguntas por vez, escreve cada bloco nos arquivos e mostra um resumo antes de salvar."
-sections = ["Interview"]
-text = "Vamos preencher o prontuário de {{name}} (people/{{person}}/). Siga a seção Interview do AGENTS.md: veja primeiro o que já está preenchido, depois blocos curtos, poucas perguntas por vez, e mostre o resumo antes de salvar."
+skill = "interview"
+text = "vamos fazer a entrevista"
+hint = "Perguntas em blocos curtos, continuando de onde parou. Você confere o resumo de cada bloco."
 
 [[prompt]]
 key = "import_inbox"
-group = "start"
-label = "Importar exames da inbox"
-when = "Quando há laudos novos para registrar."
-before = "Arraste os arquivos para a janela do app ou copie para a pasta inbox/."
-expect = "Um resumo de revisão com os valores lidos e as dúvidas. Nada é salvo antes do seu OK."
-sections = ["Ingesting a report"]
-text = "Importe os arquivos da pasta inbox/ para o prontuário de {{name}} (people/{{person}}/), seguindo a seção Ingesting a report do AGENTS.md. Mostre o resumo de revisão e espere o meu OK antes de salvar."
+skill = "import-exams"
+text = "importe meus exames"
+hint = "Antes, coloque os laudos no Inbox. O agente transcreve os valores e mostra um resumo para você conferir."
 
 [[prompt]]
 key = "analysis"
-group = "start"
-label = "Análise"
-when = "Depois de importar exames novos, ou quando quiser entender os resultados e as tendências do prontuário."
-expect = "Um arquivo em analyses/ que separa fatos de interpretação, com a fonte e o nível de evidência de cada sugestão. Rastreamentos, vacinas e acompanhamento por especialidade ficam para as recomendações."
-sections = ["Analysis", "Evidence"]
-text = "Faça uma análise do prontuário de {{name}} (people/{{person}}/) seguindo as seções Analysis e Evidence do AGENTS.md: interprete os resultados e as tendências, separe fatos de interpretação, cite datas, valores e arquivos, e apoie cada sugestão em diretriz ou revisão sistemática atual, com a citação ao lado (organização ou autores, título, ano, nível de evidência e DOI ou link). Não repita pendências que já existem em actions.csv. Se faltarem rastreamentos ou acompanhamento por especialidade, diga qual recomendação rodar em vez de listá-los aqui."
+skill = "analyze"
+text = "analise meus exames"
+hint = "Um texto que separa fato de interpretação, com a fonte de cada sugestão."
 
 [[prompt]]
 key = "question"
-group = "routine"
-label = "Tirar uma dúvida"
-when = "Para perguntar sobre um sinal, sintoma, medicação ou qualquer assunto de saúde, com resposta que considera o seu prontuário."
-expect = "Uma conversa no agente. No fim, um resumo em questions/ e, se você aprovar, pendências em actions.csv."
-sections = ["Questions", "Evidence", "Privacy"]
-text = "Quero tirar uma dúvida de saúde de {{name}} (people/{{person}}/). Siga as seções Questions, Evidence e Privacy do AGENTS.md: verifique sinais de alerta primeiro, use o prontuário, apoie recomendações em fontes atuais, envie na pesquisa só faixa etária, sexo e condições, e ao fim mostre o resumo e espere o meu OK antes de salvar. Minha dúvida: "
-
-[[prompt]]
-key = "interview_resume"
-group = "routine"
-label = "Continuar a entrevista"
-when = "Quando a entrevista parou no meio, ou para completar o que faltou."
-expect = "O agente lista o que já está preenchido e continua do primeiro bloco incompleto, sem repetir perguntas."
-sections = ["Interview"]
-text = "Vamos continuar a entrevista do prontuário de {{name}} (people/{{person}}/). Siga a seção Interview do AGENTS.md: leia primeiro o que já está preenchido, me diga o que falta e continue do primeiro bloco incompleto."
+skill = "health-question"
+text = "quero tirar uma dúvida"
+hint = "Uma conversa sobre um sintoma, remédio ou outro assunto, levando em conta o seu prontuário."
 
 [[prompt]]
 key = "record_visit"
-group = "routine"
-label = "Registrar uma consulta"
-when = "Depois de uma consulta, com as anotações, receitas ou pedidos de exame."
-before = "Tenha à mão o que o médico disse ou escreveu. Receitas e pedidos em arquivo podem ir para a inbox/."
-expect = "Um arquivo em visits/, as medicações, problemas e pendências atualizados, e um resumo antes de salvar."
-sections = ["Recording a visit"]
-text = "Quero registrar uma consulta de {{name}} (people/{{person}}/). Siga a seção Recording a visit do AGENTS.md. Vou te passar a data, a especialidade e o que foi dito; se houver arquivos, eles estão na inbox/."
+skill = "record-visit-or-measurements"
+text = "registre minha consulta"
+hint = "Conte como foi, ou coloque receitas e pedidos no Inbox. O agente registra a consulta e o que mudou."
 
 [[prompt]]
 key = "record_measurements"
-group = "routine"
-label = "Registrar medidas"
-when = "Para anotar peso, pressão, glicemia ou outras medidas feitas em casa."
-expect = "Novas linhas em measurements.csv e um resumo antes de salvar."
-sections = ["Recording measurements"]
-text = "Quero registrar medidas de {{name}} (people/{{person}}/). Siga a seção Recording measurements do AGENTS.md. Vou te passar a data, as medidas e os valores."
+skill = "record-visit-or-measurements"
+text = "registre minhas medidas"
+hint = "Informe peso, pressão, glicemia ou outras medidas, com a data."
+
+[[prompt]]
+key = "recommendations"
+skill = "recommendations"
+text = "atualize minhas recomendações"
+hint = "Prevenção e acompanhamento por especialidade, com as fontes. Deixe a pesquisa na web do agente ativada."
 
 [[prompt]]
 key = "prepare_visit"
-group = "routine"
-label = "Preparar para uma consulta"
-when = "Antes de uma consulta, para levar um resumo e as perguntas."
-expect = "Uma lista curta na conversa: medicações, problemas ativos, resultados alterados recentes, pendências e perguntas. Nada é gravado."
-sections = ["Preparing for a visit"]
-text = "Vou a uma consulta com {{name}} (people/{{person}}/). Siga a seção Preparing for a visit do AGENTS.md e me dê o resumo na conversa, sem gravar nada."
-
+skill = "prepare-visit"
+text = "prepare minha consulta"
+hint = "Uma lista curta para levar ao médico, com perguntas. Aparece só na conversa."
 
 [[prompt]]
 key = "health_summary"
-group = "routine"
-label = "Criar ou atualizar o resumo de saúde"
-when = "Para ter um resumo para imprimir para um médico novo, ou deixar com uma pessoa de confiança para uma emergência. Use de novo depois de mudanças no prontuário."
-expect = "O agente pode antes pedir dados de emergência que faltam (tipo sanguíneo, contatos, dispositivos implantados, plano de saúde, diretivas, doação de órgãos) e só grava após o seu OK. Depois escreve o health-summary.md, que o app mostra em \"Resumo de saúde\"."
-sections = ["Health summary"]
-text = "Crie ou atualize o resumo de saúde de {{name}} (people/{{person}}/). Siga a seção Health summary do AGENTS.md: primeiro me peça os dados de emergência que faltam e depois reescreva o health-summary.md a partir do prontuário atual."
-
-[[prompt]]
-key = "recommend_prevention"
-group = "routine"
-label = "Recomendações de prevenção e checkup"
-when = "Para saber quais rastreamentos, vacinas e exames de rotina cabem na idade, no sexo e nos fatores de risco, ou para atualizar essa lista."
-before = "Se o seu agente puder pesquisar na web, deixe a pesquisa ativada: sem ela, as fontes saem marcadas como não verificadas."
-expect = "Um arquivo analyses/AAAA-MM-DD_prevention.md com a citação ao lado de cada recomendação (organização, título, ano, força da recomendação, DOI ou link) e cada recomendação registrada como pendência, com o motivo e a fonte. Nada é salvo antes do seu OK."
-sections = ["Recommendations", "Evidence", "Privacy"]
-text = "Faça as recomendações de prevenção e checkup de {{name}} (people/{{person}}/), seguindo as seções Recommendations (kind prevention) e Evidence do AGENTS.md: rastreamentos, vacinas e checkup pela idade e pelo sexo, ajustados pelos fatores de risco do prontuário. Pesquise as diretrizes atuais do país e as internacionais de referência e, quando não houver diretriz, revisões sistemáticas; confira se cada uma é a versão mais recente e informe o grau de recomendação e a certeza da evidência. Coloque ao lado de cada recomendação a sua citação (organização ou autores, título, ano, grau e DOI ou link), no arquivo e nas notas da pendência. Na pesquisa, envie só faixa etária, sexo e condições (seção Privacy). Não repita o que já está nas recomendações específicas nem nas pendências abertas, e diga o que manter, atualizar ou dispensar das recomendações anteriores. Mostre o resumo e espere o meu OK antes de salvar."
-
-[[prompt]]
-key = "recommend_specific"
-group = "routine"
-label = "Recomendações específicas"
-when = "Para saber qual acompanhamento os problemas, os exames alterados e as medicações pedem, por especialidade, ou para atualizar essa lista."
-before = "Se o seu agente puder pesquisar na web, deixe a pesquisa ativada: sem ela, as fontes saem marcadas como não verificadas."
-expect = "Um arquivo analyses/AAAA-MM-DD_specific.md com a citação ao lado de cada recomendação (organização, título, ano, força da recomendação, DOI ou link) e cada recomendação registrada como pendência, com o motivo e a fonte. Nada é salvo antes do seu OK."
-sections = ["Recommendations", "Evidence", "Privacy"]
-text = "Faça as recomendações específicas de {{name}} (people/{{person}}/), seguindo as seções Recommendations (kind specific) e Evidence do AGENTS.md: acompanhamento, por especialidade, do que a pessoa já tem — problemas, sequelas do histórico, exames alterados ou limítrofes e a monitorização que as medicações pedem. Pesquise as diretrizes atuais das sociedades médicas do país e as internacionais de referência e, quando não houver diretriz, revisões sistemáticas; confira se cada uma é a versão mais recente e informe o grau de recomendação e a certeza da evidência. Coloque ao lado de cada recomendação a sua citação (organização ou autores, título, ano, grau e DOI ou link), no arquivo e nas notas da pendência. Na pesquisa, envie só faixa etária, sexo e condições (seção Privacy). Não repita o que já está nas recomendações de prevenção nem nas pendências abertas, e diga o que manter, atualizar ou dispensar das recomendações anteriores. Mostre o resumo e espere o meu OK antes de salvar."
+skill = "prepare-visit"
+text = "atualize meu resumo de saúde"
+hint = "O resumo para imprimir e levar à consulta ou deixar para uma emergência."
 
 [[prompt]]
 key = "fix_validation"
-group = "maintenance"
-label = "Corrigir problemas nos arquivos"
-when = "Quando a Visão geral mostra problemas na validação."
-expect = "O agente corrige cada problema, pergunta quando falta informação e roda o validador até não haver erros."
-sections = ["Validator"]
-text = "A validação do prontuário encontrou problemas. Siga a seção Validator do AGENTS.md para corrigi-los, começando pelos arquivos de {{name}} (people/{{person}}/). Não invente dados: se faltar informação, me pergunte."
-
-[[prompt]]
-key = "interview_personal"
-group = "interview"
-label = "Dados pessoais"
-when = "Nome, nascimento, tipo sanguíneo, contato de emergência e os médicos que acompanham."
-expect = "O agente faz poucas perguntas por vez, preenche 01-personal-data.md e mostra um resumo antes de salvar."
-sections = ["Interview"]
-text = "Vamos preencher só o bloco de dados pessoais e médicos assistentes do prontuário de {{name}} (people/{{person}}/), em 01-personal-data.md. Siga a seção Interview do AGENTS.md: poucas perguntas por vez, e mostre o resumo antes de salvar."
-
-[[prompt]]
-key = "interview_history"
-group = "interview"
-label = "Antecedentes pessoais"
-when = "Doenças, cirurgias, internações e traumas, com as datas aproximadas."
-expect = "O agente faz poucas perguntas por vez, preenche 02-past-history.md e mostra um resumo antes de salvar."
-sections = ["Interview"]
-text = "Vamos preencher só o bloco de doenças, cirurgias, internações e traumas do prontuário de {{name}} (people/{{person}}/), em 02-past-history.md. Siga a seção Interview do AGENTS.md: poucas perguntas por vez, e mostre o resumo antes de salvar."
-
-[[prompt]]
-key = "interview_family"
-group = "interview"
-label = "Antecedentes familiares"
-when = "Doenças de pais, irmãos e avós, e a idade em que começaram."
-expect = "O agente faz poucas perguntas por vez, preenche 03-family-history.md e mostra um resumo antes de salvar."
-sections = ["Interview"]
-text = "Vamos preencher só o bloco de doenças na família do prontuário de {{name}} (people/{{person}}/), em 03-family-history.md. Siga a seção Interview do AGENTS.md: poucas perguntas por vez, e mostre o resumo antes de salvar."
-
-[[prompt]]
-key = "interview_medications"
-group = "interview"
-label = "Medicações, alergias e vacinas"
-when = "Remédios e suplementos em uso e antigos, alergias, reações e a carteira de vacinação."
-before = "Tenha à mão as caixas ou receitas dos remédios e o cartão de vacina, se houver."
-expect = "O agente faz poucas perguntas por vez, preenche 04-medications.md e 05-allergies-vaccines.md e mostra um resumo antes de salvar."
-sections = ["Interview"]
-text = "Vamos preencher só o bloco de medicações, suplementos, alergias e vacinas do prontuário de {{name}} (people/{{person}}/), em 04-medications.md e 05-allergies-vaccines.md. Siga a seção Interview do AGENTS.md: poucas perguntas por vez, e mostre o resumo antes de salvar."
-
-[[prompt]]
-key = "interview_habits"
-group = "interview"
-label = "Hábitos e medidas"
-when = "Sono, atividade física, alimentação, álcool, tabaco, e medidas como peso, altura e pressão."
-expect = "O agente faz poucas perguntas por vez, preenche 06-habits.md e 07-measurements.md e mostra um resumo antes de salvar."
-sections = ["Interview"]
-text = "Vamos preencher só o bloco de hábitos e medidas atuais do prontuário de {{name}} (people/{{person}}/), em 06-habits.md e 07-measurements.md. Siga a seção Interview do AGENTS.md: poucas perguntas por vez, e mostre o resumo antes de salvar."
+skill = "fix-files"
+text = "corrija os arquivos"
+hint = "Quando o app mostra problemas nos arquivos. O agente corrige e pergunta o que faltar."

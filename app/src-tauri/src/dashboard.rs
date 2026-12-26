@@ -342,7 +342,8 @@ pub fn imaging(root: &Path, person: &Person, language: &str) -> Vec<ImagingItem>
 // ----------------------------------------------------------------- onboarding
 
 /// Interview blocks of the onboarding checklist (roadmap phase 2 spec §4.2):
-/// prompt key → the person files that block fills.
+/// block key → the person files that block fills. The keys only identify
+/// progress; one request covers the whole interview.
 pub const INTERVIEW_BLOCKS: [(&str, &[&str]); 5] = [
     ("interview_personal", &["01-personal-data.md"]),
     ("interview_history", &["02-past-history.md"]),

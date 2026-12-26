@@ -679,50 +679,12 @@ pub fn copy_to_inbox(
     Ok(results)
 }
 
-/// A catalog prompt plus the hash it had when the user last copied it.
-#[derive(Serialize)]
-pub struct PromptView {
-    #[serde(flatten)]
-    prompt: Prompt,
-    seen: Option<String>,
-}
-
+/// The short requests for `person`, in the record language.
 #[tauri::command]
-pub fn prompts(
-    app: AppHandle,
-    session: State<SessionState>,
-    person: String,
-) -> Result<Vec<PromptView>, AppError> {
+pub fn prompts(session: State<SessionState>, person: String) -> Result<Vec<Prompt>, AppError> {
     let root = root(&session)?;
     let config = plan::read_config(&root).map_err(AppError::internal)?;
-    let mut seen = config_dir(&app)
-        .map(|d| AppState::load(&d).seen_prompts)
-        .unwrap_or_default();
-    Ok(ops::prompts(&config, &person)?
-        .into_iter()
-        .map(|p| PromptView {
-            seen: seen.remove(&p.key),
-            prompt: p,
-        })
-        .collect())
-}
-
-/// Records that the user copied a prompt with this wording (clears its badge).
-/// The badges belong to the user's own records, so the demo changes nothing.
-#[tauri::command]
-pub fn mark_prompt_seen(
-    app: AppHandle,
-    session: State<SessionState>,
-    key: String,
-    hash: String,
-) -> Result<(), AppError> {
-    if session.lock().unwrap().demo {
-        return Ok(());
-    }
-    let dir = config_dir(&app)?;
-    let mut s = AppState::load(&dir);
-    s.seen_prompts.insert(key, hash);
-    s.save(&dir).map_err(AppError::internal)
+    ops::prompts(&root, &config, &person)
 }
 
 /// Opens the record folder in the system file manager.

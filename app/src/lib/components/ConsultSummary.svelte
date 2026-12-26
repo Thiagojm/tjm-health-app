@@ -8,18 +8,17 @@
   import {
     actionLine, buildSummary, isoDate, labLine, newestRecordDate, problemLine, recommendationsLine, summaryMarkdown,
   } from "$lib/summary";
-  import CopyPrompt from "./CopyPrompt.svelte";
+  import AgentRequest from "./AgentRequest.svelte";
   import EmptyState from "./EmptyState.svelte";
   import Markdown from "./Markdown.svelte";
 
-  let { data, name, prompt, onopen, onback, onseen }: {
+  let { data, name, prompt, onopen, onback }: {
     data: PersonData;
     name: string;
     /** The `health_summary` catalog prompt, when loaded. */
     prompt: Prompt | undefined;
     onopen: (path: string) => void;
     onback: () => void;
-    onseen: (p: Prompt) => void;
   } = $props();
 
   /** Chosen once per opening, after the first read of the saved summary. */
@@ -96,14 +95,14 @@
 {:else if tab === "full"}
   {#if full}
     <div class="no-print row update">
-      <span class="grow muted">{fullDate ? t("summary.updated", { date: fmtDate(fullDate) }) : ""}</span>
-      {#if prompt}<CopyPrompt {prompt} text={t("summary.update")} {onseen} />{/if}
+      {#if fullDate}<span class="muted">{t("summary.updated", { date: fmtDate(fullDate) })}</span>{/if}
+      {#if prompt}<AgentRequest {prompt} primary={stale} />{/if}
     </div>
     {#if stale}<div class="warn no-print notice">{t("summary.stale")}</div>{/if}
     <article class="summary full"><Markdown doc={full} {onopen} /></article>
   {:else}
     <EmptyState icon={NAV_ICON.overview} title={t("summary.empty")}>{t("summary.empty_hint")}</EmptyState>
-    {#if prompt}<div class="row empty-action"><CopyPrompt {prompt} text={t("summary.update")} primary {onseen} /></div>{/if}
+    {#if prompt}<div class="panel empty-action"><AgentRequest {prompt} primary /></div>{/if}
   {/if}
 {:else}
 <article class="summary">
@@ -166,10 +165,9 @@
   .tabs button { border: none; border-radius: 0; background: var(--surface); }
   .tabs button + button { border-left: 1px solid var(--line-strong); }
   .tabs button.active { background: var(--brand-50); color: var(--brand-700); font-weight: 600; }
-  .grow { flex: 1; min-width: 12rem; }
   .update { align-items: center; gap: 1rem; margin-bottom: 0.75rem; }
   .notice { padding: 0.6rem 0.9rem; border-radius: var(--radius-md); margin-bottom: 0.75rem; }
-  .empty-action { justify-content: center; margin-top: 1rem; }
+  .empty-action { margin-top: 1rem; }
 
   @media print {
     :global(header), :global(nav), :global(footer), :global(.alerts), :global(.dropzone), :global(.sidebar), :global(.topbar), .no-print { display: none !important; }

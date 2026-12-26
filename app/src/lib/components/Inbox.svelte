@@ -3,7 +3,7 @@
   import { api, errorText, type CopyResult, type Prompt } from "$lib/api";
   import { t } from "$lib/i18n";
   import { UI_ICON } from "$lib/icons";
-  import CopyPrompt from "./CopyPrompt.svelte";
+  import AgentRequest from "./AgentRequest.svelte";
 
   let {
     readOnly,
@@ -11,7 +11,6 @@
     results,
     oncopy,
     prompt,
-    onseen,
   }: {
     readOnly: boolean;
     count: number;
@@ -19,7 +18,6 @@
     oncopy: (paths: string[]) => void;
     /** The `import_inbox` prompt, when loaded. */
     prompt: Prompt | undefined;
-    onseen: (p: Prompt) => void;
   } = $props();
   let error = $state("");
 
@@ -60,10 +58,7 @@
   </ul>
 {/if}
 {#if count > 0 && prompt}
-  <div class="row import">
-    <span>{t("inbox.import")}</span>
-    <CopyPrompt {prompt} text={t("inbox.import_copy")} primary {onseen} />
-  </div>
+  <section class="panel import"><AgentRequest {prompt} primary /></section>
 {/if}
 {#if error}<div class="error">{error}</div>{/if}
 

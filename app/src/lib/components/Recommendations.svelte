@@ -4,20 +4,18 @@
   import { fmtDate, label, localISO, t } from "$lib/i18n";
   import { recBlock, urgentActions, type RecKind } from "$lib/recommendations";
   import { NAV_ICON } from "$lib/icons";
-  import CopyPrompt from "./CopyPrompt.svelte";
+  import AgentRequest from "./AgentRequest.svelte";
   import EmptyState from "./EmptyState.svelte";
 
   let {
     data,
-    prompt,
+    request,
     onopen,
-    onseen,
   }: {
     data: PersonData;
-    /** Looks up a catalog prompt by key, when loaded. */
-    prompt: (key: string) => Prompt | undefined;
+    /** The `recommendations` request, when loaded. */
+    request: Prompt | undefined;
     onopen: (path: string) => void;
-    onseen: (p: Prompt) => void;
   } = $props();
 
   const urgent = $derived(urgentActions(data));
@@ -59,12 +57,8 @@
 {/if}
 
 {#each blocks as b (b.kind)}
-  {@const p = prompt(b.kind === "prevention" ? "recommend_prevention" : "recommend_specific")}
   <section class="panel">
-    <div class="head">
-      <h2>{t(`recommendations.${b.kind}`)}</h2>
-      {#if p}<CopyPrompt prompt={p} text={t(b.latest ? "recommendations.copy_refresh" : "recommendations.copy_new")} primary={!b.latest || b.stale} {onseen} />{/if}
-    </div>
+    <h2>{t(`recommendations.${b.kind}`)}</h2>
     {#if b.latest}
       <p class="muted">
         {t("recommendations.analysis_of", { date: fmtDate(b.latest.date) })} ·
@@ -85,14 +79,16 @@
   </section>
 {/each}
 
+{#if request}
+  <section class="panel"><AgentRequest prompt={request} hint primary={blocks.some((b) => !b.latest || b.stale)} /></section>
+{/if}
 <p class="muted small">{t("recommendations.privacy_note")}</p>
 
 <style>
   section.panel { margin: 1rem 0; }
-  h2 { margin: 0; }
-  .head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+  h2 { margin: 0 0 0.5rem; }
   .urgent-block { border-color: var(--danger); background: var(--danger-soft); }
-  .urgent-block h2 { color: var(--danger); margin-bottom: 0.5rem; }
+  .urgent-block h2 { color: var(--danger); }
   .list li { padding: 0.45rem 0; border-bottom: 1px solid var(--line); }
   .list li:last-child { border-bottom: none; }
   .small { font-size: 0.85rem; }

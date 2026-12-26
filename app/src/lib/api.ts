@@ -152,22 +152,15 @@ export interface UpgradeStatus {
   schema_outdated: boolean;
 }
 
+/** A short request to the agent (`method/locales/<lang>/prompts.toml`). */
 export interface Prompt {
   key: string;
-  group: "start" | "routine" | "maintenance" | "interview";
-  label: string;
-  /** When to use it. */
-  when: string;
-  /** What to do first, if anything. */
-  before: string | null;
-  /** What the agent returns. */
-  expect: string;
-  sections: string[];
+  /** Skill file that covers it; never shown. */
+  skill: string;
+  /** The short request, in the record's language. */
   text: string;
-  /** Fingerprint of the wording. */
-  hash: string;
-  /** Hash when the user last copied it; null if never. */
-  seen: string | null;
+  /** One line about what happens. */
+  hint: string;
 }
 
 export interface CopyResult {
@@ -365,7 +358,6 @@ export const api = {
   backupRecord: (today: string) => invoke<BackupResult | null>("backup_record", { today }),
   copyToInbox: (paths: string[]) => invoke<CopyResult[]>("copy_to_inbox", { paths }),
   prompts: (person: string) => invoke<Prompt[]>("prompts", { person }),
-  markPromptSeen: (key: string, hash: string) => invoke<void>("mark_prompt_seen", { key, hash }),
   setOnboarding: (person: string, change: { agentDone?: boolean; dismissed?: boolean }) =>
     invoke<OnboardingState>("set_onboarding", { person, agentDone: change.agentDone ?? null, dismissed: change.dismissed ?? null }),
   openFolder: () => invoke<void>("open_folder"),

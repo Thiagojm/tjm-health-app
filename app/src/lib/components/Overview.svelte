@@ -4,7 +4,7 @@
   import { isAfter } from "$lib/prompts";
   import { topActions } from "$lib/recommendations";
   import { ALERT_ICON, KIND_ICON, NAV_ICON, UI_ICON } from "$lib/icons";
-  import CopyPrompt from "./CopyPrompt.svelte";
+  import AgentRequest from "./AgentRequest.svelte";
   import EmptyState from "./EmptyState.svelte";
   import Markdown from "./Markdown.svelte";
   import StatTile from "./StatTile.svelte";
@@ -17,7 +17,6 @@
     ontab,
     analysis,
     question,
-    onseen,
   }: {
     data: PersonData;
     latest: Document | null;
@@ -28,7 +27,6 @@
     analysis: Prompt | undefined;
     /** The `question` prompt, when loaded. */
     question: Prompt | undefined;
-    onseen: (p: Prompt) => void;
   } = $props();
   let showViolations = $state(false);
 
@@ -113,7 +111,7 @@
       <section class="row new-labs">
         <BulbIcon size={20} aria-hidden="true" />
         <span class="grow">{t("overview.new_labs")}</span>
-        <CopyPrompt prompt={analysis} text={t("overview.analysis_copy")} primary {onseen} />
+        <AgentRequest prompt={analysis} primary />
       </section>
     {/if}
     <section class="panel">
@@ -159,10 +157,8 @@
       {/if}
     </section>
     <section class="panel" id="ov-questions">
-      <div class="row head">
-        <h2>{t("overview.questions")}</h2>
-        {#if question}<CopyPrompt prompt={question} text={t("questions.copy")} {onseen} />{/if}
-      </div>
+      <h2>{t("overview.questions")}</h2>
+      {#if question}<AgentRequest prompt={question} />{/if}
       {#if data.questions.length === 0}
         <EmptyState compact icon={NAV_ICON.questions} title={t("questions.empty")} />
       {:else}
@@ -240,8 +236,6 @@
   :global(.inline-icon) { vertical-align: -2px; margin-right: 0.2rem; }
   .side section.panel { padding: 1rem 1.1rem; }
   .side h2 { font-size: 1.05rem; }
-  .head { justify-content: space-between; margin-bottom: 0.5rem; }
-  .head h2 { margin-bottom: 0; }
   h2 { margin-top: 0; }
   .list li { padding: 0.45rem 0; border-bottom: 1px solid var(--line); }
   .list li:last-child { border-bottom: none; }

@@ -725,10 +725,17 @@ pub fn bundled_validator() -> Option<PathBuf> {
         .find(|p| fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() > 0))
 }
 
-pub fn prompts(config: &Config, person: &str) -> Result<Vec<Prompt>, AppError> {
+/// The request catalog for `person`. The name is added to each request only
+/// when the record has more than one person (the folders the app lists, which
+/// may include one created outside it).
+pub fn prompts(root: &Path, config: &Config, person: &str) -> Result<Vec<Prompt>, AppError> {
+    let several = plan::person_dirs(root).map_err(|e| e.to_string())?.len() > 1;
     let name = config
         .people
         .get(person)
         .map_or(person, |p| p.name.as_str());
-    Ok(method::prompts(&config.record.language, person, name)?)
+    Ok(method::prompts(
+        &config.record.language,
+        several.then_some(name),
+    )?)
 }

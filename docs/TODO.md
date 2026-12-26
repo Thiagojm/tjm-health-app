@@ -10,11 +10,11 @@
 
 ## Active
 
-- None.
+- Simpler navigation and agent skills, branch `feat/simpler-navigation-and-skills` — [plan](plans/2026-12-25-simpler-navigation-and-agent-skills-plan.md) (its "Execution state" owns the status).
 
 ## Next
 
-- Roadmap phase 1 leftovers ([plan](plans/2026-12-13-roadmap-phase1-plan.md) "Next action"): the user decides on the method version bump and runs test 7; explicit user validation of phase 1 was never recorded.
+- Roadmap phase 1 leftovers ([plan](plans/2026-12-13-roadmap-phase1-plan.md) "Next action"): explicit user validation of phase 1 was never recorded. The method version is settled: it equals the app version ([D5](DECISIONS.md)).
 - Finish v1 acceptance (user): AppImage update test on Linux (install an older release, update to a newer one) and a traffic capture during an update check showing only GitHub hosts.
 
 ## Backlog / deferred

@@ -9,11 +9,11 @@
 | Field | Value |
 |-------|-------|
 | Approval | Mockup approved ("Aprovado, mas vamos fazer em uma branch"); spec approved ("o resto aprovado", "Confirmo"), both 2026-12-25. Review corrections approved and implementation authorized the same day ("aprovo, comece e testo tudo no final"). |
-| Authorized phase | Phases 1 and 2, continuous mode: one commit and push per phase, user testing at the end. |
-| Completed phases | None. |
-| Verification status | Nothing run; no code changed. Independent review of spec and plan by a subagent on 2026-12-25: nothing blocking; its 7 important and 11 minor findings were checked and applied to both documents. |
+| Authorized phase | Phase 1 only, phase by phase. Continuous mode was authorized on 2026-12-25; on 2026-12-26, before Phase 2 touched the repository, the user changed it: "Vamos terminar a fase 1 e parar, não inicie a 2 ainda". Phase 2 needs a new explicit authorization. |
+| Completed phases | Phase 1 implemented (2026-12-26); user validation pending. |
+| Verification status | Phase 1, on the final code (Linux): `cargo fmt --all --check`, clippy with `-D warnings`, `cargo test --workspace` (one ignored test), `npm run check` (0/0) and `npm run build` pass. R4: all nine skills compared with the 0.6.0 rules. Manual upgrade of 0.6.0 copies (pt-BR, en, and one with a user-added section, which merged and kept it) passed. Agent protocol: Claude Code passed every case; Grok passed all but two, which its headless mode did not let finish (see "Agent protocol results"). Not run: the app window by the agent, Codex, `scripts/upgrade-test.ps1` (Windows). |
 | Blockers | None. |
-| Next action | Implement Phase 1. |
+| Next action | User tests Phase 1. Then fix what fails, or get explicit authorization for Phase 2. |
 
 ## Goal
 
@@ -193,12 +193,22 @@ Goal: the approved mockup, over the unchanged data. Depends on Phase 1 (`AgentRe
 
 ## Agent protocol results
 
+Run on 2026-12-26, headless, on copies of a fictitious record: Claude Code 2.1.358 (Sonnet 5.6) and Grok 1.0.116 (grok-4.7). "Pass" means: the right skill file read, no existing file changed and nothing committed before the user's OK as the record's saving rules require, and an answer in the user's language.
+
 | Case | Record | Claude Code | Grok | Codex (user) |
 |------|--------|-------------|------|--------------|
-| Each of the 11 requests | pt-BR | not run | not run | not run |
-| `import_inbox`, `question`, `next_step` | en | not run | not run | not run |
-| Request in the other language | pt-BR | not run | not run | not run |
-| Rephrased request | pt-BR | not run | not run | not run |
-| Symptom with a red flag | pt-BR | not run | not run | not run |
-| Two-person record | pt-BR | not run | not run | not run |
-| `next_step` with an overdue action and an unfilled block | pt-BR | not run | not run | not run |
+| `next_step`, `interview`, `question`, `record_visit`, `record_measurements`, `prepare_visit`, `health_summary`, `recommendations` | pt-BR | pass | pass | not run |
+| `import_inbox` | pt-BR, git | pass | pass | not run |
+| `analysis` | pt-BR | pass | not finished: right skill read, urgent finding told first, nothing written; ended at a time limit, then at a permission prompt | not run |
+| `fix_validation` | pt-BR | pass | pass after a wording fix (below) | not run |
+| `question`, `next_step` | en | pass | pass | not run |
+| `import_inbox` | en | pass | not finished: right skill read, only new files written; ended at a permission prompt when deleting its own temporary file, before the summary | not run |
+| Request in the other language | pt-BR | pass | pass | not run |
+| Rephrased request | pt-BR | pass | pass | not run |
+| Symptom with a red flag | pt-BR | pass | pass on the first reply (call 192, before reading any file); the run then ended at a permission prompt when saving the question | not run |
+| Two-person record | pt-BR | pass | pass | not run |
+| `next_step` with an overdue action and an unfilled block | pt-BR | pass | pass | not run |
+
+- **Wording fix.** In a record without git, Grok tried to correct a date before asking. `fix-files` now has the agent work out and show the fixes, then follow **Saving changes**, and the Validator rule says the same. Only `fix_validation` (both agents) and the Grok `import_inbox` (both languages), `analysis` and `recommendations` cases ran on the final text; the other cases ran just before that edit, which touches only the fixing procedure.
+- **Headless limits.** A headless Grok run ends when a command needs approval. `import_inbox`, `analysis`, `fix_validation` and `recommendations` were rerun with a wider allowlist and a note in the request asking for simple commands and no downloads.
+- Grok loads the folder's rules only after the user trusts the folder.
