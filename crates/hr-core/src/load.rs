@@ -290,14 +290,13 @@ pub fn read_schema_version(root: &str) -> Result<u32, Error> {
     Ok(v.schema_version)
 }
 
-fn count_inbox(root: &str) -> usize {
+fn inbox_files(root: &str) -> Vec<String> {
     read_dir_sorted(&fs_path(root, "inbox"))
-        .map(|es| {
-            es.iter()
-                .filter(|(name, is_dir)| !is_dir && !name.starts_with('.'))
-                .count()
-        })
-        .unwrap_or(0)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|(name, is_dir)| !is_dir && !name.starts_with('.'))
+        .map(|(name, _)| name)
+        .collect()
 }
 
 /// Loads the record under `root` and checks it. `person` restricts loading
@@ -338,12 +337,14 @@ pub fn load(root: &str, person: Option<&str>) -> Result<Record, Error> {
             dir: people_dir,
         });
     }
+    let inbox_files = inbox_files(root);
     let mut record = Record {
         root: root.to_string(),
         schema_version,
         reference,
         people,
-        inbox_count: count_inbox(root),
+        inbox_count: inbox_files.len(),
+        inbox_files,
         violations: vec![],
     };
     record.violations = check(&record);

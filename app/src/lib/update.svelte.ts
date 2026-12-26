@@ -1,4 +1,4 @@
-// Shared update state: the startup check runs once per session; "Sobre" can
+// Shared update state: the startup check runs once per session; Settings can
 // run a manual check, and the banner offers the update.
 import { api, errorText, type UpdateInfo } from "$lib/api";
 import { t } from "$lib/i18n";
@@ -17,7 +17,7 @@ class UpdateState {
     api.updateCheck(false).then((u) => (this.available = u)).catch(() => {});
   }
 
-  /** Manual check; returns a message for "Sobre". */
+  /** Manual check; returns a message for Settings. */
   async manual(): Promise<string> {
     this.error = "";
     try {

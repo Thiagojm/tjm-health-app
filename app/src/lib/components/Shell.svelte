@@ -8,22 +8,19 @@
   import FirstSteps from "./FirstSteps.svelte";
   import Inbox from "./Inbox.svelte";
   import Settings from "./Settings.svelte";
-  import About from "./About.svelte";
   import Overview from "./Overview.svelte";
-  import Recommendations from "./Recommendations.svelte";
+  import Recommendations, { type RecView } from "./Recommendations.svelte";
   import Questions from "./Questions.svelte";
   import PromptNote from "./PromptNote.svelte";
   import ConsultSummary from "./ConsultSummary.svelte";
-  import Labs from "./Labs.svelte";
-  import Measurements from "./Measurements.svelte";
+  import Exams, { type ExamView } from "./Exams.svelte";
   import Timeline from "./Timeline.svelte";
-  import Imaging from "./Imaging.svelte";
   import CompareView from "./CompareView.svelte";
   import DocumentView from "./DocumentView.svelte";
   import SearchResults from "./SearchResults.svelte";
   import Upgrade from "./Upgrade.svelte";
   import AddPerson from "./AddPerson.svelte";
-  import Onboarding, { onboardingSteps } from "./Onboarding.svelte";
+  import Onboarding from "./Onboarding.svelte";
   import Alerts from "./Alerts.svelte";
   import Sidebar, { type NavItem } from "./Sidebar.svelte";
   import TopBar from "./TopBar.svelte";
@@ -33,7 +30,7 @@
   import { backup } from "$lib/backup.svelte";
   import { demo } from "$lib/demo.svelte";
   import { fmtDate, localISO, t } from "$lib/i18n";
-  import { badge } from "$lib/prompts";
+  import { homeActions, nextStep, onboardingSteps } from "$lib/nextStep";
 
   let {
     initial,
@@ -50,7 +47,6 @@
   let person = $state(initial.people[0]?.id ?? "");
   let tab = $state("overview");
   let data: PersonData | null = $state(null);
-  let latest: Document | null = $state(null);
   let docs: Document[] = $state([]);
   /** Imaging reports shown side by side: [newer, older]. */
   let compare: [string, string] | null = $state(null);
@@ -58,8 +54,12 @@
   let dragging = $state(false);
   /** The "+ Pessoa" form is shown in place of the tab. */
   let adding = $state(false);
-  /** The visit summary is shown in place of the Overview tab. */
-  let summary = $state(false);
+  /** The view shown in place of Início: the health summary or the full history. */
+  let sub: "summary" | "history" | null = $state(null);
+  /** Selected view of Exames, kept while the record is open. */
+  let examView: ExamView = $state("labs");
+  /** Filter of Recomendações; navigating there shows everything again. */
+  let recView: RecView = $state("all");
   let error = $state("");
   let loadError = $state("");
   /** Person whose first load already decided whether to open the onboarding. */
@@ -83,10 +83,7 @@
     if (!person) return;
     try {
       const d = await api.loadPerson(person, localISO());
-      const path = d.analyses[0]?.path;
-      const doc = path ? await api.readDocument(path).catch(() => null) : null;
       if (seq !== loadSeq) return;
-      latest = doc;
       data = d;
       loadError = "";
       // Spec R8: on record open and on person change, open the checklist
@@ -105,7 +102,6 @@
     void person;
     // Never show one person's data under another's name while loading.
     data = null;
-    latest = null;
     loadError = "";
     docs = [];
     query = "";
@@ -164,19 +160,21 @@
       compare = null;
       await open(h.path);
     } else if (h.kind === "lab") {
-      go("labs");
+      examView = "labs";
+      go("exams");
       if (h.analyte) await scrollTo(`analyte-${h.analyte}`);
     } else if (h.kind === "measurement") {
-      go("measurements");
+      examView = "measurements";
+      go("exams");
       const m = h.metric;
       const chart = data?.measurements.find((c) => c.id === m || c.lines.some((l) => l.metric === m));
       if (chart) await scrollTo(`metric-${chart.id}`);
     } else if (h.kind === "problem" || h.kind === "action") {
-      go("overview");
+      go("recommendations");
     }
   }
 
-  // Prompt catalog (spec §4.4): loaded once per person; copying marks it seen.
+  // Short requests to the agent, loaded once per person.
   let prompts: Prompt[] = $state([]);
   let promptsError = $state("");
   $effect(() => {
@@ -190,8 +188,6 @@
       }
     }).catch((e) => (promptsError = errorText(e)));
   });
-  // Interview block prompts live in the checklist and do not mark the tab.
-  const promptsPending = $derived(prompts.some((p) => p.group !== "interview" && badge(p) != null));
 
   // Spec §4.4: in the demo step 1 counts as done and nothing is stored.
   const onboardingOf = (id: string) =>
@@ -205,10 +201,6 @@
     }
   }
   const prompt = (key: string) => prompts.find((p) => p.key === key);
-  function onseen(p: Prompt) {
-    const i = prompts.findIndex((x) => x.key === p.key);
-    if (i >= 0) prompts[i] = { ...prompts[i], seen: prompts[i].hash };
-  }
 
   async function onChange(c: Change) {
     if (c.all) await refresh();
@@ -287,9 +279,10 @@
         detail: info.read_only_reason ?? undefined, dismissible: false,
       });
     }
-    // Phase 3 spec §4.3: shown on every tab while an urgent action is open.
+    // Shown on every tab while an urgent action is open, except on Início,
+    // where the next-step card shows it (simpler navigation spec §4.4).
     const urgent = data?.actions.filter((a) => a.priority === "urgent").length ?? 0;
-    if (urgent) {
+    if (urgent && !atHome) {
       list.push({
         id: "urgent", level: "urgent",
         text: urgent === 1 ? t("alerts.urgent.one") : t("alerts.urgent.many", { count: urgent }),
@@ -297,11 +290,14 @@
       });
     }
     const overdue = data?.actions.filter((a) => a.overdue).length ?? 0;
-    if (overdue) {
+    // On Início it repeats what the card or the list already shows.
+    const seen = atHome && !!data && !!step
+      && (("action" in step && step.action.overdue) || homeActions(data, step).some((a) => a.overdue));
+    if (overdue && !seen) {
       list.push({
         id: "overdue", level: "warn",
         text: overdue === 1 ? t("alerts.overdue.one") : t("alerts.overdue.many", { count: overdue }),
-        action: { label: t("alerts.see"), run: () => go("overview") }, dismissible: true,
+        action: { label: t("alerts.see"), run: () => go("recommendations") }, dismissible: true,
       });
     }
     if (up?.needed && tab !== "upgrade") {
@@ -338,47 +334,47 @@
   // Visual redesign spec §4.3: sidebar entries and the header of each tab.
   const nav: NavItem[] = $derived([
     { key: "overview", label: t("tab.overview"), icon: NAV_ICON.overview, group: "health" },
-    { key: "recommendations", label: t("tab.recommendations"), icon: NAV_ICON.recommendations, group: "health" },
+    { key: "exams", label: t("tab.exams"), icon: NAV_ICON.exams, group: "health" },
     { key: "questions", label: t("tab.questions"), icon: NAV_ICON.questions, group: "health" },
-    { key: "labs", label: t("tab.labs"), icon: NAV_ICON.labs, group: "health" },
-    { key: "imaging", label: t("tab.imaging"), icon: NAV_ICON.imaging, group: "health" },
-    { key: "measurements", label: t("tab.measurements"), icon: NAV_ICON.measurements, group: "health" },
-    { key: "timeline", label: t("tab.timeline"), icon: NAV_ICON.timeline, group: "health" },
+    { key: "recommendations", label: t("tab.recommendations"), icon: NAV_ICON.recommendations, group: "health" },
     { key: "inbox", label: t("tab.inbox"), icon: NAV_ICON.inbox, group: "record", badge: info.inbox_count },
-    { key: "start", label: t("tab.start"), icon: NAV_ICON.start, group: "record", dot: promptsPending },
+    { key: "start", label: t("tab.start"), icon: NAV_ICON.start, group: "record" },
     { key: "settings", label: t("tab.settings"), icon: NAV_ICON.settings, group: "footer" },
-    { key: "about", label: t("tab.about"), icon: NAV_ICON.about, group: "footer" },
   ]);
   const DESC: Record<string, () => string> = {
     overview: () => t("page.overview.desc"),
     recommendations: () => t("page.recommendations.desc"),
     questions: () => t("page.questions.desc"),
-    labs: () => t("page.labs.desc"),
-    imaging: () => t("page.imaging.desc"),
-    measurements: () => t("page.measurements.desc"),
-    timeline: () => t("page.timeline.desc"),
+    exams: () => t("page.exams.desc"),
     inbox: () => t("page.inbox.desc"),
     start: () => t("page.start.desc"),
     settings: () => t("page.settings.desc"),
-    about: () => t("page.about.desc"),
   };
   /** The tab view itself is shown (not a document, search, form or sub-view). */
   const covered = $derived(adding || showSearch || docs.length > 0);
   const comparing = $derived.by(() => {
     const d: PersonData | null = data;
-    return tab === "imaging" && !!compare && !!d?.imaging.some((i) => i.path === compare?.[0]);
+    return tab === "exams" && examView === "imaging" && !!compare && !!d?.imaging.some((i) => i.path === compare?.[0]);
   });
   const header = $derived(
-    covered || comparing || (tab === "overview" && summary) ? null : nav.find((n) => n.key === tab) ?? null,
+    covered || comparing || (tab === "overview" && sub) ? null : nav.find((n) => n.key === tab) ?? null,
   );
 
+  const step = $derived.by(() => {
+    const d: PersonData | null = data;
+    return d && nextStep(d, info, onboardingOf(d.id));
+  });
+  /** Início itself is on screen. */
+  const atHome = $derived(tab === "overview" && !sub && !covered && !loadError && !!data);
+
   function go(key: string) {
+    recView = "all";
     tab = key;
     searchOpen = false;
     docs = [];
     compare = null;
     adding = false;
-    summary = false;
+    sub = null;
   }
 
   // Spec R9: select the new person and open its first steps.
@@ -403,12 +399,14 @@
 
 <Alerts />
 
-<main class="page" class:wide={tab === "labs" || tab === "measurements" || tab === "overview" || (tab === "imaging" && !!compare)}>
+<main class="page" class:wide={tab === "exams"}>
   {#if header}
     <PageHeader icon={header.icon} title={header.label} description={DESC[header.key]()}>
       {#snippet actions()}
         {#if header?.key === "overview" && data && !loadError}
-          <button onclick={() => (summary = true)}>{t("summary.open")}</button>
+          <button onclick={() => (sub = "summary")}>{t("summary.open")}</button>
+        {:else if header?.key === "exams"}
+          <button class="primary" onclick={() => go("inbox")}>{t("exams.add")}</button>
         {/if}
       {/snippet}
     </PageHeader>
@@ -436,53 +434,52 @@
       {#if data && data.id === person}
         {#key person}
           <Onboarding
-            progress={data.onboarding} choices={onboardingOf(person)} {prompts} {onseen}
+            progress={data.onboarding} choices={onboardingOf(person)} {prompts}
             onstate={setOnboarding} ontab={go} readOnly={info.demo}
           />
         {/key}
       {/if}
       <FirstSteps
-        {prompts} error={promptsError} {onseen}
+        {prompts} error={promptsError}
         outdated={!!info.upgrade?.needed && (info.upgrade.from !== info.upgrade.to || info.upgrade.schema_outdated)}
         onupgrade={() => go("upgrade")}
       />
     {:else}<p>{t("shell.no_people.a")} <code>people/</code>{t("shell.no_people.b")}</p>{/if}
   {:else if tab === "inbox"}
     <PromptNote language={info.config?.record.language} />
-    <Inbox readOnly={info.read_only} count={info.inbox_count} {results} oncopy={copy} prompt={prompt("import_inbox")} {onseen} />
+    <Inbox readOnly={info.read_only} files={info.inbox_files} {results} oncopy={copy} prompt={prompt("import_inbox")} />
   {:else if tab === "settings"}
-    <Settings {info} onchanged={refresh} />
-  {:else if tab === "about"}
-    <About {version} />
+    <Settings {info} {version} onchanged={refresh} />
   {:else if loadError}
     <div class="error">{t("shell.load_error", { error: loadError })}</div>
   {:else if !data}
     <p class="muted">{t("common.loading")}</p>
-  {:else if tab === "overview" && summary}
+  {:else if tab === "overview" && sub === "summary"}
     <ConsultSummary
       {data} name={info.people.find((p) => p.id === data?.id)?.name ?? data.id}
-      prompt={prompt("health_summary")} onopen={open} onback={() => (summary = false)} {onseen}
+      prompt={prompt("health_summary")} onopen={open} onback={() => (sub = null)}
     />
-  {:else if tab === "overview"}
-    <Overview
-      {data} {latest} readOnly={info.read_only} onopen={open} ontab={go} analysis={prompt("analysis")} question={prompt("question")} {onseen}
-    />
+  {:else if tab === "overview" && sub === "history"}
+    <button onclick={() => (sub = null)}>{t("common.back")}</button>
+    <h1 class="history">{t("overview.history")}</h1>
+    <Timeline items={data.timeline} onopen={open} />
+  {:else if tab === "overview" && step}
+    <PromptNote language={info.config?.record.language} />
+    <Overview {data} {step} {prompt} onopen={open} ontab={go} onhistory={() => (sub = "history")} />
   {:else if tab === "recommendations"}
     <PromptNote language={info.config?.record.language} />
-    <Recommendations {data} {prompt} onopen={open} {onseen} />
+    <Recommendations {data} bind:view={recView} request={prompt("recommendations")} onopen={open} />
   {:else if tab === "questions"}
     <PromptNote language={info.config?.record.language} />
-    <Questions questions={data.questions} prompt={prompt("question")} onopen={open} {onseen} />
-  {:else if tab === "labs"}
-    <Labs panels={data.labs} onopen={open} onstart={() => go("start")} />
-  {:else if tab === "measurements"}
-    <Measurements charts={data.measurements} onstart={() => go("start")} />
+    <Questions questions={data.questions} prompt={prompt("question")} onopen={open} />
   {:else if comparing && compare}
     <CompareView newer={compare[0]} older={compare[1]} onopen={open} onback={() => (compare = null)} />
-  {:else if tab === "imaging"}
-    <Imaging items={data.imaging} onopen={open} oncompare={(newer, older) => (compare = [newer, older])} onstart={() => go("start")} />
-  {:else if tab === "timeline"}
-    <Timeline items={data.timeline} onopen={open} onstart={() => go("start")} />
+  {:else if tab === "exams"}
+    <PromptNote language={info.config?.record.language} />
+    <Exams
+      {data} bind:view={examView} request={prompt("analysis")} onopen={open}
+      oncompare={(newer, older) => (compare = [newer, older])} onstart={() => go("start")}
+    />
   {/if}
   {#if error}<div class="error">{error}</div>{/if}
 </main>
@@ -496,5 +493,6 @@
   .content { min-width: 0; }
   main.wide { max-width: 1180px; }
   main { max-width: 900px; }
+  .history { margin: 1rem 0; font-size: 1.4rem; }
   .dropzone { position: fixed; inset: 0; background: color-mix(in srgb, var(--brand-600) 15%, transparent); border: 4px dashed var(--accent); display: grid; place-items: center; font-size: 1.4rem; color: var(--accent); pointer-events: none; }
 </style>

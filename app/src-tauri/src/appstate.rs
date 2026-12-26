@@ -23,8 +23,6 @@ pub struct AppState {
     pub last_update_check: Option<u64>,
     /// Unix time of the last backup, by canonical record root.
     pub last_backup: BTreeMap<String, u64>,
-    /// Hash of each catalog prompt when it was last copied, by prompt key.
-    pub seen_prompts: BTreeMap<String, String>,
     /// Onboarding choices by canonical record root, then by person id.
     pub onboarding: BTreeMap<String, BTreeMap<String, OnboardingState>>,
     /// UI language chosen in Settings (`pt-BR` or `en`); `None` follows the
@@ -54,7 +52,6 @@ impl Default for AppState {
             update_check: true,
             last_update_check: None,
             last_backup: BTreeMap::new(),
-            seen_prompts: BTreeMap::new(),
             onboarding: BTreeMap::new(),
             ui_language: None,
             ui_theme: None,
@@ -113,8 +110,6 @@ mod tests {
         assert_eq!(s.recent.iter().filter(|p| *p == "p5").count(), 1);
         s.notices_accepted = true;
         s.last_backup.insert("D:\\r".into(), 1_700_000_000);
-        s.seen_prompts
-            .insert("analysis".into(), "0123456789abcdef".into());
         s.onboarding.entry("D:\\r".into()).or_default().insert(
             "ana".into(),
             OnboardingState {
@@ -149,8 +144,18 @@ mod tests {
         let s: AppState = serde_json::from_str(old).unwrap();
         assert!(s.notices_accepted && !s.update_check);
         assert_eq!(s.recent, ["D:\\r"]);
-        assert!(s.last_backup.is_empty() && s.seen_prompts.is_empty() && s.onboarding.is_empty());
+        assert!(s.last_backup.is_empty() && s.onboarding.is_empty());
         assert_eq!(s.ui_language, None);
         assert_eq!(s.ui_theme, None);
+    }
+
+    /// Up to v0.6.0 the state held the hash of each copied prompt.
+    #[test]
+    fn v0_6_0_state_with_seen_prompts_loads() {
+        let old = r#"{"notices_accepted":true,"recent":["D:\\r"],"seen_prompts":{"analysis":"0123456789abcdef"},"ui_language":"en"}"#;
+        let s: AppState = serde_json::from_str(old).unwrap();
+        assert!(s.notices_accepted);
+        assert_eq!(s.recent, ["D:\\r"]);
+        assert_eq!(s.ui_language.as_deref(), Some("en"));
     }
 }

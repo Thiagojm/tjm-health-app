@@ -87,8 +87,6 @@ fn v1_fixture_views() {
     assert_eq!(hbsag.rows[0].off_chart.as_deref(), Some("qualitative"));
     let crp = &d.labs[2].analytes[0];
     assert_eq!(crp.points[0].comparator.as_deref(), Some("<"));
-
-    assert_eq!(d.inbox_count, 1);
 }
 
 #[test]

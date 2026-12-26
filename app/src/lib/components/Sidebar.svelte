@@ -7,7 +7,6 @@
     icon: Icon;
     group: "health" | "record" | "footer";
     badge?: number;
-    dot?: boolean;
   }
 </script>
 
@@ -71,7 +70,6 @@
       <item.icon size={18} aria-hidden="true" />
       <span class="label">{item.label}</span>
       {#if item.badge}<span class="count">{item.badge}</span>{/if}
-      {#if item.dot}<span class="dot" aria-hidden="true"></span><span class="sr">{t("nav.pending")}</span>{/if}
     </button>
   </li>
 {/snippet}
@@ -175,8 +173,6 @@
   .nav-item.active::before { content: ""; position: absolute; left: -0.7rem; top: 0.35rem; bottom: 0.35rem; width: 3px; border-radius: 0 3px 3px 0; background: var(--brand-600); }
   .nav-item .label { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .count { min-width: 1.35rem; padding: 0 0.4rem; border-radius: 999px; background: var(--brand-600); color: var(--on-brand); font-size: 0.72rem; font-weight: 650; line-height: 1.35rem; text-align: center; }
-  .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--warn); }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   /* Spec §4.3: icons only below 900 px. */
   @media (max-width: 900px) {
@@ -191,7 +187,6 @@
     .nav-item { justify-content: center; padding: 0.55rem; }
     .nav-item.active::before { left: -0.5rem; }
     .count { position: absolute; top: 0.05rem; right: 0.05rem; min-width: 1.05rem; line-height: 1.05rem; padding: 0 0.25rem; font-size: 0.62rem; }
-    .dot { position: absolute; top: 0.35rem; right: 0.35rem; }
     ul.footer { width: 100%; }
     nav { width: 100%; }
   }

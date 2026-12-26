@@ -49,10 +49,17 @@ export function recBlock(data: PersonData, kind: RecKind, today: string): RecBlo
   return { kind, latest, stale: !!latest && isStale(data, latest.date, today), items };
 }
 
+/** Open, non-urgent actions that belong to neither block, in the Início order. */
+export function otherActions(data: PersonData): ActionView[] {
+  const sources = new Set(data.analyses.filter((a) => a.analysis_kind).map((a) => a.path));
+  const rest = data.actions.filter((a) => a.priority !== "urgent" && !(a.source != null && sources.has(a.source)));
+  return topActions(rest, rest.length);
+}
+
 const PRIORITY_RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
 
 /**
- * The `n` actions the Overview shows (overview spec R1): urgent first, then
+ * The first `n` actions (overview spec R1): urgent first, then
  * overdue, then priority high > medium > low, then the nearest `due` (empty
  * last), then file order.
  */

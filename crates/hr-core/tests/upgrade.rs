@@ -400,3 +400,106 @@ fn common_copy(from: &Path, to: &Path) {
         }
     }
 }
+
+// ---------------------------------------- from app 0.6.0 (method 0.1.0)
+
+const SKILLS: usize = 9;
+
+/// A record as app 0.6.0 left it: `AGENTS.md` and `README.md` of that
+/// version, method stamp 0.1.0, no skills on disk or in the base.
+fn record_v0_6_0(t: &TempDir) -> PathBuf {
+    let (root, _) = installed(t);
+    let old = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/method-v0.6.0");
+    for f in ["AGENTS.md", "README.md"] {
+        for to in [root.join(f), root.join(".health/base").join(f)] {
+            fs::copy(old.join(f), to).unwrap();
+        }
+    }
+    fs::remove_dir_all(root.join(".agents")).unwrap();
+    fs::remove_dir_all(root.join(".health/base/.agents")).unwrap();
+    let text = read(&root, ".health/method.toml");
+    let mut m: hr_core::method::MethodManifest = toml::from_str(&text).unwrap();
+    m.method_version = "0.1.0".into();
+    m.app_version = "0.1.0".into();
+    m.files.retain(|e| !e.path.starts_with(".agents/"));
+    fs::write(root.join(".health/method.toml"), m.to_toml()).unwrap();
+    root
+}
+
+#[test]
+fn v0_6_0_record_receives_the_skills() {
+    let t = TempDir::new();
+    let root = record_v0_6_0(&t);
+    let st = status(&root).unwrap();
+    assert!(st.needed && !st.schema_outdated);
+    assert_eq!(
+        (st.from.as_str(), st.to.as_str()),
+        ("0.1.0", METHOD_VERSION)
+    );
+    assert_ne!(st.from, st.to);
+    // A skill of the user's own, next to the managed ones.
+    let mine = root.join(".agents/skills/mine/SKILL.md");
+    fs::create_dir_all(mine.parent().unwrap()).unwrap();
+    fs::write(&mine, "minha\n").unwrap();
+
+    let p = plan_upgrade(&root).unwrap();
+    assert!(p.is_automatic());
+    let created: Vec<&str> = p
+        .items
+        .iter()
+        .filter(|i| i.action == Action::Create)
+        .map(|i| i.path.as_str())
+        .collect();
+    assert_eq!(created.len(), SKILLS, "{created:?}");
+    assert!(created.iter().all(|c| c.starts_with(".agents/skills/")));
+    assert_eq!(item(&p, "AGENTS.md").action, Action::Replace);
+    assert_eq!(item(&p, "README.md").action, Action::Replace);
+    apply(&root, &p, None).unwrap();
+    assert!(read(&root, "AGENTS.md").contains("## Tasks"));
+    assert!(root.join(".agents/skills/next-step/SKILL.md").is_file());
+    assert_eq!(fs::read_to_string(&mine).unwrap(), "minha\n");
+    assert_eq!(validate(root.to_str().unwrap(), "").unwrap(), vec![]);
+    assert!(!status(&root).unwrap().needed);
+}
+
+#[test]
+fn v0_6_0_record_keeps_user_edits() {
+    let t = TempDir::new();
+    let root = record_v0_6_0(&t);
+    // Rules appended at the end merge with the new text.
+    let old = read(&root, "AGENTS.md");
+    let appended = old.clone() + "\n## Minhas regras\n\n- Fale devagar.\n";
+    fs::write(root.join("AGENTS.md"), &appended).unwrap();
+    // A different file already sits at a skill's path.
+    let taken = ".agents/skills/interview/SKILL.md";
+    fs::create_dir_all(root.join(taken).parent().unwrap()).unwrap();
+    fs::write(root.join(taken), "minha entrevista\n").unwrap();
+    let p = plan_upgrade(&root).unwrap();
+    let a = item(&p, "AGENTS.md");
+    assert_eq!(a.action, Action::Merge);
+    assert!(a.proposed.contains("## Tasks") && a.proposed.ends_with("- Fale devagar.\n"));
+    let c = item(&p, taken);
+    assert_eq!((c.action, c.choice), (Action::Conflict, Choice::KeepMine));
+    let applied = apply(&root, &p, None).unwrap();
+    assert_eq!(read(&root, taken), "minha entrevista\n");
+    assert_eq!(applied.new_files, vec![format!("{taken}.new")]);
+    assert_eq!(validate(root.to_str().unwrap(), "").unwrap(), vec![]);
+}
+
+#[test]
+fn v0_6_0_edit_inside_a_moved_section_conflicts() {
+    let t = TempDir::new();
+    let root = record_v0_6_0(&t);
+    let old = read(&root, "AGENTS.md");
+    let line = "Ask a few questions at a time.";
+    assert!(old.contains(line));
+    let edited = old.replace(line, "Ask one question at a time.");
+    fs::write(root.join("AGENTS.md"), &edited).unwrap();
+    let p = plan_upgrade(&root).unwrap();
+    let a = item(&p, "AGENTS.md");
+    assert_eq!((a.action, a.choice), (Action::Conflict, Choice::KeepMine));
+    let applied = apply(&root, &p, None).unwrap();
+    assert_eq!(read(&root, "AGENTS.md"), edited);
+    assert!(applied.new_files.contains(&"AGENTS.md.new".to_string()));
+    assert_eq!(validate(root.to_str().unwrap(), "").unwrap(), vec![]);
+}

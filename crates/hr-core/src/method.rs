@@ -232,7 +232,7 @@ fn language_name(code: &str) -> String {
 }
 
 /// Fills `{{key}}` placeholders; every placeholder must be known.
-fn render(template: &str, vars: &[(&str, &str)]) -> String {
+fn render(template: &str, vars: &[(String, String)]) -> String {
     let mut s = template.to_string();
     for (k, v) in vars {
         s = s.replace(&format!("{{{{{k}}}}}"), v);
@@ -245,7 +245,10 @@ fn rule(name: &str) -> &'static str {
     std::str::from_utf8(asset(&format!("rules/{name}.md"))).expect("rules are UTF-8")
 }
 
-fn agents_md(config: &Config) -> String {
+/// Placeholder values shared by the rules and the skills. The requests come
+/// from the catalog of the record language: `requests_<skill>` with
+/// underscores for each skill.
+fn placeholders(config: &Config, requests: &[Prompt]) -> Vec<(String, String)> {
     let r = &config.record;
     let people = if config.people.is_empty() {
         "none yet".to_string()
@@ -258,7 +261,6 @@ fn agents_md(config: &Config) -> String {
             .join(", ")
     };
     let example = config.people.keys().next().map_or("<id>", String::as_str);
-    let language = language_name(&r.language);
     // Words the rules quote in the record language: the app's "add a
     // person" button and the recommendation note labels.
     let [add_person, reason, source] = if r.language == "en" {
@@ -266,6 +268,67 @@ fn agents_md(config: &Config) -> String {
     } else {
         ["Adicionar pessoa", "Motivo", "Fonte"]
     };
+    let mut vars: Vec<(String, String)> = [
+        ("language", language_name(&r.language)),
+        ("country", r.country.clone()),
+        ("people", people),
+        ("person_example", example.into()),
+        ("add_person", add_person.into()),
+        ("reason", reason.into()),
+        ("source", source.into()),
+    ]
+    .map(|(k, v)| (k.to_string(), v))
+    .into();
+    for skill in skill_names() {
+        vars.push((
+            format!("requests_{}", skill.replace('-', "_")),
+            quoted_requests(requests, &skill),
+        ));
+    }
+    vars
+}
+
+/// The example requests of a skill, quoted and comma-separated.
+fn quoted_requests(requests: &[Prompt], skill: &str) -> String {
+    requests
+        .iter()
+        .filter(|p| p.skill == skill)
+        .map(|p| format!("\"{}\"", p.text))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Names of the embedded skills (`method/skills/<name>.md`).
+fn skill_names() -> Vec<String> {
+    assets_under("skills")
+        .into_iter()
+        .filter_map(|(p, _)| p.strip_suffix(".md").map(str::to_string))
+        .collect()
+}
+
+/// `.agents/skills/<name>/SKILL.md` for every skill. `{{requests}}` sits in
+/// a double-quoted YAML scalar, so its quotes are escaped.
+fn skills(vars: &[(String, String)], requests: &[Prompt]) -> Files {
+    skill_names()
+        .into_iter()
+        .map(|name| {
+            let mut vars = vars.to_vec();
+            vars.push((
+                "requests".into(),
+                quoted_requests(requests, &name).replace('"', "\\\""),
+            ));
+            let template =
+                std::str::from_utf8(asset(&format!("skills/{name}.md"))).expect("skills are UTF-8");
+            (
+                format!(".agents/skills/{name}/SKILL.md"),
+                render(template, &vars).into_bytes(),
+            )
+        })
+        .collect()
+}
+
+fn agents_md(config: &Config, vars: &[(String, String)]) -> String {
+    let r = &config.record;
     let fragments = [
         "core",
         match r.profile {
@@ -280,18 +343,7 @@ fn agents_md(config: &Config) -> String {
         "validator",
     ];
     let text: String = fragments.iter().map(|f| rule(f)).collect();
-    render(
-        &text,
-        &[
-            ("language", &language),
-            ("country", &r.country),
-            ("people", &people),
-            ("person_example", example),
-            ("add_person", add_person),
-            ("reason", reason),
-            ("source", source),
-        ],
-    )
+    render(&text, vars)
 }
 
 fn check_language(config: &Config) -> Result<(), Error> {
@@ -302,13 +354,16 @@ fn check_language(config: &Config) -> Result<(), Error> {
     Ok(())
 }
 
-/// The managed files for `config` (spec §4.2): rules, guide, git files,
+/// The managed files for `config` (spec §4.2): rules, skills, guide, git files,
 /// format reference, reference tables, templates. Deterministic.
 pub fn generate(config: &Config) -> Result<Files, Error> {
     check_language(config)?;
     let locale = format!("locales/{}", config.record.language);
     let mut files = Files::new();
-    files.insert("AGENTS.md".into(), agents_md(config).into_bytes());
+    let requests = prompts(&config.record.language, None)?;
+    let vars = placeholders(config, &requests);
+    files.insert("AGENTS.md".into(), agents_md(config, &vars).into_bytes());
+    files.extend(skills(&vars, &requests));
     files.insert(
         "CLAUDE.md".into(),
         b"@AGENTS.md\n\nAll rules are in AGENTS.md.\n".to_vec(),
@@ -338,75 +393,39 @@ pub fn generate(config: &Config) -> Result<Files, Error> {
     Ok(files)
 }
 
-/// A prompt of the catalog (`prompts.toml`, roadmap phase 1 spec §4.4).
+/// A short request of the catalog (`prompts.toml`): what the user says to
+/// the agent, in the record language.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Prompt {
     pub key: String,
-    /// `start`, `routine`, or `maintenance`.
-    pub group: String,
-    pub label: String,
-    /// When to use it.
-    pub when: String,
-    /// What to do first, if anything.
-    pub before: Option<String>,
-    /// What the agent returns.
-    pub expect: String,
-    /// `AGENTS.md` sections the text relies on.
-    pub sections: Vec<String>,
-    /// Text with `{{name}}` and `{{person}}` filled in.
+    /// The skill that answers it (`method/skills/<skill>.md`).
+    pub skill: String,
     pub text: String,
-    /// Fingerprint of the wording, the same for every person.
-    pub hash: String,
+    /// One line about what happens.
+    pub hint: String,
 }
 
-/// First 16 hex chars of SHA-256 over the label and the raw text (before
-/// placeholders are filled), so it changes only when the wording does.
-pub fn prompt_hash(label: &str, raw_text: &str) -> String {
-    sha256_hex(format!("{label}\n{raw_text}").as_bytes())[..16].to_string()
-}
-
-/// The prompt catalog for `language`, in file order, filled in for a person.
-pub fn prompts(language: &str, person_id: &str, name: &str) -> Result<Vec<Prompt>, Error> {
-    #[derive(Deserialize)]
-    struct Entry {
-        key: String,
-        group: String,
-        label: String,
-        when: String,
-        before: Option<String>,
-        expect: String,
-        sections: Vec<String>,
-        text: String,
-    }
+/// The request catalog for `language`, in file order. `person` is the
+/// person's display name, added to each text when the record has several
+/// people.
+pub fn prompts(language: &str, person: Option<&str>) -> Result<Vec<Prompt>, Error> {
     #[derive(Deserialize)]
     struct Catalog {
-        prompt: Vec<Entry>,
+        prompt: Vec<Prompt>,
     }
     let path = format!("locales/{language}/prompts.toml");
     let bytes = assets()
         .get(&path)
         .copied()
         .ok_or_else(|| Error::UnsupportedLanguage(language.into()))?;
-    let catalog: Catalog = toml::from_str(std::str::from_utf8(bytes).expect("UTF-8"))
+    let mut catalog: Catalog = toml::from_str(std::str::from_utf8(bytes).expect("UTF-8"))
         .expect("embedded prompts.toml parses");
-    Ok(catalog
-        .prompt
-        .into_iter()
-        .map(|e| Prompt {
-            hash: prompt_hash(&e.label, &e.text),
-            text: e
-                .text
-                .replace("{{name}}", name)
-                .replace("{{person}}", person_id),
-            key: e.key,
-            group: e.group,
-            label: e.label,
-            when: e.when,
-            before: e.before,
-            expect: e.expect,
-            sections: e.sections,
-        })
-        .collect())
+    if let Some(name) = person {
+        for p in &mut catalog.prompt {
+            p.text = format!("{} ({name})", p.text);
+        }
+    }
+    Ok(catalog.prompt)
 }
 
 /// Derives a person id from a display name ("João Pedro" → "joao-pedro").

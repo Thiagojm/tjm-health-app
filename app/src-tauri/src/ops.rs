@@ -619,6 +619,8 @@ pub struct RecordInfo {
     pub method_version: Option<String>,
     pub config: Option<Config>,
     pub people: Vec<PersonView>,
+    /// Names of the files waiting in `inbox/`; `inbox_count` is their number.
+    pub inbox_files: Vec<String>,
     pub inbox_count: usize,
     pub violations: Vec<String>,
     pub git_available: bool,
@@ -660,29 +662,31 @@ pub fn record_info(root: &Path) -> Result<RecordInfo, AppError> {
         })
         .collect();
     people.sort_by(|a, b| a.name.cmp(&b.name));
-    let info = |read_only, reason, schema_version, inbox_count, violations| RecordInfo {
-        root: r.to_string(),
-        read_only,
-        read_only_reason: reason,
-        schema_version,
-        method_version: method_version.clone(),
-        config: config.clone(),
-        people: people.clone(),
-        inbox_count,
-        violations,
-        git_available: git_available(),
-        upgrade: None,
-        last_backup: None,
-        onboarding: BTreeMap::new(),
-        demo: false,
-    };
+    let info =
+        |read_only, reason, schema_version, inbox_files: Vec<String>, violations| RecordInfo {
+            root: r.to_string(),
+            read_only,
+            read_only_reason: reason,
+            schema_version,
+            method_version: method_version.clone(),
+            config: config.clone(),
+            people: people.clone(),
+            inbox_count: inbox_files.len(),
+            inbox_files,
+            violations,
+            git_available: git_available(),
+            upgrade: None,
+            last_backup: None,
+            onboarding: BTreeMap::new(),
+            demo: false,
+        };
     match hr_core::load(&r, None) {
         Ok(rec) => {
             let mut i = info(
                 false,
                 None,
                 rec.schema_version,
-                rec.inbox_count,
+                rec.inbox_files,
                 rec.violations.iter().map(Violation::to_string).collect(),
             );
             if config.is_some() {
@@ -692,7 +696,7 @@ pub fn record_info(root: &Path) -> Result<RecordInfo, AppError> {
             Ok(i)
         }
         Err(e @ hr_core::Error::SchemaTooNew { found, .. }) => {
-            Ok(info(true, Some(e.to_string()), found, 0, vec![]))
+            Ok(info(true, Some(e.to_string()), found, vec![], vec![]))
         }
         Err(e) => Err(e.into()),
     }
@@ -725,10 +729,17 @@ pub fn bundled_validator() -> Option<PathBuf> {
         .find(|p| fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() > 0))
 }
 
-pub fn prompts(config: &Config, person: &str) -> Result<Vec<Prompt>, AppError> {
+/// The request catalog for `person`. The name is added to each request only
+/// when the record has more than one person (the folders the app lists, which
+/// may include one created outside it).
+pub fn prompts(root: &Path, config: &Config, person: &str) -> Result<Vec<Prompt>, AppError> {
+    let several = plan::person_dirs(root).map_err(|e| e.to_string())?.len() > 1;
     let name = config
         .people
         .get(person)
         .map_or(person, |p| p.name.as_str());
-    Ok(method::prompts(&config.record.language, person, name)?)
+    Ok(method::prompts(
+        &config.record.language,
+        several.then_some(name),
+    )?)
 }

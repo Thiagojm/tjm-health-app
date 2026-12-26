@@ -3,23 +3,22 @@
   import { api, errorText, type CopyResult, type Prompt } from "$lib/api";
   import { t } from "$lib/i18n";
   import { UI_ICON } from "$lib/icons";
-  import CopyPrompt from "./CopyPrompt.svelte";
+  import AgentRequest from "./AgentRequest.svelte";
 
   let {
     readOnly,
-    count,
+    files,
     results,
     oncopy,
     prompt,
-    onseen,
   }: {
     readOnly: boolean;
-    count: number;
+    /** Names of the waiting files. */
+    files: string[];
     results: CopyResult[];
     oncopy: (paths: string[]) => void;
     /** The `import_inbox` prompt, when loaded. */
     prompt: Prompt | undefined;
-    onseen: (p: Prompt) => void;
   } = $props();
   let error = $state("");
 
@@ -35,12 +34,10 @@
   const UploadIcon = UI_ICON.upload;
 </script>
 
-<h2>{t("inbox.title")}</h2>
 <p>
   {t("inbox.intro.a")} <strong>{t("inbox.intro.copies")}</strong> {t("inbox.intro.b")}
   <code>inbox/</code>{t("inbox.intro.c")}
 </p>
-<p class="muted">{t("inbox.count.a", { count })} <code>inbox/</code> {t("inbox.count.b")}</p>
 <div class="drop" class:disabled={readOnly}>
   <span class="ico" aria-hidden="true"><UploadIcon size={26} /></span>
   {#if readOnly}
@@ -59,16 +56,25 @@
     {/each}
   </ul>
 {/if}
-{#if count > 0 && prompt}
-  <div class="row import">
-    <span>{t("inbox.import")}</span>
-    <CopyPrompt {prompt} text={t("inbox.import_copy")} primary {onseen} />
-  </div>
-{/if}
+<section class="panel waiting">
+  <h2>{t("inbox.waiting")}</h2>
+  {#if files.length}
+    <ul class="plain files">
+      {#each files as name (name)}<li>{name}</li>{/each}
+    </ul>
+    {#if prompt}<AgentRequest {prompt} primary />{/if}
+  {:else}
+    <p class="muted">{t("inbox.none")}</p>
+  {/if}
+</section>
 {#if error}<div class="error">{error}</div>{/if}
 
 <style>
-  .import { margin: 1rem 0; }
+  .waiting { margin: 1rem 0; }
+  .waiting h2 { margin: 0 0 0.4rem; font-size: 1.1rem; }
+  .waiting p { margin: 0; }
+  .files { margin-bottom: 0.8rem; }
+  .files li { padding: 0.45rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
   .drop {
     display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
     border: 2px dashed var(--brand-100); border-radius: var(--radius-lg); background: var(--surface);

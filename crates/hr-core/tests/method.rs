@@ -41,7 +41,7 @@ fn cases_for(language: &str) -> Vec<(String, Config)> {
 }
 
 /// AGENTS.md is the only managed file that depends on the profile and git
-/// choices; it is compared with `tests/golden/<case>/AGENTS.md`. Set
+/// choices; it and the skills are compared with golden files, AGENTS.md with `tests/golden/<case>/AGENTS.md`. Set
 /// `UPDATE_GOLDEN=1` to rewrite the golden files after a deliberate change.
 #[test]
 fn agents_md_golden() {
@@ -60,6 +60,23 @@ fn agents_md_golden() {
         let want = fs::read_to_string(&golden)
             .unwrap_or_else(|e| panic!("{name}: {e}; run with UPDATE_GOLDEN=1"));
         assert_eq!(got, want, "{name}: AGENTS.md differs from its golden file");
+    }
+    // The skills depend only on the language and country: one golden set each.
+    for language in LANGUAGES {
+        let (_, config) = &cases_for(language)[0];
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/golden/skills")
+            .join(language);
+        for (name, got) in skills_of(&generate(config).unwrap()) {
+            let golden = dir.join(format!("{name}.md"));
+            if update {
+                fs::create_dir_all(&dir).unwrap();
+                fs::write(&golden, &got).unwrap();
+            }
+            let want = fs::read_to_string(&golden)
+                .unwrap_or_else(|e| panic!("{name}: {e}; run with UPDATE_GOLDEN=1"));
+            assert_eq!(got, want, "{language}: skill {name} differs");
+        }
     }
 }
 
@@ -405,123 +422,262 @@ fn gitignore_excludes_local_only_paths() {
     }
 }
 
+const SKILLS: [&str; 9] = [
+    "analyze",
+    "fix-files",
+    "health-question",
+    "import-exams",
+    "interview",
+    "next-step",
+    "prepare-visit",
+    "recommendations",
+    "record-visit-or-measurements",
+];
+
+/// Sections kept in every `AGENTS.md`, matched by heading prefix.
+const KEPT: [&str; 12] = [
+    "Context",
+    "Privacy",
+    "Layout",
+    "Tasks",
+    "Quality",
+    "Urgent findings",
+    "Problems and actions",
+    "Evidence",
+    "Who the user is",
+    "Number format",
+    "Saving changes",
+    "Validator",
+];
+
+/// Sections that moved to a skill.
+const MOVED: [&str; 9] = [
+    "Ingesting a report",
+    "Interview",
+    "Recording a visit",
+    "Recording measurements",
+    "Preparing for a visit",
+    "Health summary",
+    "Analysis",
+    "Questions",
+    "Recommendations",
+];
+
+/// Skill name → text of its generated file.
+fn skills_of(files: &hr_core::method::Files) -> Vec<(String, String)> {
+    files
+        .iter()
+        .filter_map(|(p, b)| {
+            let name = p
+                .strip_prefix(".agents/skills/")?
+                .strip_suffix("/SKILL.md")?;
+            Some((name.to_string(), String::from_utf8(b.clone()).unwrap()))
+        })
+        .collect()
+}
+
+fn has_heading(text: &str, section: &str) -> bool {
+    let h = format!("## {section}");
+    text.lines()
+        .any(|l| l == h || l.starts_with(&format!("{h} ")))
+}
+
+/// Every `.agents/skills/…/SKILL.md` path a text mentions.
+fn skill_paths(text: &str) -> std::collections::BTreeSet<String> {
+    text.split('`')
+        .filter(|s| s.starts_with(".agents/skills/") && s.ends_with(".md"))
+        .map(str::to_string)
+        .collect()
+}
+
+fn all_cases() -> impl Iterator<Item = (String, Config)> {
+    LANGUAGES.into_iter().flat_map(cases_for)
+}
+
+/// R1: nine skills, `name` and `description` only, nothing unresolved.
 #[test]
-fn prompts_are_filled_in() {
-    let ps = hr_core::method::prompts("pt-BR", "joao", "João").unwrap();
-    let keys: Vec<&str> = ps.iter().map(|p| p.key.as_str()).collect();
+fn skills_are_generated() {
+    for (case, config) in all_cases() {
+        let files = generate(&config).unwrap();
+        assert_eq!(
+            files.keys().filter(|p| p.starts_with(".agents/")).count(),
+            SKILLS.len(),
+            "{case}"
+        );
+        let skills = skills_of(&files);
+        let names: Vec<&str> = skills.iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, SKILLS, "{case}");
+        for (name, text) in &skills {
+            assert!(!text.contains("{{") && !text.contains("}}"), "{name}");
+            let mut lines = text.lines();
+            assert_eq!(lines.next(), Some("---"));
+            assert_eq!(lines.next(), Some(format!("name: {name}").as_str()));
+            let description = lines.next().unwrap();
+            assert_eq!(lines.next(), Some("---"), "{name}: only two keys");
+            // A one-line double-quoted YAML scalar whose only escape is `\"`
+            // reads the same as a TOML string.
+            let raw = description.strip_prefix("description: ").unwrap();
+            let value = toml::from_str::<toml::Table>(&format!("v = {raw}"))
+                .unwrap_or_else(|e| panic!("{raw}: {e}"));
+            let value = value["v"].as_str().unwrap();
+            let n = value.chars().count();
+            assert!(n > 40 && n <= 1024, "{name}: {n}");
+        }
+    }
+}
+
+/// R2, R3: the index lists exactly the skills; procedures are out, the
+/// always-loaded rules are in.
+#[test]
+fn agents_md_has_the_index_and_no_procedures() {
+    for (case, config) in all_cases() {
+        let files = generate(&config).unwrap();
+        let agents = String::from_utf8(files["AGENTS.md"].clone()).unwrap();
+        let expected: std::collections::BTreeSet<String> = SKILLS
+            .iter()
+            .map(|n| format!(".agents/skills/{n}/SKILL.md"))
+            .collect();
+        assert_eq!(skill_paths(&agents), expected, "{case}");
+        assert!(agents.len() <= 14_000, "{case}: {} bytes", agents.len());
+        for h in KEPT {
+            assert!(has_heading(&agents, h), "{case}: {h}");
+        }
+        for h in MOVED {
+            assert!(!has_heading(&agents, h), "{case}: {h}");
+            assert!(!agents.contains(&format!("**{h}**")), "{case}: {h}");
+        }
+    }
+}
+
+/// R5: bold references and paths in a skill lead somewhere.
+#[test]
+fn skill_references_resolve() {
+    for (case, config) in all_cases() {
+        let files = generate(&config).unwrap();
+        let agents = String::from_utf8(files["AGENTS.md"].clone()).unwrap();
+        for (name, text) in skills_of(&files) {
+            for h in KEPT.iter().chain(&MOVED) {
+                if text.contains(&format!("**{h}**")) {
+                    assert!(
+                        has_heading(&agents, h) || has_heading(&text, h),
+                        "{case}: {name} refers to {h}"
+                    );
+                }
+            }
+            for p in skill_paths(&text) {
+                assert!(files.contains_key(&p), "{case}: {name} refers to {p}");
+            }
+        }
+        let problems = agents.split("## Problems and actions").nth(1).unwrap();
+        let problems = problems.split("\n## ").next().unwrap();
+        assert!(problems.contains("**One item, one row.**"));
+    }
+}
+
+/// R6: the method works with any agent, so it names none.
+#[test]
+fn skills_and_index_name_no_agent_product() {
+    for (case, config) in all_cases() {
+        let files = generate(&config).unwrap();
+        let mut texts = skills_of(&files);
+        let agents = String::from_utf8(files["AGENTS.md"].clone()).unwrap();
+        texts.push(("AGENTS.md".into(), agents));
+        for (name, text) in texts {
+            for product in [
+                "Claude", "Codex", "Grok", "Gemini", "OpenCode", "Cursor", "DeepSeek",
+            ] {
+                assert!(!text.contains(product), "{case}: {name} names {product}");
+            }
+        }
+    }
+}
+
+/// R7, R8: the short requests.
+#[test]
+fn request_catalog() {
+    use hr_core::method::prompts;
+    let pt = prompts("pt-BR", None).unwrap();
+    let en = prompts("en", None).unwrap();
+    let keys: Vec<&str> = pt.iter().map(|p| p.key.as_str()).collect();
     assert_eq!(
         keys,
         [
+            "next_step",
             "interview",
             "import_inbox",
             "analysis",
             "question",
-            "interview_resume",
             "record_visit",
             "record_measurements",
+            "recommendations",
             "prepare_visit",
             "health_summary",
-            "recommend_prevention",
-            "recommend_specific",
             "fix_validation",
-            "interview_personal",
-            "interview_history",
-            "interview_family",
-            "interview_medications",
-            "interview_habits",
         ]
     );
-    let groups: Vec<&str> = ps.iter().map(|p| p.group.as_str()).collect();
-    assert_eq!(
-        groups,
-        [
-            "start",
-            "start",
-            "start",
-            "routine",
-            "routine",
-            "routine",
-            "routine",
-            "routine",
-            "routine",
-            "routine",
-            "routine",
-            "maintenance",
-            "interview",
-            "interview",
-            "interview",
-            "interview",
-            "interview",
-        ]
-    );
-    for p in &ps {
-        assert!(
-            p.text.contains("João (people/joao/)") && !p.text.contains("{{"),
-            "{}",
-            p.key
-        );
-        assert!(!p.label.is_empty() && !p.when.is_empty() && !p.expect.is_empty());
-        assert!(!p.sections.is_empty(), "{}", p.key);
-        assert!(p.before.as_deref() != Some(""), "{}", p.key);
-        assert_eq!(p.hash.len(), 16);
+    assert_eq!(en.len(), pt.len());
+    for (e, p) in en.iter().zip(&pt) {
+        assert_eq!((&e.key, &e.skill), (&p.key, &p.skill));
+        assert_ne!(e.text, p.text);
+        for r in [e, p] {
+            assert!(!r.text.is_empty() && r.text.chars().count() <= 60);
+            assert!(!r.hint.is_empty(), "{}", r.key);
+        }
     }
-    assert!(hr_core::method::prompts("xx", "a", "A").is_err());
-    // The English catalog mirrors pt-BR: same keys, groups, order, sections,
-    // and the same optional `before` fields (R13).
-    let en = hr_core::method::prompts("en", "joao", "João").unwrap();
-    assert_eq!(en.len(), ps.len());
-    for (e, p) in en.iter().zip(&ps) {
-        assert_eq!(
-            (&e.key, &e.group, &e.sections, e.before.is_some()),
-            (&p.key, &p.group, &p.sections, p.before.is_some())
-        );
-        assert!(e.text.contains("João (people/joao/)") && !e.text.contains("{{"));
-        assert_ne!(e.hash, p.hash, "{}", e.key);
+    for s in SKILLS {
+        assert!(pt.iter().any(|p| p.skill == s), "{s} has no request");
     }
+    assert!(pt.iter().all(|p| SKILLS.contains(&p.skill.as_str())));
+    assert_eq!(pt[2].text, "importe meus exames");
+    let ana = prompts("pt-BR", Some("Ana")).unwrap();
+    assert_eq!(ana[2].text, "importe meus exames (Ana)");
+    assert!(prompts("xx", None).is_err());
 }
 
+/// R8a: the index and the skills quote the requests of the record language
+/// and none of the other's.
 #[test]
-fn prompt_hash_ignores_person_and_tracks_wording() {
-    let a = hr_core::method::prompts("pt-BR", "joao", "João").unwrap();
-    let b = hr_core::method::prompts("pt-BR", "ana", "Ana").unwrap();
-    for (x, y) in a.iter().zip(&b) {
-        assert_eq!(x.hash, y.hash, "{}", x.key);
-    }
-    use hr_core::method::prompt_hash;
-    let h = prompt_hash("Análise", "Faça uma análise de {{name}}.");
-    assert_eq!(h, prompt_hash("Análise", "Faça uma análise de {{name}}."));
-    assert_ne!(
-        h,
-        prompt_hash("Análise", "Faça uma análise completa de {{name}}.")
-    );
-    assert_ne!(
-        h,
-        prompt_hash("Análise nova", "Faça uma análise de {{name}}.")
-    );
-}
-
-/// Every section a prompt relies on exists as a heading in every generated
-/// `AGENTS.md` variant, and the prompt's text names it (R13).
-#[test]
-fn prompt_sections_exist_in_agents_md() {
-    for language in LANGUAGES {
-        let ps = hr_core::method::prompts(language, "ana", "Ana").unwrap();
-        for (name, config) in cases_for(language) {
-            let agents =
-                String::from_utf8(generate(&config).unwrap()["AGENTS.md"].clone()).unwrap();
-            for p in &ps {
-                for s in &p.sections {
-                    let heading = format!("## {s}");
-                    assert!(
-                        agents
-                            .lines()
-                            .any(|l| l == heading || l.starts_with(&format!("{heading} "))),
-                        "{name}: prompt {} needs the section {s}",
-                        p.key
-                    );
-                    assert!(p.text.contains(s.as_str()), "{}: text must name {s}", p.key);
-                }
+fn requests_follow_the_record_language() {
+    use hr_core::method::prompts;
+    for (language, other) in [("pt-BR", "en"), ("en", "pt-BR")] {
+        let own = prompts(language, None).unwrap();
+        let others = prompts(other, None).unwrap();
+        for (case, config) in cases_for(language) {
+            let files = generate(&config).unwrap();
+            let agents = String::from_utf8(files["AGENTS.md"].clone()).unwrap();
+            let skills: std::collections::BTreeMap<_, _> = skills_of(&files).into_iter().collect();
+            for p in &own {
+                let path = format!("`.agents/skills/{}/SKILL.md`", p.skill);
+                let quoted = format!("\"{}\"", p.text);
+                assert!(
+                    agents
+                        .lines()
+                        .any(|l| l.contains(&path) && l.contains(&quoted)),
+                    "{case}: {}",
+                    p.key
+                );
+                let escaped = format!("\\\"{}\\\"", p.text);
+                assert!(skills[&p.skill].contains(&escaped), "{case}: {}", p.key);
             }
+            for p in &others {
+                assert!(!agents.contains(&p.text), "{case}: {}", p.text);
+                assert!(skills.values().all(|s| !s.contains(&p.text)), "{case}");
+            }
+        }
+    }
+}
+
+/// The guide in the record quotes only requests that exist.
+#[test]
+fn readme_requests_exist() {
+    for language in LANGUAGES {
+        let ps = hr_core::method::prompts(language, None).unwrap();
+        let readme =
+            fs::read_to_string(method_dir().join(format!("locales/{language}/README.md"))).unwrap();
+        let quoted: Vec<&str> = readme.split('"').skip(1).step_by(2).collect();
+        assert_eq!(quoted.len(), ps.len(), "{language}");
+        for q in quoted {
+            assert!(ps.iter().any(|p| p.text == q), "{language}: {q:?}");
         }
     }
 }

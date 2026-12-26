@@ -129,7 +129,7 @@ Goal: the summary is visible, printable and refreshable in the app.
 
 ### B5. Project memory
 
-- Files: `docs/PROJECT_CONTEXT.md` (record layout with `health-summary.md`, schema v4, summary view), `docs/DECISIONS.md` D4 (schema v4 line), `docs/TODO.md` (Active → state of this work).
+- Files: `docs/CONTEXT.md` (record layout with `health-summary.md`, schema v4, summary view; D4; state of this work).
 
 ### B6. Verification
 

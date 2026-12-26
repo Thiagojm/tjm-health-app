@@ -6,12 +6,20 @@ This folder holds a personal health record in Markdown and CSV files. It was cre
 
 ## How to use
 
-1. Open this folder in your AI agent with file access.
-2. **Interview:** ask "let's fill in my health record". The agent asks questions in short blocks and shows a summary before saving.
-3. **Import tests:** put the PDF or photo of the report in `inbox/` (or drag it onto the app) and ask "import the test from the inbox". The agent transcribes the values literally, shows a summary, and saves only after your OK.
-4. **Analysis:** ask "analyze my tests". The analysis goes to `people/<id>/analyses/` and the suggestions show up in `actions.csv`.
+Open this folder in your AI agent with file access and talk to it in short sentences, in your own words. If you do not know where to start, ask: "what should I do now?".
 
-The app has buttons that copy these requests ready to paste.
+| To | Say to the agent |
+|----|------------------|
+| Fill in the health record | "let's do the interview" |
+| Record new reports (put the PDF or photo in `inbox/`, or drag it onto the app) | "import my exams" |
+| Understand results and trends | "analyze my exams" |
+| Ask about a symptom, medication, or other subject | "I have a health question" |
+| Record a visit or measurements taken at home | "record my visit", "record my measurements" |
+| Know which exams, vaccines, and visits you need | "update my recommendations" |
+| Prepare for the next visit | "prepare my visit", "update my health summary" |
+| Fix problems the app found in the files | "fix the files" |
+
+The agent shows a summary of what it did and waits for your OK to finish. The steps of each task are in `.agents/skills/`, which the app keeps up to date.
 
 ## Structure
 
@@ -30,6 +38,7 @@ The app has buttons that copy these requests ready to paste.
 | `reference/` | List of analytes and measurements |
 | `templates/` | Templates used by the agent |
 | `inbox/` | Where to drop new reports |
+| `.agents/skills/` | Instructions of each task for the agent, updated by the app |
 | `.health/` | App settings, validator, and format reference |
 
 The full file format is in [`.health/docs/format.md`](.health/docs/format.md).

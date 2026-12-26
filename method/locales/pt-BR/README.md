@@ -6,12 +6,20 @@ Esta pasta guarda um prontuário pessoal de saúde em arquivos Markdown e CSV. E
 
 ## Como usar
 
-1. Abra esta pasta no seu agente de IA com acesso a arquivos.
-2. **Entrevista:** peça "vamos preencher o meu prontuário". O agente faz perguntas em blocos curtos e mostra um resumo antes de salvar.
-3. **Importar exames:** coloque o PDF ou a foto do laudo em `inbox/` (ou arraste para o app) e peça "importar o exame da inbox". O agente transcreve os valores literalmente, mostra um resumo e só salva depois do seu OK.
-4. **Análise:** peça "analise os meus exames". A análise fica em `people/<id>/analyses/` e as sugestões aparecem em `actions.csv`.
+Abra esta pasta no seu agente de IA com acesso a arquivos e fale com ele em frases curtas, do seu jeito. Se não souber por onde começar, pergunte: "o que faço agora?".
 
-O app tem botões que copiam esses pedidos já prontos.
+| Para | Diga ao agente |
+|------|----------------|
+| Preencher o prontuário | "vamos fazer a entrevista" |
+| Registrar laudos novos (coloque o PDF ou a foto em `inbox/`, ou arraste para o app) | "importe meus exames" |
+| Entender resultados e tendências | "analise meus exames" |
+| Perguntar sobre um sintoma, remédio ou outro assunto | "quero tirar uma dúvida" |
+| Registrar uma consulta ou medidas feitas em casa | "registre minha consulta", "registre minhas medidas" |
+| Saber que exames, vacinas e consultas fazer | "atualize minhas recomendações" |
+| Preparar a próxima consulta | "prepare minha consulta", "atualize meu resumo de saúde" |
+| Resolver problemas que o app encontrou nos arquivos | "corrija os arquivos" |
+
+O agente mostra um resumo do que fez e espera o seu OK para concluir. O passo a passo de cada tarefa fica em `.agents/skills/` e é atualizado pelo app.
 
 ## Estrutura
 
@@ -30,6 +38,7 @@ O app tem botões que copiam esses pedidos já prontos.
 | `reference/` | Lista de analitos e de medidas |
 | `templates/` | Modelos usados pelo agente |
 | `inbox/` | Onde deixar laudos novos |
+| `.agents/skills/` | Instruções de cada tarefa para o agente, atualizadas pelo app |
 | `.health/` | Configuração do app, validador e referência do formato |
 
 O formato completo dos arquivos está em [`.health/docs/format.md`](.health/docs/format.md).
