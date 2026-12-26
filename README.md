@@ -10,6 +10,8 @@ Desktop app (Windows and Linux) for keeping your own health record with the help
 
 The UI and the record can each be in Portuguese (pt-BR) or English. A fictitious demo record lets you look around before creating your own.
 
+The whole record can be saved as a `.zip` in **Settings** and restored into a new folder from the home screen.
+
 ## Install
 
 Download the latest installer from [Releases](https://github.com/Thiagojm/tjm-health-app/releases/latest).

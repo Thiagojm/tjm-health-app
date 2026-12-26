@@ -9,13 +9,18 @@
 
   let {
     state,
+    restoring,
     oncreate,
     onpick,
     onopen,
+    onrestore,
     ondemo,
     onforget,
   }: {
     state: AppStateView;
+    /** A restore is running: the other choices wait for it. */
+    restoring: boolean;
+    onrestore: () => void;
     oncreate: () => void;
     ondemo: () => void;
     onpick: () => void;
@@ -26,6 +31,7 @@
 
   const CreateIcon = ACTION_ICON.create;
   const OpenIcon = ACTION_ICON.open;
+  const RestoreIcon = ACTION_ICON.restore;
   const DemoIcon = ACTION_ICON.demo;
   const FolderIcon = ACTION_ICON.openFolder;
   const RemoveIcon = ACTION_ICON.remove;
@@ -50,7 +56,7 @@
   <div class="lang"><LanguageSelect /></div>
 </section>
 
-<div class="choices">
+<div class="choices" inert={restoring}>
   <button class="choice main" onclick={oncreate}>
     <span class="ico"><CreateIcon size={22} aria-hidden="true" /></span>
     <strong>{t("home.create")}</strong>
@@ -61,6 +67,11 @@
     <strong>{t("home.open")}</strong>
     <span class="desc">{t("home.open_text")}</span>
   </button>
+  <button class="choice" onclick={onrestore}>
+    <span class="ico"><RestoreIcon size={22} aria-hidden="true" /></span>
+    <strong>{t("home.restore")}</strong>
+    <span class="desc">{t("home.restore_text")}</span>
+  </button>
   <button class="choice" onclick={ondemo}>
     <span class="ico"><DemoIcon size={22} aria-hidden="true" /></span>
     <strong>{t("home.demo")}</strong>
@@ -68,9 +79,11 @@
   </button>
 </div>
 
+{#if restoring}<p role="status">{t("home.restore_busy")}</p>{/if}
+
 {#if state.recent.length}
   <h2 class="eyebrow">{t("home.recent")}</h2>
-  <ul class="recent">
+  <ul class="recent" inert={restoring}>
     {#each state.recent as r (r.path)}
       <li class="card" class:missing={!r.exists}>
         <button class="open" disabled={!r.exists} onclick={() => onopen(r.path)} title={r.people.join(", ") || r.path}>
@@ -100,7 +113,7 @@
   .brand p { margin: 0.2rem 0 0; }
   .lang :global(label) { font-size: 0.9rem; }
 
-  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.85rem; margin: 1.1rem 0 1.6rem; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.85rem; margin: 1.1rem 0 1.6rem; }
   .choice {
     flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0.35rem; text-align: left;
     padding: 1rem 1.1rem; border-radius: var(--radius-md); border-color: var(--line); box-shadow: var(--shadow-sm); font-weight: 400;

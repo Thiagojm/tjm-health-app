@@ -69,6 +69,7 @@ pub fn run() {
             commands::open_demo,
             commands::record_info,
             commands::backup_record,
+            commands::restore_backup,
             commands::close_record,
             commands::copy_to_inbox,
             commands::prompts,

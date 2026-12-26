@@ -523,6 +523,55 @@ pub async fn backup_record(
         .map_err(AppError::internal)?
 }
 
+/// Restores a backup `.zip` into a new folder and returns its path; the UI
+/// then opens it. Both paths come from native dialogs opened here, titled by
+/// the UI's catalog. Cancel in either gives `None`.
+#[tauri::command]
+pub async fn restore_backup(
+    app: AppHandle,
+    zip_title: String,
+    folder_title: String,
+) -> Result<Option<String>, AppError> {
+    tauri::async_runtime::spawn_blocking(move || run_restore(&app, &zip_title, &folder_title))
+        .await
+        .map_err(AppError::internal)?
+}
+
+fn run_restore(
+    app: &AppHandle,
+    zip_title: &str,
+    folder_title: &str,
+) -> Result<Option<String>, AppError> {
+    use tauri_plugin_dialog::DialogExt;
+    let dialog = |title: &str| {
+        let mut d = app.dialog().file().set_title(title);
+        if let Ok(docs) = app.path().document_dir() {
+            d = d.set_directory(docs);
+        }
+        if let Some(w) = app.get_webview_window("main") {
+            d = d.set_parent(&w);
+        }
+        d
+    };
+    let Some(zip) = dialog(zip_title)
+        .add_filter("Zip", &["zip"])
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let Some(parent) = dialog(folder_title).blocking_pick_folder() else {
+        return Ok(None);
+    };
+    let zip = zip.into_path().map_err(AppError::internal)?;
+    let parent = parent.into_path().map_err(AppError::internal)?;
+    let root = backup::restore_zip(&zip, &parent)
+        .inspect_err(|e| log::warn!("restore failed: {}", e.code))?;
+    log::info!("backup restored");
+    // `restore_zip` canonicalizes; `\\?\` paths confuse the UI and git.
+    let name = root.file_name().unwrap_or_default();
+    Ok(Some(parent.join(name).to_string_lossy().into_owned()))
+}
+
 fn run_backup(app: &AppHandle, root: &Path, today: &str) -> Result<Option<BackupResult>, AppError> {
     use tauri_plugin_dialog::DialogExt;
     let name = root

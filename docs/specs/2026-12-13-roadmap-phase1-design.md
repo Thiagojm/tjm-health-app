@@ -34,7 +34,7 @@ Problems: new screens planned in later roadmap phases would hardcode more text; 
 
 - A language selector, an `en` dictionary, `ui_language` in `AppState`, translated Rust errors, or registry content in English (roadmap item 1 part B, Phase 4).
 - OS notifications (cut in the review).
-- Restore from backup, scheduled or automatic backups, encryption of the zip, cloud destinations.
+- Restore from backup (added later, on 2026-12-26: `restore_zip` in `backup.rs`), scheduled or automatic backups, encryption of the zip, cloud destinations.
 - Recommendations, `priority = urgent`, the new-account wizard, imaging tab, demo mode, search (later roadmap phases). The alerts area reserves no slot for them; adding a kind later is a code change.
 - Per-prompt version numbers (rejected in the review; change detection uses hashes).
 - Any change to the data format (`schema_version` stays 1) or to the validator.

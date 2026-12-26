@@ -23,6 +23,7 @@
   let screen: Screen = $state({ name: "loading" });
   let app: AppStateView | null = $state(null);
   let error = $state("");
+  let restoring = $state(false);
 
   async function home() {
     app = await api.appState();
@@ -65,6 +66,19 @@
       else error = t("page.not_record");
     } catch (e) {
       error = errorText(e);
+    }
+  }
+
+  async function restore() {
+    error = "";
+    restoring = true;
+    try {
+      const path = await api.restoreBackup(t("home.restore_zip"), t("home.restore_folder"));
+      if (path) await openRecord(path);
+    } catch (e) {
+      error = errorText(e);
+    } finally {
+      restoring = false;
     }
   }
 
@@ -115,7 +129,7 @@
           <Notices onaccept={accept} />
         </div>
       {:else if screen.name === "home" && app}
-        <Home state={app} oncreate={() => (screen = { name: "create" })} onpick={pick} onopen={openRecord} ondemo={openDemo} onforget={forget} />
+        <Home state={app} {restoring} onrestore={restore} oncreate={() => (screen = { name: "create" })} onpick={pick} onopen={openRecord} ondemo={openDemo} onforget={forget} />
       {:else if screen.name === "create" && app}
         <CreateWizard
           gitAvailable={app.git_available}

@@ -2,6 +2,7 @@
 // so the sidebar, page headers and alerts stay consistent.
 import {
   Activity,
+  ArchiveRestore,
   ArrowLeftRight,
   Check,
   ChevronRight,
@@ -66,6 +67,7 @@ export const ACTION_ICON = {
   addPerson: UserPlus,
   create: FilePlus,
   open: FolderSearch,
+  restore: ArchiveRestore,
   demo: CirclePlay,
   remove: X,
 } satisfies Record<string, Icon>;

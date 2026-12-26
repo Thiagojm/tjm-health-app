@@ -351,6 +351,7 @@ The dashboard is read-only and rebuilt from the files on every load.
   - settings changes (via upgrade preview when managed files change);
   - copy into `inbox/`;
   - a backup `.zip` of the whole record, to a destination outside the root chosen in a native dialog opened by the backend (added by [`2026-12-13-roadmap-phase1-design.md`](2026-12-13-roadmap-phase1-design.md) §4.3);
+  - restore of such a `.zip` into a new folder, never an existing one nor inside a record; the zip and the place are chosen in native dialogs opened by the backend (added 2026-12-26 at the user's request);
   - `git init`/commits limited to the paths above.
 - **The app never writes:** `people/**` content other than a new person's skeleton and the schema-migration files listed in §4.6.
 - **Backend commands:** all file access goes through Tauri commands in Rust that resolve paths against the opened root, canonicalize them, and reject anything outside the root (including `..` and symlinks that escape the root).

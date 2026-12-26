@@ -358,6 +358,9 @@ export const api = {
   recordInfo: () => invoke<RecordInfo>("record_info"),
   closeRecord: () => invoke<void>("close_record"),
   /** Opens a save dialog in the backend; `null` when cancelled. `today` names the default file. */
+  /** Native dialogs for the zip and the place; the new folder's path, or null on cancel. */
+  restoreBackup: (zipTitle: string, folderTitle: string) =>
+    invoke<string | null>("restore_backup", { zipTitle, folderTitle }),
   backupRecord: (today: string) => invoke<BackupResult | null>("backup_record", { today }),
   copyToInbox: (paths: string[]) => invoke<CopyResult[]>("copy_to_inbox", { paths }),
   prompts: (person: string) => invoke<Prompt[]>("prompts", { person }),

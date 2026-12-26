@@ -22,7 +22,7 @@ The specs cite these groups as D1–D8. Base design: [desktop app](specs/2026-12
 - The app launches no agent, calls no LLM and stores no API key. The user's agent does all interpretation, research and clinical writing; the app only reacts to the files.
 
 **D2 — Write and security boundary.** Changing it needs renewed approval.
-- In a record the app writes only: install, adopt, upgrade and settings changes (after a preview), add person, copies into `inbox/` (sources untouched), and git limited to those paths. A backup `.zip` goes outside the root, to a place chosen in a native dialog.
+- In a record the app writes only: install, adopt, upgrade and settings changes (after a preview), add person, copies into `inbox/` (sources untouched), and git limited to those paths. A backup `.zip` goes outside the root, to a place chosen in a native dialog. Restoring one (user request 2026-12-26) creates a new folder, zip and place chosen in native dialogs opened by the backend; it never writes to an existing folder or inside a record.
 - It never writes `people/**` beyond a new person's skeleton and schema-migration files.
 - File access only through Rust commands that reject anything outside the opened root, symlinks included. No frontend fs plugin, strict CSP, no remote scripts.
 
@@ -46,6 +46,7 @@ The specs cite these groups as D1–D8. Base design: [desktop app](specs/2026-12
 
 **D7 — Platform and releases**
 - Windows NSIS per user, Linux AppImage and `.deb`. No code signing; the updater key stays offline with the maintainer. No WSL: Linux builds run in GitHub Actions.
+- No legal review of the notices is planned (user decision 2026-12-26; the base design still lists it).
 - The product is Anamnesis; identifiers keep `tjm-health-app`. Commits use the GitHub noreply e-mail.
 
 **D8 — Design**
@@ -55,10 +56,9 @@ The specs cite these groups as D1–D8. Base design: [desktop app](specs/2026-12
 
 ## Where we are
 
-v0.8.0 is published (2026-12-26), with the compact Labs list ([plan](plans/2026-12-21-labs-tab-plan.md)). Unreleased: the update check runs at every startup instead of once per 24 h.
+v0.8.0 is published (2026-12-26), with the compact Labs list ([plan](plans/2026-12-21-labs-tab-plan.md)). The user tested upgrading a copy of a 0.6.0 record in the installed app: OK (recorded 2026-12-26). Unreleased: the update check runs at every startup instead of once per 24 h; restore from a backup `.zip` on the home screen, tested by the user (2026-12-26).
 
 ## Next
 
-1. User tests not recorded yet: upgrading a copy of a 0.6.0 record with the installed 0.7.0; AppImage update on Linux; traffic capture during an update check, showing only GitHub hosts; [roadmap phase 1](plans/2026-12-13-roadmap-phase1-plan.md) validation.
-2. Before any wider distribution: legal review of the notices (base design §4.9).
-3. Ideas, not approved: restore a record from a backup `.zip` into a new folder; `modality` and `region` fields on imaging reports for reliable filters (needs a validator rule and an import change).
+1. User tests not recorded yet: AppImage update on Linux (postponed by the user, does not block a release); traffic capture during an update check, showing only GitHub hosts; [roadmap phase 1](plans/2026-12-13-roadmap-phase1-plan.md) validation.
+2. Idea, not approved: `modality` and `region` fields on imaging reports for reliable filters (needs a validator rule and an import change).
