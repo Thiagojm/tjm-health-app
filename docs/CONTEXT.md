@@ -60,5 +60,5 @@ v0.9.0 is published (2026-12-26): the update check runs at every startup, and th
 
 ## Next
 
-1. User tests not recorded yet: AppImage update on Linux (postponed by the user, does not block a release); traffic capture during an update check, showing only GitHub hosts; [roadmap phase 1](plans/2026-12-13-roadmap-phase1-plan.md) validation.
+1. User test not recorded yet: AppImage update on Linux (postponed by the user, does not block a release).
 2. Idea, not approved: `modality` and `region` fields on imaging reports for reliable filters (needs a validator rule and an import change).
