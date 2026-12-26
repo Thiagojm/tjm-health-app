@@ -13,7 +13,7 @@
 | Completed phases | Phases 1 and 2 implemented (2026-12-26); validated by the user in `tauri dev` on Windows (2026-12-26): "O resto parece muito bom", then, after the kind filter they asked for in Recomendações was added, "Está tudo funcional". |
 | Verification status | Phase 1, on the final code (Linux): `cargo fmt --all --check`, clippy with `-D warnings`, `cargo test --workspace` (one ignored test), `npm run check` (0/0) and `npm run build` pass. R4: all nine skills compared with the 0.6.0 rules. Manual upgrade of 0.6.0 copies (pt-BR, en, and one with a user-added section, which merged and kept it) passed. Agent protocol: Claude Code passed every case; Grok passed all but two, which its headless mode did not let finish (see "Agent protocol results"). Not run: Codex, `scripts/upgrade-test.ps1` (Windows). Phase 2, on the final code (Linux): the same check set passes; a throwaway script checked the next-step and action selection (30/30); every screen and next-step state was checked in a browser with the built frontend and simulated app commands over fictitious records, in part of the language, theme and width combinations (pt-BR light, en dark, 700 px). `tauri dev` opened the window without errors, but no screen was exercised in it. Not recorded as exercised in the real app: file drop, clipboard, printing. With the Recomendações filter, on Windows (2026-12-26): the full check set passes, and the filter was checked in a browser with fictitious data. |
 | Blockers | None. |
-| Next action | `2f49a24` (person-switch guard, local due dates) was merged into the branch and the user tested the result ("Testei, abra o PR"). Merged into `main` through PR 3 on 2026-12-26 after CI passed ("se o CI passar, faça o merge e vamos preparar o release"). Next: the user tests the 0.7.0 draft installer and the upgrade of a copy of a 0.6.0 record, then authorizes publishing. |
+| Next action | `2f49a24` (person-switch guard, local due dates) was merged into the branch and the user tested the result ("Testei, abra o PR"). Merged into `main` through PR 3 on 2026-12-26 after CI passed ("se o CI passar, faça o merge e vamos preparar o release"). Published as v0.7.0 the same day ("Pode publicar"). The upgrade of a copy of a 0.6.0 record with the installed app was not recorded as tested by the user. |
 
 ## Goal
 
@@ -118,7 +118,7 @@ Goal: everything about the agent flow works; the app keeps its current screens.
 
 ### 1.8 Documentation
 
-- `docs/DECISIONS.md` (D5), `docs/PROJECT_CONTEXT.md` (agent flow, layout, prompt catalog), `docs/TODO.md` (close the method-version item), `AGENTS.md` (conventions on skills and prompts; the `sections` rule goes away), and the root `README.md` step 2, which says to paste prompts.
+- `docs/CONTEXT.md` (D5, agent flow, layout, prompt catalog; close the method-version item), `AGENTS.md` (conventions on skills and prompts; the `sections` rule goes away), and the root `README.md` step 2, which says to paste prompts.
 
 **Phase 1 verification:** check set; golden diff read against the R4 table; protocol results; manual pass over each screen with a request.
 
@@ -162,7 +162,7 @@ Goal: the approved mockup, over the unchanged data. Depends on Phase 1 (`AgentRe
 
 ### 2.6 Documentation
 
-- `docs/DECISIONS.md` (D8), `docs/PROJECT_CONTEXT.md`, `docs/TODO.md`, and the root `README.md`: the screens, and the update check now under Settings instead of About.
+- `docs/CONTEXT.md` (D8, current state) and the root `README.md`: the screens, and the update check now under Settings instead of About.
 
 **Phase 2 verification:** check set; `rg` finds no reference to a removed tab key, component or i18n key; screenshots of each screen and each Início state, in both languages and themes and at a width below 900 px, from the dev build with the demo (it always shows the urgent state) and one fictitious record for each of states 2–6; a walk through the spec §4.6 table.
 

@@ -2,13 +2,9 @@
 
 Anamnesis: a Tauri desktop app (Rust + Svelte 5) that scaffolds a personal health-record folder (Markdown + CSV) and then shows it as a read-only dashboard. The user's own AI agent writes the record; the app has no AI.
 
-## Reading order
+Before continuing work or planning a feature, read `docs/CONTEXT.md`. If a fact there disagrees with the code, trust the code, tell the user, and correct the file. If the code violates a decision or constraint, change neither and tell the user.
 
-1. `docs/PROJECT_CONTEXT.md` — what the product is, layout, vocabulary.
-2. `docs/DECISIONS.md` — contracts that bind any change (security boundary, privacy, schema, i18n).
-3. `docs/TODO.md` — current state and next steps.
-4. For the area you touch: the base design `docs/specs/2026-12-12-desktop-app-design.md`, then the matching phase spec in `docs/specs/` and its plan in `docs/plans/` (plans own execution state and approval evidence).
-5. `README.md` for install, build and release steps. The old pt-BR `ROADMAP.md` (all items shipped) was retired on 2026-12-16; it remains in git history and is cited by the phase specs as their source.
+For the area you touch, read its spec in `docs/specs/` and its plan in `docs/plans/`, which owns execution state and approval evidence. Install, build and release steps are in `README.md`. Specs cite a `ROADMAP.md` that now exists only in git history.
 
 ## Verified commands
 
@@ -24,7 +20,7 @@ Unverified here: `npx tauri build` (installers; runs `app/scripts/sidecar.mjs` t
 
 ## Repository conventions
 
-- Code, identifiers, docs, specs and plans in English; talk with the user in pt-BR. New ideas go to the `docs/TODO.md` backlog, not a separate roadmap file. UI strings live only in `app/src/lib/i18n/pt-BR.ts` and `en.ts` with identical keys — never hard-code UI text in components.
+- Code, identifiers, docs, specs and plans in English; talk with the user in pt-BR. New ideas go to "Next" in `docs/CONTEXT.md`, not a separate roadmap file. UI strings live only in `app/src/lib/i18n/pt-BR.ts` and `en.ts` with identical keys — never hard-code UI text in components.
 - Commits: Conventional Commits with a scope (`feat(app)`, `feat(core)`, `feat(method)`, `docs(plan)`, `fix(app)`); releases are `chore: release X.Y.Z`.
 - Substantial work: a dated spec in `docs/specs/`, then a plan in `docs/plans/` with an "Execution state" table, implemented phase by phase with a user-validation gate after each phase. Work on a feature branch and merge through a PR.
 - Agent rules for record folders are generated from `method/` (rules in `method/rules/*.md`, per-language templates and `prompts.toml` in `method/locales/<lang>/`). Task procedures live in `method/skills/<name>.md` (English, one source); `prompts.toml` holds only the short requests, each naming an existing skill, and nothing the agent needs may live only there. Golden `AGENTS.md` and skill files live in `crates/hr-core/tests/golden/` (`UPDATE_GOLDEN=1 cargo test -p hr-core --test method` rewrites them; review the diff).
@@ -35,4 +31,4 @@ Unverified here: `npx tauri build` (installers; runs `app/scripts/sidecar.mjs` t
 
 ## Context maintenance
 
-Update existing memory documents when their content changes: current work in `docs/TODO.md`, durable decisions in `docs/DECISIONS.md`, and stable product facts in `docs/PROJECT_CONTEXT.md`. Update this file only for recurring, verified instructions. Remove duplication and stale history while preserving active constraints, approval references, and explicit backlog items; retain necessary detail even when a document is long.
+Keep `docs/CONTEXT.md` short: what an agent needs next and cannot find quickly in the code or Git. Rewrite instead of appending, never drop a binding constraint or a pending item, and record a decision only with the user's word or an approved document.

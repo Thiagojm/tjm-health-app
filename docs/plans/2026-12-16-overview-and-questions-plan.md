@@ -148,7 +148,7 @@ Goal: questions are visible in the app.
 
 ### C6. Project memory
 
-- Files: `docs/PROJECT_CONTEXT.md` (record layout with `questions/`, schema v3), `docs/DECISIONS.md` D4 (schema v3 line), `docs/TODO.md` (Active → state of this work).
+- Files: `docs/CONTEXT.md` (record layout with `questions/`, schema v3; D4; state of this work).
 
 ### C7. Verification
 

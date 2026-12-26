@@ -1,6 +1,6 @@
 # Overview layout and health questions — design
 
-Status: approved by the user on 2026-12-16, after aligning with the project memory docs committed in `b50c0cf` (`AGENTS.md`, `docs/PROJECT_CONTEXT.md`, `docs/DECISIONS.md`, `docs/TODO.md`).
+Status: approved by the user on 2026-12-16, after aligning with the project memory docs committed in `b50c0cf` (`AGENTS.md` and the documents now merged into `docs/CONTEXT.md`).
 
 ## 1. Context and problem
 
@@ -8,7 +8,7 @@ Status: approved by the user on 2026-12-16, after aligning with the project memo
 
 **Health questions.** Users want to ask the AI about a sign, a symptom, or any health topic and get an answer personalized with their record (history, allergies, current medications, problems, recent results), and keep a summary of each conversation to read later.
 
-Confirmed constraints (`docs/DECISIONS.md` D1 and D3, `docs/specs/2026-12-12-desktop-app-design.md` §2 and R16):
+Confirmed constraints (`docs/CONTEXT.md` D1 and D3, `docs/specs/2026-12-12-desktop-app-design.md` §2 and R16):
 
 - The app has no AI and only reads the record folder. The user's agent (Claude Desktop, Codex…) reads and writes files following the generated `AGENTS.md` and the copy-and-paste prompts in `method/locales/<lang>/prompts.toml`.
 - The only network use is the update check.
@@ -135,12 +135,12 @@ Schema v3 in `hr-core`: `SCHEMA_VERSION = 3`; `EVENT_DIRS` gains `questions`; in
 
 ## 7. Cross-cutting concerns
 
-- **Contracts (`docs/DECISIONS.md`):** D1 and D3 hold (no AI or network in the app); D2 holds (the app writes no clinical content; the only new writes are schema-migration `.gitkeep` files through the upgrade preview); D4 is extended with schema v3; D5 is followed (the prompt points to the new `AGENTS.md` section); D6 (strings in both typed dictionaries); D8 (design tokens only, no color literals).
+- **Contracts (`docs/CONTEXT.md`):** D1 and D3 hold (no AI or network in the app); D2 holds (the app writes no clinical content; the only new writes are schema-migration `.gitkeep` files through the upgrade preview); D4 is extended with schema v3; D5 is followed (the prompt points to the new `AGENTS.md` section); D6 (strings in both typed dictionaries); D8 (design tokens only, no color literals).
 - **Privacy:** no new network use; web searches follow the existing Privacy section.
 - **Safety:** red-flag rule and fixed disclaimer in the template; the tab shows the same AI banner as analyses (`ai_banner`).
 - **Compatibility:** schema bump whose migration only stamps the version and adds `.gitkeep` files; golden `AGENTS.md` files and prompt-section tests updated.
 - **i18n:** every new string in `pt-BR.ts` and `en.ts`; `en` is typed `Record<Key, string>`, so `npm run check` catches a missing key.
-- **Project memory:** at the end of Phase C, update `docs/PROJECT_CONTEXT.md` (record layout and schema v3), `docs/DECISIONS.md` D4 (schema v3) and `docs/TODO.md`.
+- **Project memory:** at the end of Phase C, update `docs/CONTEXT.md` (record layout, schema v3, D4, current state).
 
 ## 8. Validation strategy
 

@@ -58,7 +58,7 @@ CI also runs `cargo fmt --all --check` and `cargo clippy --workspace --all-targe
 - `app/` — the Tauri app: Svelte 5 frontend in `app/src/`, Rust backend in `app/src-tauri/`.
 - `crates/hr-core/` — data model, loader, validator (`hr-validate`), and method generation and upgrades.
 - `method/` — the files installed into a record: agent rules, task skills, per-language templates and short requests, reference tables, demo record.
-- `docs/` — project context, decisions, backlog (`TODO.md`), and dated specs and plans.
+- `docs/` — project context, decisions and next steps (`CONTEXT.md`), and dated specs and plans.
 - `prototype/` — frozen snapshot of the original method.
 
 Contributors and agents start with [`AGENTS.md`](AGENTS.md).
