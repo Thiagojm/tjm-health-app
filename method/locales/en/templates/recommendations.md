@@ -19,7 +19,7 @@ generated_by: —
 
 ## By subject
 
-<!-- One "###" block per subject, with the same name used in "Subject:" in the actions. Those that need attention come first. At most about 120 words per subject, sources aside, and at most two values, each with its meaning. -->
+<!-- One "###" block per subject, with the same name used in "Subject:" in the actions. Those that need attention come first. At most about 120 words of explanation per subject and at most two values, each with its meaning; one or two short sentences per action, sources aside. -->
 
 ### Subject
 
@@ -40,7 +40,7 @@ generated_by: —
 
 ## No action for now
 
-<!-- Items that depend on a condition or were dropped: one line each, with the reason. They do not become actions. -->
+<!-- One line per item. With a set date and nothing to do in the coming year: write the date; it stays an action, with that due date. Depending on a condition, or ruled out: write the reason; it does not become an action. -->
 
 —
 

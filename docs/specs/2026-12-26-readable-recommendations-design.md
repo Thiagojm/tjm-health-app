@@ -44,7 +44,7 @@ Non-goals:
 | R2 | Action titles, summary, situation, reason and instructions use plain language in every profile (§4.2). | Both profile rules say so; golden files show it. |
 | R3 | A recommendation analysis has a plain reading part, organized by subject, followed by a technical part, from its own template (§4.3). | `templates/recommendations.md` is generated in both languages and used by the skill. In the test with the real record, the reading part follows every rule of §4.3. |
 | R4 | Citations stay with each recommendation, on one separate line after its text, as a link. | The Evidence rule says so; the template shows it. |
-| R5 | Conditional items with an unmet condition, and items that need no action, are not actions. | The skill says so and proposes dismissing the existing ones, with the user's confirmation. |
+| R5 | Conditional items with an unmet condition, and items considered and ruled out, are not actions. Items with a known future date are. | The skill says so and proposes dismissing the existing ones, with the user's confirmation. |
 | R6 | Time-critical checks have a `due` no later than the event they must precede, and come first in the summary. | The skill says so. |
 | R7 | The screen shows open non-urgent actions in three sections: "Próximos 3 meses", "Hábitos e itens sem prazo" and "Mais tarde", each grouped by subject (§4.4). | Every open non-urgent action of the selected view appears exactly once. |
 | R8 | Each action shows title, due date, reason and instructions. Data and sources are collapsed. | With the demo, no citation is visible until "Dados e fontes" is opened; links work inside it. |
@@ -117,7 +117,7 @@ The template keeps the notice and the disclaimer of `analysis.md`.
 Rules for the reading part, in every profile:
 
 - It makes sense alone, for someone who has not seen the exams.
-- At most about 120 words per subject, citations aside. Subjects that need attention come first; a subject with nothing to do and nothing to explain is left out.
+- Per subject, at most about 120 words of explanation (the situation and when to seek help), and one or two short sentences per action, citations aside. Subjects that need attention come first; a subject with nothing to do and nothing to explain is left out.
 - At most two values per subject, only when they help, each with its meaning ("1,17, dentro do normal").
 - **Plain language** (§4.2) applies. No action ids, and no comments on the search or on earlier versions.
 - What it says is never repeated in full in the technical part, which adds the numbers and the reasoning.
@@ -135,7 +135,7 @@ Example (fictitious):
 Skill changes:
 
 - Reuse the subject names already in open actions and in the other kind's analysis. Use body areas or themes ("Rins", "Vacinas", "Sono"), not specialties or diagnoses.
-- An item that depends on an unmet condition goes to "Sem ação por enquanto", with the condition, and gets no action.
+- An item that depends on an unmet condition goes to "Sem ação por enquanto", with the condition, and gets no action. An item with a known future date is an action with that `due`; when nothing is to be done in the coming year, its line also goes in that section, with the date.
 - When something must happen before a dated event in the record, `due` is a full date no later than that event, and it is the first priority of the summary.
 - On refresh, propose the new title and notes for the open AI actions of that kind, together with what to keep, conclude or dismiss. Write after the user confirms.
 

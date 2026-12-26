@@ -19,7 +19,7 @@ generated_by: —
 
 ## Por assunto
 
-<!-- Um bloco "###" por assunto, com o mesmo nome usado em "Assunto:" nas ações. Primeiro os que precisam de atenção. Até cerca de 120 palavras por assunto, sem contar as fontes, e no máximo dois valores, cada um com o significado. -->
+<!-- Um bloco "###" por assunto, com o mesmo nome usado em "Assunto:" nas ações. Primeiro os que precisam de atenção. Até cerca de 120 palavras de explicação por assunto e no máximo dois valores, cada um com o significado; uma ou duas frases curtas por ação, sem contar as fontes. -->
 
 ### Assunto
 
@@ -40,7 +40,7 @@ generated_by: —
 
 ## Sem ação por enquanto
 
-<!-- Itens que dependem de uma condição ou que foram descartados: uma linha cada, com o motivo. Não viram ações. -->
+<!-- Uma linha por item. Com data marcada e nada a fazer no próximo ano: escreva a data; continua como ação, com esse prazo. Que depende de uma condição ou foi descartado: escreva o motivo; não vira ação. -->
 
 —
 
