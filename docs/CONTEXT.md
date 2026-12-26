@@ -58,9 +58,10 @@ The specs cite these groups as D1–D8. Base design: [desktop app](specs/2026-12
 
 ## Where we are
 
-v0.9.0 is published (2026-12-26): the update check runs at every startup, and the home screen restores a record from a backup `.zip` (tested by the user in the development window). The user tested upgrading a copy of a 0.6.0 record in the installed app: OK (recorded 2026-12-26). Done on `feat/readable-recommendations`, not merged or released: readable recommendations, both phases approved by the user; state in its [plan](plans/2026-12-26-readable-recommendations-plan.md).
+v0.10.0 is published (2026-12-26): readable recommendations (notes format and screen), both phases approved by the user; state in its [plan](plans/2026-12-26-readable-recommendations-plan.md). v0.9.0 added the update check at every startup and restoring a record from a backup `.zip`. The user tested upgrading a copy of a 0.6.0 record in the installed app: OK (recorded 2026-12-26). No work in progress.
 
 ## Next
 
 1. User test not recorded yet: AppImage update on Linux (postponed by the user, does not block a release).
-2. Idea, not approved: `modality` and `region` fields on imaging reports for reliable filters (needs a validator rule and an import change).
+2. Not checked yet: the recommendations the user's own agent writes with the v0.10.0 rules, after upgrading the real record.
+3. Idea, not approved: `modality` and `region` fields on imaging reports for reliable filters (needs a validator rule and an import change).
