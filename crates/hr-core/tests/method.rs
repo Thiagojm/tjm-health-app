@@ -191,6 +191,7 @@ fn generate_is_deterministic_and_complete() {
         "templates/person/analyses/.gitkeep",
         "templates/person/questions/.gitkeep",
         "templates/question.md",
+        "templates/recommendations.md",
         "templates/person/problems.csv",
     ] {
         assert!(paths.contains(&p), "missing {p}");
@@ -571,6 +572,40 @@ fn skill_references_resolve() {
         let problems = agents.split("## Problems and actions").nth(1).unwrap();
         let problems = problems.split("\n## ").next().unwrap();
         assert!(problems.contains("**One item, one row.**"));
+    }
+}
+
+/// Readable recommendations spec R1, R3: the labels and headings the app
+/// reads are in the record language, and nothing is left unresolved.
+#[test]
+fn recommendations_format_follows_the_record_language() {
+    for (language, notes, headings) in [
+        (
+            "pt-BR",
+            "`Assunto: … | Por quê: … | Como: … | Dados: … | Fonte: …`",
+            ["\n## Resumo\n", "\n## Por assunto\n"],
+        ),
+        (
+            "en",
+            "`Subject: … | Why: … | How: … | Data: … | Source: …`",
+            ["\n## Summary\n", "\n## By subject\n"],
+        ),
+    ] {
+        for (case, config) in cases_for(language) {
+            let files = generate(&config).unwrap();
+            let text = |p: &str| String::from_utf8(files[p].clone()).unwrap();
+            let agents = text("AGENTS.md");
+            assert!(agents.contains(notes), "{case}");
+            assert!(!agents.contains("{{"), "{case}");
+            assert!(text(".health/docs/format.md").contains(notes), "{case}");
+            let skill = text(".agents/skills/recommendations/SKILL.md");
+            assert!(skill.contains("`templates/recommendations.md`"), "{case}");
+            assert!(!skill.contains("{{"), "{case}");
+            let template = text("templates/recommendations.md");
+            for h in headings {
+                assert!(template.contains(h), "{case}: {h}");
+            }
+        }
     }
 }
 

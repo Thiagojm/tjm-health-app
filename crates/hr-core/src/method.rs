@@ -262,11 +262,18 @@ fn placeholders(config: &Config, requests: &[Prompt]) -> Vec<(String, String)> {
     };
     let example = config.people.keys().next().map_or("<id>", String::as_str);
     // Words the rules quote in the record language: the app's "add a
-    // person" button and the recommendation note labels.
-    let [add_person, reason, source] = if r.language == "en" {
-        ["Add a person", "Reason", "Source"]
+    // person" button and the labels of an AI action's notes.
+    let [add_person, subject, why, how, data, source] = if r.language == "en" {
+        ["Add a person", "Subject", "Why", "How", "Data", "Source"]
     } else {
-        ["Adicionar pessoa", "Motivo", "Fonte"]
+        [
+            "Adicionar pessoa",
+            "Assunto",
+            "Por quê",
+            "Como",
+            "Dados",
+            "Fonte",
+        ]
     };
     let mut vars: Vec<(String, String)> = [
         ("language", language_name(&r.language)),
@@ -274,7 +281,10 @@ fn placeholders(config: &Config, requests: &[Prompt]) -> Vec<(String, String)> {
         ("people", people),
         ("person_example", example.into()),
         ("add_person", add_person.into()),
-        ("reason", reason.into()),
+        ("subject", subject.into()),
+        ("why", why.into()),
+        ("how", how.into()),
+        ("data", data.into()),
         ("source", source.into()),
     ]
     .map(|(k, v)| (k.to_string(), v))
