@@ -1,23 +1,33 @@
+<script lang="ts" module>
+  import type { RecKind } from "$lib/recommendations";
+
+  export type RecView = "all" | RecKind;
+</script>
+
 <script lang="ts">
   import { api, errorText, type ActionView, type PersonData, type Prompt } from "$lib/api";
   import { linkParts } from "$lib/markdown";
   import { fmtDate, label, localISO, t } from "$lib/i18n";
-  import { otherActions, recBlock, urgentActions, type RecKind } from "$lib/recommendations";
+  import { otherActions, recBlock, urgentActions } from "$lib/recommendations";
   import { NAV_ICON, UI_ICON } from "$lib/icons";
   import AgentRequest from "./AgentRequest.svelte";
   import EmptyState from "./EmptyState.svelte";
 
   let {
     data,
+    view = $bindable(),
     request,
     onopen,
   }: {
     data: PersonData;
+    /** Kept by the Shell, so it survives opening a document. */
+    view: RecView;
     /** The `recommendations` request, when loaded. */
     request: Prompt | undefined;
     onopen: (path: string) => void;
   } = $props();
 
+  const VIEWS: RecView[] = ["all", "prevention", "specific"];
   const urgent = $derived(urgentActions(data));
   const others = $derived(otherActions(data));
   let linkError = $state("");
@@ -45,6 +55,12 @@
   </li>
 {/snippet}
 
+<div class="seg" role="group" aria-label={t("recommendations.views")}>
+  {#each VIEWS as v (v)}
+    <button aria-pressed={view === v} onclick={() => (view = v)}>{t(`recommendations.${v}`)}</button>
+  {/each}
+</div>
+
 <div class="warn">{t("recommendations.disclaimer")}</div>
 {#if linkError}<div class="error">{linkError}</div>{/if}
 
@@ -58,7 +74,7 @@
   </section>
 {/if}
 
-{#each blocks as b (b.kind)}
+{#each blocks.filter((b) => view === "all" || view === b.kind) as b (b.kind)}
   <section class="panel">
     <h2>{t(`recommendations.${b.kind}`)}</h2>
     {#if b.latest}
@@ -81,7 +97,7 @@
   </section>
 {/each}
 
-{#if others.length}
+{#if view === "all" && others.length}
   <section class="panel">
     <h2>{t("recommendations.others")}</h2>
     <ul class="plain list">
@@ -90,26 +106,28 @@
   </section>
 {/if}
 
-<section class="panel">
-  <h2>{t("recommendations.problems")}</h2>
-  {#if data.problems.length === 0}
-    <EmptyState compact icon={UI_ICON.problems} title={t("recommendations.no_problems")} />
-  {:else}
-    <ul class="plain list">
-      {#each data.problems as p (p.id)}
-        <li>
-          <strong>{p.title}</strong>
-          <div class="muted small">
-            <span class="badge {p.status}">{label("status", p.status)}</span>
-            {p.kind === "finding" ? t("recommendations.finding") : t("recommendations.problem")}
-            {#if p.since} · {t("recommendations.since", { date: fmtDate(p.since) })}{/if}
-            {#if p.source} · <button class="link" onclick={() => p.source && onopen(p.source)}>{t("common.source")}</button>{/if}
-          </div>
-        </li>
-      {/each}
-    </ul>
-  {/if}
-</section>
+{#if view === "all"}
+  <section class="panel">
+    <h2>{t("recommendations.problems")}</h2>
+    {#if data.problems.length === 0}
+      <EmptyState compact icon={UI_ICON.problems} title={t("recommendations.no_problems")} />
+    {:else}
+      <ul class="plain list">
+        {#each data.problems as p (p.id)}
+          <li>
+            <strong>{p.title}</strong>
+            <div class="muted small">
+              <span class="badge {p.status}">{label("status", p.status)}</span>
+              {p.kind === "finding" ? t("recommendations.finding") : t("recommendations.problem")}
+              {#if p.since} · {t("recommendations.since", { date: fmtDate(p.since) })}{/if}
+              {#if p.source} · <button class="link" onclick={() => p.source && onopen(p.source)}>{t("common.source")}</button>{/if}
+            </div>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </section>
+{/if}
 
 {#if request}
   <section class="panel"><AgentRequest prompt={request} hint primary={blocks.some((b) => !b.latest || b.stale)} /></section>

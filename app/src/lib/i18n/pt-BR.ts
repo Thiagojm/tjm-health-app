@@ -464,6 +464,8 @@ export const ptBR = {
   "summary.empty_hint": "O resumo de saúde reúne, primeiro, os dados para uma emergência (alergias, remédios em uso, contatos, condições críticas) e, depois, o histórico para uma nova consulta. Quem escreve é o seu agente de IA. Quando ele salvar, o resumo aparece aqui, pronto para imprimir.",
   "recommendations.disclaimer": "Recomendações geradas por IA a partir de diretrizes médicas. Podem conter erros e não substituem a avaliação de um médico. Em caso de emergência, procure atendimento.",
   "recommendations.privacy_note": "Ao pedir recomendações, o agente pode buscar diretrizes na web usando só idade, sexo e condições. O app não controla essa busca; revise o que o agente faz.",
+  "recommendations.views": "Mostrar recomendações",
+  "recommendations.all": "Todas",
   "recommendations.urgent": "Urgente",
   "recommendations.urgent_guidance": "Procure atendimento médico o quanto antes. Leve o laudo indicado em cada item.",
   "recommendations.prevention": "Prevenção e checkup",

@@ -9,7 +9,7 @@
   import Inbox from "./Inbox.svelte";
   import Settings from "./Settings.svelte";
   import Overview from "./Overview.svelte";
-  import Recommendations from "./Recommendations.svelte";
+  import Recommendations, { type RecView } from "./Recommendations.svelte";
   import Questions from "./Questions.svelte";
   import PromptNote from "./PromptNote.svelte";
   import ConsultSummary from "./ConsultSummary.svelte";
@@ -58,6 +58,8 @@
   let sub: "summary" | "history" | null = $state(null);
   /** Selected view of Exames, kept while the record is open. */
   let examView: ExamView = $state("labs");
+  /** Filter of Recomendações; navigating there shows everything again. */
+  let recView: RecView = $state("all");
   let error = $state("");
   let loadError = $state("");
   /** Person whose first load already decided whether to open the onboarding. */
@@ -358,6 +360,7 @@
   const atHome = $derived(tab === "overview" && !sub && !covered && !loadError && !!data);
 
   function go(key: string) {
+    recView = "all";
     tab = key;
     searchOpen = false;
     docs = [];
@@ -457,7 +460,7 @@
     <Overview {data} {step} {prompt} onopen={open} ontab={go} onhistory={() => (sub = "history")} />
   {:else if tab === "recommendations"}
     <PromptNote language={info.config?.record.language} />
-    <Recommendations {data} request={prompt("recommendations")} onopen={open} />
+    <Recommendations {data} bind:view={recView} request={prompt("recommendations")} onopen={open} />
   {:else if tab === "questions"}
     <PromptNote language={info.config?.record.language} />
     <Questions questions={data.questions} prompt={prompt("question")} onopen={open} />

@@ -70,10 +70,6 @@
 </section>
 
 <style>
-  .seg { display: inline-flex; margin-bottom: 1rem; border: 1px solid var(--line-strong); border-radius: var(--radius-md); overflow: hidden; }
-  .seg button { border: none; border-radius: 0; background: var(--surface); }
-  .seg button + button { border-left: 1px solid var(--line-strong); }
-  .seg button[aria-pressed="true"] { background: var(--brand-100); color: var(--brand-700); font-weight: 600; }
   .analyses { margin-top: 1.5rem; }
   h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
   .list { margin-bottom: 0.8rem; }

@@ -65,7 +65,7 @@ Non-goals:
 | R13 | Navigation has 7 entries: Início, Exames, Dúvidas, Recomendações (health); Inbox, Primeiros passos (record); Configurações (footer). | Manual check in both UI languages, and below 900 px. |
 | R14 | Início shows one next-step card, at most 3 open actions, and the 3 newest records (§4.4). | Unit-checkable selection function plus manual check of every state in §4.4. |
 | R15 | Exames joins labs, imaging and measurements under a selector, followed by the AI analyses (§4.5). | Manual check; imaging comparison and charts behave as in v0.6.0. |
-| R16 | Recomendações also lists all other open actions and all problems, active and monitoring (§4.5). | Every open action appears exactly once on the screen, and so does every item of `data.problems`. |
+| R16 | Recomendações also lists all other open actions and all problems, active and monitoring (§4.5). | With "Todas" selected, every open action appears exactly once on the screen, and so does every item of `data.problems`. |
 | R17 | The full timeline opens from Início, with a back button. | Manual check. |
 | R18 | Everything shown in v0.6.0 stays reachable, except the four tiles. | Walk through the table in §4.6. |
 | R19 | Inbox lists the names of the waiting files. | Rust test for the listing; manual check. |
@@ -182,7 +182,7 @@ The page header keeps the "Resumo de saúde" button. A line about validation app
 ### 4.5 Other screens
 
 - **Exames:** selector Laboratório / Imagem / Medidas, remembered while the record is open. Below it, "Análises da IA" lists analyses that are not recommendations, newest first, with the `analysis` request. "Adicionar exames" opens Inbox.
-- **Recomendações:** urgent block, prevention, specific, other open actions, all problems in `data.problems` (active and monitoring, with status, since-date and source, as on today's Overview), then one `recommendations` request. Stale marks, sources, dates and the disclaimer stay as they are.
+- **Recomendações:** urgent block, prevention, specific, other open actions, all problems in `data.problems` (active and monitoring, with status, since-date and source, as on today's Overview), then one `recommendations` request. Stale marks, sources, dates and the disclaimer stay as they are. A selector at the top (user request, 2026-12-26) filters by "Todas" (default), "Prevenção e checkup" or "Específicas"; a single kind hides the other kind, the other open actions and the problems, never the urgent block. Navigating to the screen resets it to "Todas".
 - **Dúvidas:** unchanged except for the request.
 - **Inbox:** drop area, names of the waiting files, request. The backend returns file names only, using the same filter as `inbox_count`.
 - **Primeiros passos:** the 4 setup steps with their state (the interview shows how many of its 5 blocks are done), how to open the folder in an agent, and "O que você pode pedir" with the 11 requests and their hints.
