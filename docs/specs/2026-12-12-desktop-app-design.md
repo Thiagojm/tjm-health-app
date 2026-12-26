@@ -392,7 +392,7 @@ The dashboard is read-only and rebuilt from the files on every load.
 - **Updater:**
   - the Tauri v2 updater plugin with a static manifest at `https://github.com/<owner>/<repo>/releases/latest/download/latest.json`;
   - artifacts signed with a Tauri updater key pair. The private key is kept by the user, offline and backed up; losing it breaks updates for existing installs;
-  - on by default: checks at startup at most once per 24 h; asks before downloading and installing;
+  - on by default: checks at every startup (the original limit of once per 24 h was removed by the user on 2026-12-26); asks before downloading and installing;
   - AppImage installs update in place; `.deb` installs show "nova versão disponível" with a link instead.
   - The release pipeline (`tauri-action` in GitHub Actions producing installers, `.sig` files, and `latest.json`) is a separate phase, the last one. The repository is already public; the phase still needs the user's updater key pair and an explicit request to create a release. Until a release exists, the updater check fails quietly (logged locally, no UI error).
 
@@ -483,7 +483,7 @@ Phased implementation, with a user validation gate after each phase (see the pla
 - `AGENTS.md` in English; `CLAUDE.md` imports it with `@AGENTS.md`.
 - The data-format reference is installed at `.health/docs/format.md`.
 - Windows installer NSIS, per-user.
-- The update check runs at most once per 24 h, at startup.
+- The update check runs at every startup (changed 2026-12-26; originally at most once per 24 h).
 - Person display names live in `.health/config.toml`.
 - "Adicionar pessoa" is an app scaffolding action.
 

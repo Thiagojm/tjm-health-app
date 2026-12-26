@@ -23,7 +23,7 @@ The app updates itself (Windows and AppImage); a `.deb` install shows a download
 
 ## Privacy
 
-The app never sends your health data anywhere. Its only network use is the update: a check at startup, at most once a day, which downloads `latest.json` from this repository's releases, and the installer when you choose to update. You can turn the check off under **Settings**; then the app makes no network connections at all. No telemetry, no crash reports.
+The app never sends your health data anywhere. Its only network use is the update: a check each time the app opens, which downloads `latest.json` from this repository's releases, and the installer when you choose to update. You can turn the check off under **Settings**; then the app makes no network connections at all. No telemetry, no crash reports.
 
 Your AI agent is a separate program. What it reads in the record is sent to the AI provider you chose, under that provider's terms, and when you ask for recommendations it may search the web for guidelines using only age, sex and conditions. If the record folder is inside a synced folder (OneDrive, Dropbox, etc.), that service copies it too.
 

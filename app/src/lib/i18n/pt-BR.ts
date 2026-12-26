@@ -149,7 +149,7 @@ export const ptBR = {
   "about.title": "Sobre",
   "about.version": "Anamnesis, versão {version}. Código aberto (licença MIT).",
   "about.updates": "Atualizações",
-  "about.check_toggle": "Verificar atualizações no GitHub ao abrir o app (no máximo uma vez por dia)",
+  "about.check_toggle": "Verificar atualizações no GitHub sempre que o app abrir",
   "about.check_note":
     "A verificação baixa só a lista de versões publicadas; nenhum dado de saúde é enviado. Desligada, o app não faz nenhuma conexão de rede.",
   "about.checking": "Verificando…",

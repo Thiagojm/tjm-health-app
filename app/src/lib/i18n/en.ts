@@ -150,7 +150,7 @@ export const en: Record<Key, string> = {
   "about.title": "About",
   "about.version": "Anamnesis, version {version}. Open source (MIT license).",
   "about.updates": "Updates",
-  "about.check_toggle": "Check for updates on GitHub when the app opens (at most once a day)",
+  "about.check_toggle": "Check for updates on GitHub whenever the app opens",
   "about.check_note":
     "The check downloads only the list of published versions; no health data is sent. When off, the app makes no network connection.",
   "about.checking": "Checking…",

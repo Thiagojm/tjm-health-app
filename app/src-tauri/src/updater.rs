@@ -1,11 +1,10 @@
 //! Update check against the static `latest.json` on GitHub Releases (spec
-//! §4.7, R19). On by default, at most once per 24 h at startup, and it can be
-//! turned off; with it off the app makes no network request (R16). A failed
+//! §4.7, R19). On by default, at every startup, and it can be turned off;
+//! with it off the app makes no network request (R16). A failed
 //! check is logged locally and never shown as an error, except when the user
 //! asked for it with "Verificar agora".
 
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -16,7 +15,6 @@ use crate::appstate::AppState;
 use crate::commands::config_dir;
 use crate::error::AppError;
 
-const DAY: u64 = 24 * 60 * 60;
 pub const RELEASES_URL: &str = "https://github.com/Thiagojm/tjm-health-app/releases/latest";
 
 /// The update found by the last check, kept until the user installs it.
@@ -33,21 +31,6 @@ pub struct UpdateInfo {
     pub releases_url: &'static str,
 }
 
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
-
-/// Whether the startup check should run now.
-pub fn due(state: &AppState, now: u64) -> bool {
-    state.update_check
-        && state
-            .last_update_check
-            .is_none_or(|t| now.saturating_sub(t) >= DAY || t > now)
-}
-
 /// The updater replaces only the Windows installer and the AppImage.
 fn can_install() -> bool {
     !cfg!(target_os = "linux") || std::env::var_os("APPIMAGE").is_some()
@@ -59,14 +42,8 @@ pub async fn update_check(
     pending: State<'_, Pending>,
     manual: bool,
 ) -> Result<Option<UpdateInfo>, AppError> {
-    let dir = config_dir(&app)?;
-    let mut state = AppState::load(&dir);
-    if !manual && !due(&state, now()) {
+    if !manual && !AppState::load(&config_dir(&app)?).update_check {
         return Ok(None);
-    }
-    state.last_update_check = Some(now());
-    if let Err(e) = state.save(&dir) {
-        log::warn!("update check: could not save the check time: {e}");
     }
     let result = match app.updater() {
         Ok(u) => u.check().await.map_err(|e| e.to_string()),
@@ -130,22 +107,4 @@ pub fn set_update_check(app: AppHandle, enabled: bool) -> Result<(), AppError> {
     let mut state = AppState::load(&dir);
     state.update_check = enabled;
     state.save(&dir).map_err(AppError::internal)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn due_respects_toggle_and_interval() {
-        let mut s = AppState::default();
-        assert!(due(&s, 1_000_000));
-        s.last_update_check = Some(1_000_000);
-        assert!(!due(&s, 1_000_000 + DAY - 1));
-        assert!(due(&s, 1_000_000 + DAY));
-        // A clock set back does not block checks forever.
-        assert!(due(&s, 999_000));
-        s.update_check = false;
-        assert!(!due(&s, 1_000_000 + 2 * DAY));
-    }
 }

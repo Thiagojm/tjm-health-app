@@ -17,10 +17,8 @@ pub struct AppState {
     pub notices_accepted: bool,
     /// Recently opened record folders, most recent first.
     pub recent: Vec<String>,
-    /// Check GitHub for updates at startup (at most once per 24 h).
+    /// Check GitHub for updates at every startup.
     pub update_check: bool,
-    /// Unix time of the last update check.
-    pub last_update_check: Option<u64>,
     /// Unix time of the last backup, by canonical record root.
     pub last_backup: BTreeMap<String, u64>,
     /// Onboarding choices by canonical record root, then by person id.
@@ -50,7 +48,6 @@ impl Default for AppState {
             notices_accepted: false,
             recent: vec![],
             update_check: true,
-            last_update_check: None,
             last_backup: BTreeMap::new(),
             onboarding: BTreeMap::new(),
             ui_language: None,

@@ -27,7 +27,7 @@ The specs cite these groups as D1–D8. Base design: [desktop app](specs/2026-12
 - File access only through Rust commands that reject anything outside the opened root, symlinks included. No frontend fs plugin, strict CSP, no remote scripts.
 
 **D3 — Privacy and network**
-- The only network use is the updater: a check at startup, at most once per 24 h, that can be turned off (then zero connections). No telemetry, crash reports or health data sent.
+- The only network use is the updater: a check at every startup (no daily limit, user decision 2026-12-26) that can be turned off (then zero connections). No telemetry, crash reports or health data sent.
 
 **D4 — Data format and upgrades**
 - Markdown and CSV, no database. Schema v4; a folder with a newer schema opens read-only, so a format change locks out older apps.
@@ -55,7 +55,7 @@ The specs cite these groups as D1–D8. Base design: [desktop app](specs/2026-12
 
 ## Where we are
 
-v0.8.0 is published (2026-12-26), with the compact Labs list ([plan](plans/2026-12-21-labs-tab-plan.md)). No work in progress.
+v0.8.0 is published (2026-12-26), with the compact Labs list ([plan](plans/2026-12-21-labs-tab-plan.md)). Unreleased: the update check runs at every startup instead of once per 24 h.
 
 ## Next
 
