@@ -34,6 +34,6 @@ The user is the owner of the record (lay or health professional profile). The ma
 - **Health summary** — `health-summary.md`, written whole by the agent through the `health-summary` skill (emergency part first, then the visit part); the app shows it next to its own automatic summary and flags it as out of date when dated record items are newer.
 - **Demo record** — read-only fictitious person ("Ana Demonstração") for first-time users.
 
-## Current state (2026-12-16)
+## Current state (2026-12-26)
 
-v1, roadmap phases 1–4, the visual redesign, and the Overview layout with health questions ("Dúvidas", schema v3), and the health summary (schema v4) are on `main` and released up to **v0.6.0**; `hr-core` follows the app version. Base v1 acceptance still lacks the Linux AppImage update test and a traffic capture (see `docs/TODO.md`).
+v1, roadmap phases 1–4, the visual redesign, and the Overview layout with health questions ("Dúvidas", schema v3), and the health summary (schema v4) are on `main` and released up to **v0.6.0**; the simpler navigation and agent skills are on `main` for **v0.7.0**; `hr-core` follows the app version. Base v1 acceptance still lacks the Linux AppImage update test and a traffic capture (see `docs/TODO.md`).

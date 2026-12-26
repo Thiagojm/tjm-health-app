@@ -7,13 +7,15 @@
 - Visual redesign — [plan](plans/2026-12-14-visual-redesign-plan.md). All on `main`, released as v0.4.0.
 - Overview layout and health questions ("Dúvidas", schema v3) — [plan](plans/2026-12-16-overview-and-questions-plan.md). Validated and released as v0.5.0.
 - Health summary to carry (`health-summary.md`, "Resumo de saúde" view, schema v4) — [plan](plans/2026-12-16-health-summary-plan.md). Validated and released as v0.6.0.
+- Simpler navigation, agent skills with short requests, and the Recomendações filter — [plan](plans/2026-12-25-simpler-navigation-and-agent-skills-plan.md). Validated and merged; in v0.7.0.
 
 ## Active
 
-- Simpler navigation and agent skills, branch `feat/simpler-navigation-and-skills` — [plan](plans/2026-12-25-simpler-navigation-and-agent-skills-plan.md) (its "Execution state" owns the status).
+- Publish v0.7.0: the release is prepared as a draft; first the user tests the Windows installer and the upgrade of a copy of a 0.6.0 record.
 
 ## Next
 
+- Labs tab as a compact list: spec approved, implementation not authorized; spec and plan are on branch `feat/labs-list` and need adapting to the new Exames screen.
 - Roadmap phase 1 leftovers ([plan](plans/2026-12-13-roadmap-phase1-plan.md) "Next action"): explicit user validation of phase 1 was never recorded. The method version is settled: it equals the app version ([D5](DECISIONS.md)).
 - Finish v1 acceptance (user): AppImage update test on Linux (install an older release, update to a newer one) and a traffic capture during an update check showing only GitHub hosts.
 
