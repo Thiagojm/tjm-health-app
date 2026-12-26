@@ -58,7 +58,7 @@ The specs cite these groups as D1–D8. Base design: [desktop app](specs/2026-12
 
 ## Where we are
 
-v0.9.0 is published (2026-12-26): the update check runs at every startup, and the home screen restores a record from a backup `.zip` (tested by the user in the development window). The user tested upgrading a copy of a 0.6.0 record in the installed app: OK (recorded 2026-12-26). In progress on `feat/readable-recommendations`: readable recommendations, both phases implemented; state in its [plan](plans/2026-12-26-readable-recommendations-plan.md).
+v0.9.0 is published (2026-12-26): the update check runs at every startup, and the home screen restores a record from a backup `.zip` (tested by the user in the development window). The user tested upgrading a copy of a 0.6.0 record in the installed app: OK (recorded 2026-12-26). Done on `feat/readable-recommendations`, not merged or released: readable recommendations, both phases approved by the user; state in its [plan](plans/2026-12-26-readable-recommendations-plan.md).
 
 ## Next
 
