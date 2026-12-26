@@ -7,7 +7,7 @@ use std::path::Path;
 
 use hr_core::method::{self, LabelKind};
 use hr_core::model::{self, Event, LabResult, Person};
-use hr_core::plan;
+use hr_core::{plan, primitives};
 use serde::Serialize;
 
 use crate::error::AppError;
@@ -156,10 +156,14 @@ pub struct PersonData {
     pub imaging: Vec<ImagingItem>,
 }
 
-/// Today as `YYYY-MM-DD` (UTC), from the backup timestamp helper.
-pub fn today() -> String {
-    let t = plan::timestamp();
-    format!("{}-{}-{}", &t[0..4], &t[4..6], &t[6..8])
+/// The local date sent by the UI, or the UTC date when it is not a valid
+/// `YYYY-MM-DD` (due dates are compared by slicing it).
+pub fn local_or_utc(today: String) -> String {
+    if primitives::valid_date(&today) {
+        today
+    } else {
+        primitives::utc_date(0)
+    }
 }
 
 /// Loads one person and builds every dashboard view.
@@ -1037,6 +1041,38 @@ mod tests {
         assert!(!is_overdue("2026-06", "2026-06-15"));
         assert!(is_overdue("2026-06-14", "2026-06-15"));
         assert!(!is_overdue("", "2026-06-15"));
+    }
+
+    #[test]
+    fn local_date_is_used_when_valid() {
+        assert_eq!(local_or_utc("2026-06-15".into()), "2026-06-15");
+        for bad in ["", "2026", "2026-13-01", "15/06/2026"] {
+            assert!(primitives::valid_date(&local_or_utc(bad.into())), "{bad}");
+        }
+    }
+
+    /// Every lab panel of the shipped reference has a name in both UI languages.
+    #[test]
+    fn panels_are_translated() {
+        let reference = include_str!("../../../method/reference/analytes.csv");
+        let catalogs = [
+            ("pt-BR", include_str!("../../src/lib/i18n/pt-BR.ts")),
+            ("en", include_str!("../../src/lib/i18n/en.ts")),
+        ];
+        let panels: HashSet<&str> = reference
+            .lines()
+            .skip(1)
+            .filter_map(|l| l.split(',').nth(4))
+            .collect();
+        assert!(panels.contains("cbc"));
+        for (lang, catalog) in catalogs {
+            for p in &panels {
+                assert!(
+                    catalog.contains(&format!("\"panel.{p}\":")),
+                    "{lang}: panel.{p}"
+                );
+            }
+        }
     }
 
     #[test]

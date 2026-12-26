@@ -589,10 +589,15 @@ pub fn close_record(session: State<SessionState>) {
     }
 }
 
-/// Every dashboard view of one person (spec §4.7).
+/// Every dashboard view of one person (spec §4.7). `today` is the user's local
+/// date, sent by the UI.
 #[tauri::command]
-pub fn load_person(session: State<SessionState>, id: String) -> Result<PersonData, AppError> {
-    dashboard::load_person(&root(&session)?, &id, &dashboard::today())
+pub fn load_person(
+    session: State<SessionState>,
+    id: String,
+    today: String,
+) -> Result<PersonData, AppError> {
+    dashboard::load_person(&root(&session)?, &id, &dashboard::local_or_utc(today))
 }
 
 /// Largest Markdown file the viewer reads.

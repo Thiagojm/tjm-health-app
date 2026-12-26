@@ -152,7 +152,7 @@ export function labOption(s: AnalyteSeries): Option {
       min: ms(pts[0].date) - 10 * DAY,
       max: ms(ends[ends.length - 1]),
       ...axisStyle(th),
-      axisLabel: { color: th.axis, formatter: (v: number) => fmtDate(iso(v)) },
+      axisLabel: { color: th.axis, hideOverlap: true, formatter: (v: number) => fmtDate(iso(v)) },
     },
     yAxis: {
       type: "value",
@@ -206,7 +206,10 @@ export function metricOption(c: MetricChart): Option {
     color: th.series,
     grid: { left: 56, right: 24, top: c.lines.length > 1 ? 32 : 16, bottom: 32 },
     legend: c.lines.length > 1 ? { top: 0, textStyle: { color: th.text } } : undefined,
-    xAxis: { type: "time", ...axisStyle(th), axisLabel: { color: th.axis, formatter: (v: number) => fmtDate(iso(v)) } },
+    xAxis: {
+      type: "time", ...axisStyle(th),
+      axisLabel: { color: th.axis, hideOverlap: true, formatter: (v: number) => fmtDate(iso(v)) },
+    },
     yAxis: {
       type: "value", name: c.unit, scale: true, ...axisStyle(th),
       axisLabel: { color: th.axis, formatter: (v: number) => fmtNumber(v) },

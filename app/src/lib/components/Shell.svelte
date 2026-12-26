@@ -75,13 +75,15 @@
     }
   }
 
+  /** Number of the last load started; an answer to an older one is dropped. */
+  let loadSeq = 0;
+
   async function loadData() {
-    if (!person) {
-      data = null;
-      return;
-    }
+    const seq = ++loadSeq;
+    if (!person) return;
     try {
-      const d = await api.loadPerson(person);
+      const d = await api.loadPerson(person, localISO());
+      if (seq !== loadSeq) return;
       data = d;
       loadError = "";
       // Spec R8: on record open and on person change, open the checklist
@@ -92,12 +94,15 @@
         if (!s.dismissed && !onboardingSteps(d.onboarding, s).every(Boolean)) go("start");
       }
     } catch (e) {
-      loadError = errorText(e);
+      if (seq === loadSeq) loadError = errorText(e);
     }
   }
 
   $effect(() => {
     void person;
+    // Never show one person's data under another's name while loading.
+    data = null;
+    loadError = "";
     docs = [];
     query = "";
     loadData();
@@ -212,9 +217,12 @@
 
   async function open(path: string) {
     error = "";
+    const p = person;
     try {
-      if (path.toLowerCase().endsWith(".md")) docs = [...docs, await api.readDocument(path)];
-      else await api.openAttachment(path);
+      if (path.toLowerCase().endsWith(".md")) {
+        const doc = await api.readDocument(path);
+        if (p === person) docs = [...docs, doc];
+      } else await api.openAttachment(path);
     } catch (e) {
       error = errorText(e);
     }
