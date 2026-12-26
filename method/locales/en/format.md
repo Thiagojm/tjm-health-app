@@ -106,13 +106,15 @@ id,created,action,category,priority,due,status,origin,source,problem_id,notes
 | `origin` | `ai` (suggested in an analysis or a health question, or an urgent finding of a report), `user`, or `clinician` (ordered at a visit). |
 | `source` | Path that must exist. Required when `origin` = `ai`, and then it points to `analyses/`, `exams/`, or `questions/` (`questions/` since schema v3). |
 | `problem_id` | Empty or an `id` from `problems.csv`. |
-| `notes` | Free text (level of evidence or guideline, in AI suggestions; in recommendations, `Reason: <record data>. Source: <organization, title, year, grade, DOI or link>.`). |
+| `notes` | Free text (level of evidence or guideline, in AI suggestions; see below). |
+
+Notes of actions with `origin` = `ai`, except urgent findings: one line, fields separated by ` | `, with these exact labels, which the app reads: `Subject: … | Why: … | How: … | Data: … | Source: …`. `Subject`, `Why`, and `Source` are required; `How` and `Data` are omitted when empty. No field contains ` | `. The validator does not check this format, and older notes remain valid.
 
 ## `analyses/YYYY-MM-DD_<topic>.md`
 
 Sections of the `templates/analysis.md` template: `## Recorded facts` (dates, values, and links to the sources), `## Interpretation`, `## Suggestions` (each one also in `actions.csv`), `## Sources and level of evidence`, and the fixed notice line.
 
-Recommendations are analyses with `kind` in the frontmatter: `kind: prevention` in `YYYY-MM-DD_prevention.md` (screening, vaccines, and check-up) and `kind: specific` in `YYYY-MM-DD_specific.md` (follow-up by specialty). Any other `kind` value is a violation.
+Recommendations are analyses with `kind` in the frontmatter: `kind: prevention` in `YYYY-MM-DD_prevention.md` (screening, vaccines, and check-up) and `kind: specific` in `YYYY-MM-DD_specific.md` (follow-up by specialty). Any other `kind` value is a violation. They follow the `templates/recommendations.md` template: first the reading part (`## Summary`, `## By subject` with one `### <Subject>` per subject, `## No action for now`), then the technical part (`## Technical details`, `## What changed since the last one`, `## Sources and level of evidence`). The app reads `## Summary` and `## By subject`: do not change these headings.
 
 ## `questions/YYYY-MM-DD_<topic>.md`
 

@@ -6,6 +6,7 @@
 - Depends on: [Phase 1](2026-12-13-roadmap-phase1-design.md) (text catalog, alerts area, prompt catalog, outdated-method warning) and [Phase 2](2026-12-13-roadmap-phase2-design.md) (alert order with `demo`, demo data)
 - Base design: [`2026-12-12-desktop-app-design.md`](2026-12-12-desktop-app-design.md) (§4.3 data format, §4.6 migrations)
 - Implementation plan: written just before this phase starts
+- Partly superseded 2026-12-26 by [readable recommendations](2026-12-26-readable-recommendations-design.md) §4.6: the notes format in §4.2 and the one-block-per-kind layout in §4.3
 
 ## 1. Context and problem
 

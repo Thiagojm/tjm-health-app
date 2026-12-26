@@ -14,5 +14,5 @@ An analysis interprets the record: results, trends, and how they relate to the p
 - Cite dates and values (and the source file) in every comparison or trend.
 - Flag what needs in-person evaluation or a specialist.
 - Support each suggestion as in **Evidence**: the source, its year, and its level of evidence.
-- Mirror every suggestion as an `actions.csv` row with `origin` = `ai`, `status` = `open`, and `source` pointing to the analysis file.
+- Mirror every suggestion as an `actions.csv` row with `origin` = `ai`, `status` = `open`, and `source` pointing to the analysis file, with the notes format and plain language of **Problems and actions**.
 - If the analysis finds a critical value or a finding that needs prompt care, follow **Urgent findings**.

@@ -1,5 +1,5 @@
-// Recommendations tab logic (roadmap phase 3 spec §4.3, R8): grouping and
-// staleness, kept apart from the component.
+// Recommendations tab logic: urgent actions, the newest analysis of each kind
+// and its staleness (roadmap phase 3 spec R8). Grouping is in recNotes.ts.
 import type { ActionView, PersonData, TimelineItem } from "$lib/api";
 import { isAfter } from "$lib/prompts";
 
@@ -10,8 +10,6 @@ export interface RecBlock {
   /** Newest analysis of this kind, if any. */
   latest: TimelineItem | null;
   stale: boolean;
-  /** Open actions whose source is any analysis of this kind, newest analysis first. */
-  items: ActionView[];
 }
 
 /** Open urgent actions, in the dashboard order. */
@@ -38,22 +36,14 @@ export function isStale(data: PersonData, date: string, today: string): boolean 
 
 export function recBlock(data: PersonData, kind: RecKind, today: string): RecBlock {
   // `analyses` is newest first.
-  const analyses = data.analyses.filter((a) => a.analysis_kind === kind && a.path);
-  const latest = analyses[0] ?? null;
-  const rank = new Map(analyses.map((a, i) => [a.path, i]));
-  const items = data.actions
-    .filter((a) => a.priority !== "urgent" && a.source != null && rank.has(a.source))
-    .map((a, i) => ({ a, i }))
-    .sort((x, y) => rank.get(x.a.source)! - rank.get(y.a.source)! || x.i - y.i)
-    .map((x) => x.a);
-  return { kind, latest, stale: !!latest && isStale(data, latest.date, today), items };
+  const latest = data.analyses.find((a) => a.analysis_kind === kind && a.path) ?? null;
+  return { kind, latest, stale: !!latest && isStale(data, latest.date, today) };
 }
 
-/** Open, non-urgent actions that belong to neither block, in the Início order. */
-export function otherActions(data: PersonData): ActionView[] {
-  const sources = new Set(data.analyses.filter((a) => a.analysis_kind).map((a) => a.path));
-  const rest = data.actions.filter((a) => a.priority !== "urgent" && !(a.source != null && sources.has(a.source)));
-  return topActions(rest, rest.length);
+/** Open non-urgent actions in the dashboard order; with a kind, only those from its analyses. */
+export function viewActions(data: PersonData, view: "all" | RecKind): ActionView[] {
+  const sources = new Set(data.analyses.filter((a) => a.analysis_kind === view).map((a) => a.path));
+  return data.actions.filter((a) => a.priority !== "urgent" && (view === "all" || sources.has(a.source)));
 }
 
 const PRIORITY_RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };

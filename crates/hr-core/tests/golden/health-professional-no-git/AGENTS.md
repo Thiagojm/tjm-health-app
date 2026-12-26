@@ -87,6 +87,14 @@ Use `urgent` only for this; it is never a way to rank ordinary suggestions.
 - `priority` of an action: `urgent` (only for **Urgent findings**), `high`, `medium`, or `low`.
 - `origin` of an action: `ai` (suggested in an analysis or a health question, or an urgent finding from a report; `source` must point into `analyses/`, `exams/`, or `questions/`), `user`, or `clinician` (ordered at a visit).
 - **One item, one row.** Before adding an action, look for an open action (any `origin`) for the same exam, visit, vaccine, or goal. If one exists, do not add another: mention it in the summary and, if your suggestion changes its due date, priority, or reason, propose that change.
+- **Notes of an AI action.** Every action with `origin` = `ai`, except **Urgent findings**, has its `notes` on one line in this format, with these exact labels, because the app reads them: `Assunto: … | Por quê: … | Como: … | Dados: … | Fonte: …`
+  - `Assunto`: short everyday name of a body area or theme, spelled the same in every action about it.
+  - `Por quê`: one or two sentences on what it is for and why it applies to this person.
+  - `Como`: what to do in practice (who to see, preparation, what can be done together). Omit the field when there is nothing to say.
+  - `Dados`: the values and dates from the record behind it. Omit the field when there are none.
+  - `Fonte`: the citation, as in **Evidence**; separate several with `;`.
+  - Never use ` | ` inside a field.
+- **Plain language, in every profile.** The action title, `Assunto`, `Por quê`, and `Como` are for someone who has not seen the exams: everyday words, no unexplained abbreviation, no action id, grade, or citation. Add the technical name in parentheses when it is needed to book or ask for the item.
 - **Never change the `status` of an action without the user's confirmation.**
 - Keep `00-clinical-summary.md` as a narrative consistent with `problems.csv` and `actions.csv`.
 
@@ -95,16 +103,17 @@ Use `urgent` only for this; it is never a way to rank ordinary suggestions.
 Applies to every suggestion in an analysis and to every recommendation.
 
 1. **Established syntheses only**, in this order: (a) current clinical practice guidelines of health authorities and medical societies of the record's country (BR); (b) international guidelines and preventive-care bodies (for example WHO, USPSTF, CDC/ACIP, NICE, Canadian Task Force on Preventive Health Care, ESC, ADA, KDIGO); (c) systematic reviews and meta-analyses (for example Cochrane) when no guideline covers the question. Never base a recommendation on a single study, a preprint, news, a commercial or undated page, or general knowledge.
-2. **Strength and certainty:** report them as the source states them (for example USPSTF grade A, B, C, D, or I; GRADE strong or conditional with high, moderate, low, or very low certainty; ESC class I–III and level A–C). If the source grades nothing, write "not graded". Do not recommend items the sources advise against or find insufficient evidence for (USPSTF D or I, for example); mention them only when the user might expect them, with the reason.
+2. **Strength and certainty:** report them as the source states them (for example USPSTF grade A, B, C, D, or I; GRADE strong or conditional with high, moderate, low, or very low certainty; ESC class I–III and level A–C). If the source grades nothing, say so, in the record's language. Do not recommend items the sources advise against or find insufficient evidence for (USPSTF D or I, for example); mention them only when the user might expect them, with the reason.
 3. **Current version:** use the latest version of each source and check that it has not been updated, replaced, or withdrawn. Mark a source older than five years as possibly outdated unless you confirmed it is still current.
 4. **Disagreement:** when sources disagree (for example the country's guideline and an international one), show both, say which you follow and why.
-5. **Citation:** organization (or authors), title, year, and a DOI or official link when there is one; never a source without a date. Put the citation **next to each suggestion or recommendation it supports**, not only in the sources section, so every item can be checked on its own: for example `— USPSTF, Colorectal Cancer: Screening, 2021, grade A, https://www.uspreventiveservicestaskforce.org/…`. Cite only what you have checked. If you could not check a source (no web search, page unavailable), mark it `(not verified)` and say so in the analysis's sources section.
+5. **Citation:** organization (or authors), title, year, and a DOI or official link when there is one; never a source without a date. Put the citation **on its own line right after each suggestion or recommendation it supports**, not only in the sources section, so every item can be checked on its own, with the link on the source name: for example `Fonte: [USPSTF, Colorectal Cancer: Screening, 2021](https://www.uspreventiveservicestaskforce.org/…), grade A`. In `actions.csv`, write the link in plain text after the grade. Cite only what you have checked. If you could not check a source (no web search, page unavailable), mark it as not verified, in the record's language, and say so in the analysis's sources section.
 6. **Web search:** if you can search the web, do it before writing, preferring official guideline sites, PubMed, and the Cochrane Library. Queries carry only age range, sex, and conditions — never names, documents, dates of birth, or the full history (see **Privacy**). If you cannot search, say so in the analysis's sources section.
 7. List every source in the analysis's sources section, each with its grade and the recommendations it supports.
 
 ## Who the user is
 
-- The user is a health professional. Technical medical language, analyte names, abbreviations, and literature references are welcome.
+- The user is a health professional. Technical medical language, analyte names, abbreviations, and literature references are welcome in the conversation, the data, the interpretation, and the sources.
+- The plain-language fields of **Problems and actions** and the reading part of a recommendations analysis stay plain, even for this user.
 - Still keep fact and interpretation separate, and state the level of evidence of each suggestion.
 
 ## Number format

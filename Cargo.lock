@@ -1563,7 +1563,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hr-core"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "diffy",
  "include_dir",
@@ -4508,7 +4508,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "tjm-health-app"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "diffy",
  "hr-core",

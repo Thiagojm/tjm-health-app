@@ -39,6 +39,7 @@ The specs cite these groups as D1–D8. Base design: [desktop app](specs/2026-12
 - The generated `AGENTS.md` holds the rules and the task index. Each procedure lives once, in English, in `.agents/skills/`; no copies for a specific agent. Nothing the agent needs may exist only in a request.
 - Urgent findings: in every profile the agent warns in the conversation and records an urgent action.
 - Evidence: guidelines first, then systematic reviews, with grade, date, disagreements and a citation per item. Only age, sex and conditions go into web searches.
+- The `notes` of AI actions are one line of labelled fields (subject, why, how, data, source) that the app reads; old free notes stay valid. Recommendation analyses put plain language first and technical details last ([spec](specs/2026-12-26-readable-recommendations-design.md)).
 - The method version equals the app version, so every release offers existing records the upgrade preview.
 
 **D6 — Languages**
@@ -52,11 +53,12 @@ The specs cite these groups as D1–D8. Base design: [desktop app](specs/2026-12
 **D8 — Design**
 - Seven navigation entries; new content goes into one of them, not into a new tab. Início answers "what do I do now?": one next step, at most 3 open actions, the 3 newest records.
 - Colors only from design tokens (except print rules); Lucide icons; bundled Inter; dark mode.
+- Recomendações shows the two analyses as cards first, then the open actions by period and subject, with data and sources collapsed (same spec).
 - Labs (Exames) is a compact list, one row per analyte, with chart and table on demand; "Só alterados" follows the latest result's flag and no trend is shown as good or bad ([spec](specs/2026-12-21-labs-tab-design.md)).
 
 ## Where we are
 
-v0.9.0 is published (2026-12-26): the update check runs at every startup, and the home screen restores a record from a backup `.zip` (tested by the user in the development window). The user tested upgrading a copy of a 0.6.0 record in the installed app: OK (recorded 2026-12-26). No work in progress.
+v0.9.0 is published (2026-12-26): the update check runs at every startup, and the home screen restores a record from a backup `.zip` (tested by the user in the development window). The user tested upgrading a copy of a 0.6.0 record in the installed app: OK (recorded 2026-12-26). Done on `feat/readable-recommendations`, not merged or released: readable recommendations, both phases approved by the user; state in its [plan](plans/2026-12-26-readable-recommendations-plan.md).
 
 ## Next
 

@@ -106,13 +106,15 @@ id,created,action,category,priority,due,status,origin,source,problem_id,notes
 | `origin` | `ai` (sugerida em uma análise ou em uma dúvida, ou achado urgente de um laudo), `user` ou `clinician` (pedida em consulta). |
 | `source` | Caminho que deve existir. Obrigatório quando `origin` = `ai`, e então aponta para `analyses/`, `exams/` ou `questions/` (`questions/` desde o schema v3). |
 | `problem_id` | Vazio ou um `id` de `problems.csv`. |
-| `notes` | Texto livre (nível de evidência ou diretriz, nas sugestões da IA; nas recomendações, `Motivo: <dados do registro>. Fonte: <organização, título, ano, grau, DOI ou link>.`). |
+| `notes` | Texto livre (nível de evidência ou diretriz, nas sugestões da IA; ver abaixo). |
+
+Notas das ações com `origin` = `ai`, exceto achados urgentes: uma linha, campos separados por ` | `, com estes rótulos exatos, que o app lê: `Assunto: … | Por quê: … | Como: … | Dados: … | Fonte: …`. `Assunto`, `Por quê` e `Fonte` são obrigatórios; `Como` e `Dados` são omitidos quando vazios. Nenhum campo contém ` | `. O validador não confere este formato, e notas antigas continuam válidas.
 
 ## `analyses/YYYY-MM-DD_<tema>.md`
 
 Seções do modelo `templates/analysis.md`: `## Fatos registrados` (datas, valores e links para as fontes), `## Interpretação`, `## Sugestões` (cada uma também em `actions.csv`), `## Fontes e nível de evidência` e a linha fixa de aviso.
 
-Recomendações são análises com `kind` no frontmatter: `kind: prevention` em `YYYY-MM-DD_prevention.md` (rastreamento, vacinas e check-up) e `kind: specific` em `YYYY-MM-DD_specific.md` (acompanhamento por especialidade). Outro valor de `kind` é uma violação.
+Recomendações são análises com `kind` no frontmatter: `kind: prevention` em `YYYY-MM-DD_prevention.md` (rastreamento, vacinas e check-up) e `kind: specific` em `YYYY-MM-DD_specific.md` (acompanhamento por especialidade). Outro valor de `kind` é uma violação. Seguem o modelo `templates/recommendations.md`: primeiro a parte para ler (`## Resumo`, `## Por assunto` com um `### <Assunto>` por assunto, `## Sem ação por enquanto`), depois a parte técnica (`## Detalhes técnicos`, `## O que mudou desde a última`, `## Fontes e nível de evidência`). O app lê `## Resumo` e `## Por assunto`: não mude esses títulos.
 
 ## `questions/YYYY-MM-DD_<tema>.md`
 
