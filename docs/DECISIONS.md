@@ -60,6 +60,7 @@ Status: accepted (base design §10 items 8–11, 15, 17–19, 2026-12-12; produc
 
 ## D8 — Visual design
 
-Status: accepted (visual redesign spec, approved 2026-12-14).
+Status: accepted (visual redesign spec, approved 2026-12-14; navigation and Início in the simpler navigation spec, approved 2026-12-25).
 
+- Seven navigation entries: Início, Exames, Dúvidas, Recomendações, Inbox, Primeiros passos, Configurações. New content goes into one of them instead of a new tab. Início answers "what do I do now?": one next-step card, at most 3 open actions and the 3 newest records; everything else lives on the other screens.
 - Sidebar navigation; teal clinical palette from the icon via design tokens (no color literals in components outside print rules); Lucide icons; Inter Variable bundled; dark mode following the OS with a theme option in Settings.

@@ -111,6 +111,8 @@ export interface RecordInfo {
   config: Config | null;
   people: { id: string; name: string }[];
   inbox_count: number;
+  /** Names of the files waiting in `inbox/`. */
+  inbox_files: string[];
   violations: string[];
   git_available: boolean;
   /** Method version check (null when not installed or read-only). */
@@ -290,7 +292,6 @@ export interface PersonData {
   labs: Panel[];
   measurements: MetricChart[];
   violations: string[];
-  inbox_count: number;
   onboarding: Onboarding;
   imaging: ImagingItem[];
 }

@@ -152,7 +152,6 @@ pub struct PersonData {
     pub labs: Vec<Panel>,
     pub measurements: Vec<MetricChart>,
     pub violations: Vec<String>,
-    pub inbox_count: usize,
     pub onboarding: Onboarding,
     pub imaging: Vec<ImagingItem>,
 }
@@ -185,7 +184,6 @@ pub fn load_person(root: &Path, id: &str, today: &str) -> Result<PersonData, App
         labs: lab_panels(&record.reference.analytes.rows, person),
         measurements: measurement_charts(&record.reference.metrics.rows, person),
         violations: record.violations.iter().map(|v| v.to_string()).collect(),
-        inbox_count: record.inbox_count,
         onboarding: onboarding(root, person),
         imaging: imaging(root, person, &language),
     })

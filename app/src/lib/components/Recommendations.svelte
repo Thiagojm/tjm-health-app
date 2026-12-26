@@ -2,8 +2,8 @@
   import { api, errorText, type ActionView, type PersonData, type Prompt } from "$lib/api";
   import { linkParts } from "$lib/markdown";
   import { fmtDate, label, localISO, t } from "$lib/i18n";
-  import { recBlock, urgentActions, type RecKind } from "$lib/recommendations";
-  import { NAV_ICON } from "$lib/icons";
+  import { otherActions, recBlock, urgentActions, type RecKind } from "$lib/recommendations";
+  import { NAV_ICON, UI_ICON } from "$lib/icons";
   import AgentRequest from "./AgentRequest.svelte";
   import EmptyState from "./EmptyState.svelte";
 
@@ -19,6 +19,7 @@
   } = $props();
 
   const urgent = $derived(urgentActions(data));
+  const others = $derived(otherActions(data));
   let linkError = $state("");
 
   function openLink(url: string) {
@@ -34,6 +35,7 @@
   <li>
     <strong>{a.action}</strong>
     <div class="muted small">
+      <span class="badge origin-{a.origin}">{label("origin", a.origin)}</span>
       <span class:urgent={a.priority === "urgent"}>{label("priority", a.priority)}</span>
       · {label("category", a.category)}
       {#if a.due} · <span class:late={a.overdue}>{t("overview.due", { date: fmtDate(a.due) })}{a.overdue ? t("overview.late") : ""}</span>{/if}
@@ -79,6 +81,36 @@
   </section>
 {/each}
 
+{#if others.length}
+  <section class="panel">
+    <h2>{t("recommendations.others")}</h2>
+    <ul class="plain list">
+      {#each others as a (a.id)}{@render item(a)}{/each}
+    </ul>
+  </section>
+{/if}
+
+<section class="panel">
+  <h2>{t("recommendations.problems")}</h2>
+  {#if data.problems.length === 0}
+    <EmptyState compact icon={UI_ICON.problems} title={t("recommendations.no_problems")} />
+  {:else}
+    <ul class="plain list">
+      {#each data.problems as p (p.id)}
+        <li>
+          <strong>{p.title}</strong>
+          <div class="muted small">
+            <span class="badge {p.status}">{label("status", p.status)}</span>
+            {p.kind === "finding" ? t("recommendations.finding") : t("recommendations.problem")}
+            {#if p.since} · {t("recommendations.since", { date: fmtDate(p.since) })}{/if}
+            {#if p.source} · <button class="link" onclick={() => p.source && onopen(p.source)}>{t("common.source")}</button>{/if}
+          </div>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+</section>
+
 {#if request}
   <section class="panel"><AgentRequest prompt={request} hint primary={blocks.some((b) => !b.latest || b.stale)} /></section>
 {/if}
@@ -95,5 +127,9 @@
   .notes { margin-top: 0.2rem; overflow-wrap: anywhere; }
   .notes a { color: var(--accent); }
   .late, .urgent { color: var(--danger); font-weight: 600; }
+  .badge.origin-ai { background: var(--ai-soft); color: var(--ai); }
+  .badge.origin-clinician { background: var(--info-soft); color: var(--info); }
+  .badge.active { background: var(--danger-soft); color: var(--danger); }
+  .badge.monitoring { background: var(--warn-soft); color: var(--warn); }
   .badge.stale { background: var(--warn-soft); color: var(--warn); margin-left: 0.4rem; }
 </style>

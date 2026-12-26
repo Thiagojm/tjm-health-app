@@ -6,7 +6,7 @@ Desktop app (Windows and Linux) for keeping your own health record with the help
 
 1. **Create the record.** A wizard creates the record folder: one folder per person, reference tables, a validator, and an `AGENTS.md` with the rules your agent follows. It can also adopt an existing folder in the original prototype format.
 2. **Your agent fills it in.** Open the folder in your own AI agent (Claude Code, Codex, etc.) and ask in plain words, such as "import my exams"; the app shows a short request for each task, and the folder tells the agent how to do it. It covers the first interview, importing documents dropped in `inbox/`, lab analysis, recommendations, visits, measurements, the health summary, fixing validation errors.
-3. **The app shows it.** The app watches the folder and displays it live, read-only: overview, lab and measurement charts, imaging reports, timeline, recommendations, health questions, a printable health summary (written by your agent, emergency data first, to take to a new doctor or leave with someone you trust) next to an automatic summary, search, and alerts for urgent or overdue actions.
+3. **The app shows it.** The app watches the folder and displays it live, read-only: a home screen with the next step, lab and measurement charts, imaging reports, history, recommendations, health questions, a printable health summary (written by your agent, emergency data first, to take to a new doctor or leave with someone you trust) next to an automatic summary, search, and alerts for urgent or overdue actions.
 
 The UI and the record can each be in Portuguese (pt-BR) or English. A fictitious demo record lets you look around before creating your own.
 
@@ -23,7 +23,7 @@ The app updates itself (Windows and AppImage); a `.deb` install shows a download
 
 ## Privacy
 
-No health data ever leaves your computer. The only network request is the update check, at most once a day, which downloads `latest.json` from this repository's releases. You can turn it off under **About**; then the app makes no network connections at all. No telemetry, no crash reports.
+No health data ever leaves your computer. The only network request is the update check, at most once a day, which downloads `latest.json` from this repository's releases. You can turn it off under **Settings**; then the app makes no network connections at all. No telemetry, no crash reports.
 
 This repository contains no personal health data: the demo record and test fixtures are fictitious.
 

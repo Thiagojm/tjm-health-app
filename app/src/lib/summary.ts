@@ -88,9 +88,9 @@ export function buildSummary(
 
 export const problemLine = (p: ProblemView) =>
   [
-    p.kind === "finding" ? t("overview.finding") : t("overview.problem"),
+    p.kind === "finding" ? t("recommendations.finding") : t("recommendations.problem"),
     label("status", p.status),
-    p.since ? t("overview.since", { date: fmtDate(p.since) }) : "",
+    p.since ? t("recommendations.since", { date: fmtDate(p.since) }) : "",
   ].filter(Boolean).join(", ");
 
 export const labLine = (l: AbnormalLab) =>

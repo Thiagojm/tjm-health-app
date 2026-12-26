@@ -39,7 +39,7 @@
 
 <div class="request">
   <div class="line">
-    <span class="words">{#if say}<span class="muted">{t("request.say")}</span> {/if}<strong>{t("request.quoted", { text: prompt.text })}</strong></span>
+    <span class="words">{#if say}<span class="muted">{t("request.say")}</span>{" "}{/if}<strong>{t("request.quoted", { text: prompt.text })}</strong></span>
     <button class:primary aria-label={copied ? undefined : t("request.copy_label", { text: prompt.text })} onclick={copy}>
       {copied ? t("start.copied") : t("request.copy")}
     </button>

@@ -1,17 +1,8 @@
-<script lang="ts" module>
-  import type { Onboarding, OnboardingState } from "$lib/api";
-
-  /** Done flags of the 4 steps (roadmap phase 2 spec §4.2). */
-  export function onboardingSteps(o: Onboarding, s: OnboardingState): boolean[] {
-    const blocks = Object.values(o.blocks);
-    return [s.agent_done, blocks.length > 0 && blocks.every(Boolean), o.has_exams, o.has_analysis];
-  }
-</script>
-
 <script lang="ts">
   // The onboarding checklist above the catalog in "Primeiros passos".
-  import { api, type Prompt } from "$lib/api";
+  import { api, type Onboarding, type OnboardingState, type Prompt } from "$lib/api";
   import { t } from "$lib/i18n";
+  import { onboardingSteps } from "$lib/nextStep";
   import AgentRequest from "./AgentRequest.svelte";
 
   let {

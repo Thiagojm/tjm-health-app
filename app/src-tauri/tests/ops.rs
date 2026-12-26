@@ -232,7 +232,15 @@ fn inbox_copy() {
         fs::read(root.join("inbox/laudo (2).pdf")).unwrap(),
         b"%PDF-1.4 conteudo"
     );
-    assert_eq!(ops::record_info(&root).unwrap().inbox_count, 4);
+    // Hidden files and folders do not count as waiting files.
+    fs::write(root.join("inbox/.oculto"), "x").unwrap();
+    fs::create_dir_all(root.join("inbox/pasta")).unwrap();
+    let info = ops::record_info(&root).unwrap();
+    assert_eq!(
+        info.inbox_files,
+        ["LEIAME", "LEIAME (2)", "laudo (2).pdf", "laudo.pdf"]
+    );
+    assert_eq!(info.inbox_count, 4);
 }
 
 #[test]

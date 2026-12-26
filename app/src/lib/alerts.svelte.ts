@@ -38,7 +38,7 @@ class Alerts {
   });
 
   dismiss(id: AlertId) {
-    // The update keeps its own flag, which a manual check in "Sobre" resets.
+    // The update keeps its own flag, which a manual check in Settings resets.
     if (id === "update") update.dismissed = true;
     else {
       const list = (this.dismissed[this.root] ??= []);
