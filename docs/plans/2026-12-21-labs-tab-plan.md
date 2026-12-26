@@ -13,7 +13,7 @@
 | Completed phases | Phases 1 and 2, approved by the user on 2026-12-26 after testing in the app ("Aprovo, faça o commit"). |
 | Verification status | `main` (v0.7.0, `d2a8ba8`) merged on 2026-12-26. Phase 1, same day: `npm test` (7), `npm run check`, `npm run build`, `cargo test --workspace`, clippy and fmt pass. Built frontend checked in a browser with mocked backend data (fictitious demo; demo plus 2,400 rows, 43 analytes), 1100×760, median of 5: opening Exames 1,074 → 23 ms, typing a filter 23 → 5 ms, clearing it 946 → 14 ms (targets 200/100 ms). Phase 2, same day: the automated checks above were rerun and pass. In the browser, closing a report returns to its analyte with filters and open rows kept, also after a second document opened from that report; no jump after changing view or screen; a person switch resets everything; at 480 px Labs (detail open) and Measurements are not wider than the window, in light theme. Timings stayed at 25/6/16 ms. Fixes from the user's test, same day ("Linha e unidades"): the last one-sided reference line was not drawn west of UTC (`charts.ts`, already in v0.7.0), and spellings of microgram now share the chart (`dashboard.rs`). CI passed on Windows and Ubuntu, with `npm test` on Node 22. |
 | Blockers | None. |
-| Next action | Merged into `main` through PR 4 on 2026-12-26 ("faça o PR e já vamos preparar a nova release"). Next: the user tests the 0.8.0 draft installer, then authorizes publishing. |
+| Next action | Merged into `main` through PR 4 on 2026-12-26 ("faça o PR e já vamos preparar a nova release"). Released in v0.8.0 the same day, after the user tested the draft ("Testei, publique"). None left in this plan. |
 
 ## Goal
 
