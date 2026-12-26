@@ -94,6 +94,8 @@ pub struct AnalyteSeries {
     pub label: String,
     /// English label of a shipped analyte id, for the English UI (Phase 4C).
     pub label_en: Option<String>,
+    /// Other names from the reference table, for the labs filter.
+    pub synonyms: Vec<String>,
     pub unit: String,
     pub points: Vec<Point>,
     pub rows: Vec<LabRow>,
@@ -581,15 +583,25 @@ fn number(s: &str) -> Option<f64> {
     s.parse::<f64>().ok().filter(|n| n.is_finite())
 }
 
+/// Whether two units are the same, whatever the spelling of "microgram"
+/// (`ug`, `mcg`, `µg` with either micro sign).
+fn same_unit(a: &str, b: &str) -> bool {
+    let rest = |u: &str| {
+        (["ug", "mcg", "\u{b5}g", "\u{3bc}g"].iter())
+            .find_map(|p| u.strip_prefix(p).map(str::to_string))
+    };
+    a == b || rest(a).is_some_and(|r| Some(r) == rest(b))
+}
+
 /// The analyte's main unit: `default_unit` if any row uses it, otherwise the
 /// most frequent unit (first seen wins a tie).
 pub fn main_unit(default_unit: &str, rows: &[&LabResult]) -> String {
-    if !default_unit.is_empty() && rows.iter().any(|r| r.unit == default_unit) {
+    if !default_unit.is_empty() && rows.iter().any(|r| same_unit(&r.unit, default_unit)) {
         return default_unit.to_string();
     }
     let mut counts: Vec<(&str, usize)> = vec![];
     for r in rows.iter().filter(|r| !r.unit.is_empty()) {
-        match counts.iter_mut().find(|(u, _)| *u == r.unit) {
+        match counts.iter_mut().find(|(u, _)| same_unit(u, &r.unit)) {
             Some(c) => c.1 += 1,
             None => counts.push((&r.unit, 1)),
         }
@@ -634,7 +646,7 @@ pub fn analyte_series(
         let parsed = parse_value(&r.value);
         if parsed.is_none() {
             off_chart = Some("qualitative".to_string());
-        } else if r.unit == unit
+        } else if same_unit(&r.unit, &unit)
             && let Some((comparator, value)) = parsed
         {
             points.push(Point {
@@ -646,7 +658,7 @@ pub fn analyte_series(
                 ref_high: number(&r.ref_high),
                 converted: false,
             });
-        } else if r.unit_converted == unit
+        } else if same_unit(&r.unit_converted, &unit)
             && let Some((comparator, value)) = parse_value(&r.value_converted)
         {
             points.push(Point {
@@ -678,6 +690,7 @@ pub fn analyte_series(
         id: id.to_string(),
         label: label.to_string(),
         label_en: None,
+        synonyms: vec![],
         unit,
         points,
         rows: table,
@@ -710,6 +723,10 @@ pub fn lab_panels(reference: &[model::Analyte], person: &Person) -> Vec<Panel> {
             };
             let mut series = analyte_series(&a.id, &a.label_pt, &a.default_unit, &rows, person);
             series.label_en = english.get(&(LabelKind::Analyte, a.id.clone())).cloned();
+            series.synonyms = (a.synonyms.split('|').map(str::trim))
+                .filter(|s| !s.is_empty())
+                .map(String::from)
+                .collect();
             push(panel, series);
         }
     }
@@ -939,6 +956,27 @@ mod tests {
     }
 
     #[test]
+    fn microgram_spellings_share_the_chart() {
+        let rows = [
+            row("2026-01-01", "90", "mcg/dL", ("", "")),
+            row("2026-02-01", "95", "ug/dL", ("", "")),
+            row("2026-03-01", "100", "\u{3bc}g/dL", ("", "")),
+            row("2026-04-01", "1", "ug/mL", ("", "")),
+            row("2026-05-01", "2", "mg/dL", ("", "")),
+        ];
+        let refs: Vec<&LabResult> = rows.iter().collect();
+        let s = analyte_series("zinc", "Zinco", "\u{b5}g/dL", &refs, &person());
+        assert_eq!(s.unit, "\u{b5}g/dL");
+        assert_eq!(s.points.len(), 3);
+        assert_eq!(s.points[1].ref_low, Some(1.0));
+        assert!(!s.points[1].converted);
+        assert_eq!(s.rows[1].unit, "ug/dL"); // verbatim
+        assert_eq!(s.rows[3].off_chart.as_deref(), Some("unit"));
+        assert_eq!(s.rows[4].off_chart.as_deref(), Some("unit"));
+        assert_eq!(main_unit("", &refs[..2]), "mcg/dL");
+    }
+
+    #[test]
     fn series_rules() {
         let p = person();
         let rows = [
@@ -967,6 +1005,28 @@ mod tests {
             s.rows[0].source.as_deref(),
             Some("people/ana/exams/labs/x.md")
         );
+    }
+
+    #[test]
+    fn analyte_synonyms() {
+        let mut p = person();
+        for id in ["hemoglobin", "unknown"] {
+            let mut r = row("2026-01-01", "1", "g/dL", ("", ""));
+            r.analyte_id = id.into();
+            p.lab_results.rows.push(r);
+        }
+        let reference = [model::Analyte {
+            line: 2,
+            id: "hemoglobin".into(),
+            label_pt: "Hemoglobina".into(),
+            synonyms: "Hb| Hgb |".into(),
+            default_unit: "".into(),
+            panel: "cbc".into(),
+            loinc: "".into(),
+        }];
+        let panels = lab_panels(&reference, &p);
+        assert_eq!(panels[0].analytes[0].synonyms, ["Hb", "Hgb"]);
+        assert!(panels[1].analytes[0].synonyms.is_empty());
     }
 
     /// Shipped ids carry their English label; a user-added id does not, so the

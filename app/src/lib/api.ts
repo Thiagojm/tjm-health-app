@@ -233,6 +233,8 @@ export interface AnalyteSeries {
   label: string;
   /** English label of a shipped analyte id (Phase 4C). */
   label_en: string | null;
+  /** Other names, from the reference table. */
+  synonyms: string[];
   unit: string;
   points: Point[];
   rows: LabRow[];

@@ -30,6 +30,7 @@
   import { backup } from "$lib/backup.svelte";
   import { demo } from "$lib/demo.svelte";
   import { fmtDate, localISO, t } from "$lib/i18n";
+  import { emptyLabsState } from "$lib/labs";
   import { homeActions, nextStep, onboardingSteps } from "$lib/nextStep";
 
   let {
@@ -58,6 +59,8 @@
   let sub: "summary" | "history" | null = $state(null);
   /** Selected view of Exames, kept while the record is open. */
   let examView: ExamView = $state("labs");
+  /** Filters and open rows of Labs, kept until the person changes. */
+  let labs = $state(emptyLabsState());
   /** Filter of Recomendações; navigating there shows everything again. */
   let recView: RecView = $state("all");
   let error = $state("");
@@ -102,6 +105,7 @@
     void person;
     // Never show one person's data under another's name while loading.
     data = null;
+    labs = emptyLabsState();
     loadError = "";
     docs = [];
     query = "";
@@ -156,12 +160,16 @@
   async function pick(h: Hit) {
     if (h.kind === "document") {
       searchOpen = false;
+      labs.returnTo = null;
       docs = [];
       compare = null;
       await open(h.path);
     } else if (h.kind === "lab") {
       examView = "labs";
       go("exams");
+      // The analyte must be listed and open, whatever the filters were.
+      const open = h.analyte && !labs.open.includes(h.analyte) ? [...labs.open, h.analyte] : labs.open;
+      labs = { ...emptyLabsState(), open };
       if (h.analyte) await scrollTo(`analyte-${h.analyte}`);
     } else if (h.kind === "measurement") {
       examView = "measurements";
@@ -215,13 +223,17 @@
     }
   }
 
-  async function open(path: string) {
+  /** `analyte`: where Labs returns to; only for a report shown in the app. */
+  async function open(path: string, analyte?: string) {
     error = "";
     const p = person;
     try {
       if (path.toLowerCase().endsWith(".md")) {
         const doc = await api.readDocument(path);
-        if (p === person) docs = [...docs, doc];
+        if (p === person) {
+          if (analyte) labs.returnTo = analyte;
+          docs = [...docs, doc];
+        }
       } else await api.openAttachment(path);
     } catch (e) {
       error = errorText(e);
@@ -369,6 +381,7 @@
 
   function go(key: string) {
     recView = "all";
+    labs.returnTo = null;
     tab = key;
     searchOpen = false;
     docs = [];
@@ -477,7 +490,7 @@
   {:else if tab === "exams"}
     <PromptNote language={info.config?.record.language} />
     <Exams
-      {data} bind:view={examView} request={prompt("analysis")} onopen={open}
+      {data} bind:view={examView} bind:labs request={prompt("analysis")} onopen={open}
       oncompare={(newer, older) => (compare = [newer, older])} onstart={() => go("start")}
     />
   {/if}
