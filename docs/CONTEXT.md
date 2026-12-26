@@ -56,7 +56,7 @@ The specs cite these groups as D1–D8. Base design: [desktop app](specs/2026-12
 
 ## Where we are
 
-v0.8.0 is published (2026-12-26), with the compact Labs list ([plan](plans/2026-12-21-labs-tab-plan.md)). The user tested upgrading a copy of a 0.6.0 record in the installed app: OK (recorded 2026-12-26). Unreleased: the update check runs at every startup instead of once per 24 h; restore from a backup `.zip` on the home screen, tested by the user (2026-12-26).
+v0.9.0 is published (2026-12-26): the update check runs at every startup, and the home screen restores a record from a backup `.zip` (tested by the user in the development window). The user tested upgrading a copy of a 0.6.0 record in the installed app: OK (recorded 2026-12-26). No work in progress.
 
 ## Next
 
