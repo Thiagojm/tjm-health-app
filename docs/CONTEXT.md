@@ -55,7 +55,7 @@ The specs cite these groups as D1–D8. Base design: [desktop app](specs/2026-12
 
 ## Where we are
 
-v0.7.0 is published ([plan](plans/2026-12-25-simpler-navigation-and-agent-skills-plan.md)). The compact Labs list is implemented on branch `feat/labs-list`, approved by the user on 2026-12-26, not merged or released ([plan](plans/2026-12-21-labs-tab-plan.md)).
+v0.7.0 is published ([plan](plans/2026-12-25-simpler-navigation-and-agent-skills-plan.md)). The compact Labs list is on `main` for v0.8.0 ([plan](plans/2026-12-21-labs-tab-plan.md)), which is prepared as a draft release and not published.
 
 ## Next
 
