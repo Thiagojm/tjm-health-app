@@ -111,6 +111,8 @@ export interface RecordInfo {
   config: Config | null;
   people: { id: string; name: string }[];
   inbox_count: number;
+  /** Names of the files waiting in `inbox/`. */
+  inbox_files: string[];
   violations: string[];
   git_available: boolean;
   /** Method version check (null when not installed or read-only). */
@@ -152,22 +154,15 @@ export interface UpgradeStatus {
   schema_outdated: boolean;
 }
 
+/** A short request to the agent (`method/locales/<lang>/prompts.toml`). */
 export interface Prompt {
   key: string;
-  group: "start" | "routine" | "maintenance" | "interview";
-  label: string;
-  /** When to use it. */
-  when: string;
-  /** What to do first, if anything. */
-  before: string | null;
-  /** What the agent returns. */
-  expect: string;
-  sections: string[];
+  /** Skill file that covers it; never shown. */
+  skill: string;
+  /** The short request, in the record's language. */
   text: string;
-  /** Fingerprint of the wording. */
-  hash: string;
-  /** Hash when the user last copied it; null if never. */
-  seen: string | null;
+  /** One line about what happens. */
+  hint: string;
 }
 
 export interface CopyResult {
@@ -297,7 +292,6 @@ export interface PersonData {
   labs: Panel[];
   measurements: MetricChart[];
   violations: string[];
-  inbox_count: number;
   onboarding: Onboarding;
   imaging: ImagingItem[];
 }
@@ -365,12 +359,12 @@ export const api = {
   backupRecord: (today: string) => invoke<BackupResult | null>("backup_record", { today }),
   copyToInbox: (paths: string[]) => invoke<CopyResult[]>("copy_to_inbox", { paths }),
   prompts: (person: string) => invoke<Prompt[]>("prompts", { person }),
-  markPromptSeen: (key: string, hash: string) => invoke<void>("mark_prompt_seen", { key, hash }),
   setOnboarding: (person: string, change: { agentDone?: boolean; dismissed?: boolean }) =>
     invoke<OnboardingState>("set_onboarding", { person, agentDone: change.agentDone ?? null, dismissed: change.dismissed ?? null }),
   openFolder: () => invoke<void>("open_folder"),
   openLogDir: () => invoke<void>("open_log_dir"),
-  loadPerson: (id: string) => invoke<PersonData>("load_person", { id }),
+  /** `today` is the local date, so due dates turn overdue at local midnight. */
+  loadPerson: (id: string, today: string) => invoke<PersonData>("load_person", { id, today }),
   readDocument: (path: string) => invoke<Document>("read_document", { path }),
   search: (person: string, query: string) => invoke<SearchResult>("search", { person, query }),
   openAttachment: (path: string) => invoke<void>("open_attachment", { path }),

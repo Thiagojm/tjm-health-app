@@ -3,13 +3,14 @@
   import { backup } from "$lib/backup.svelte";
   import { fmtDate, fmtNumber, label, localISO, t } from "$lib/i18n";
   import { PlanRunner } from "$lib/plan.svelte";
+  import About from "./About.svelte";
   import LanguageSelect from "./LanguageSelect.svelte";
   import ThemeSelect from "./ThemeSelect.svelte";
   import PlanPreview from "./PlanPreview.svelte";
   import RecordLocaleFields from "./RecordLocaleFields.svelte";
   import ReportView from "./ReportView.svelte";
 
-  let { info, onchanged }: { info: RecordInfo; onchanged: () => void } = $props();
+  let { info, version, onchanged }: { info: RecordInfo; version: string; onchanged: () => void } = $props();
 
   // svelte-ignore state_referenced_locally
   let profile: Profile = $state(info.config?.record.profile ?? "lay");
@@ -78,6 +79,8 @@
 
   <h2>{t("language.title")}</h2>
   <LanguageSelect />
+
+  <About {version} />
 {/if}
 {#if runner.error}<div class="error">{runner.error}</div>{/if}
 

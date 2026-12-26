@@ -6,7 +6,7 @@ Durable contracts. Each cites where it was approved; details and rationale live 
 
 Status: accepted (user, 2026-12-12; base design §10 items 7, 13, 16; reaffirmed in every roadmap spec).
 
-- All interpretation, research and writing happen in the user's agent after the user pastes a prompt and approves what it saves. Features that need "intelligence" (urgency, recommendations, questions) must fit that copy-and-paste flow; the app only reacts to what is already in the files.
+- All interpretation, research and writing happen in the user's agent after the user makes a short request (typed, or copied from the app) and approves what it saves. Features that need "intelligence" (urgency, recommendations, questions) must fit that copy-and-paste flow; the app only reacts to what is already in the files.
 - The app never launches an agent, calls an LLM API or stores API keys.
 
 ## D2 — Write and security boundary
@@ -34,13 +34,14 @@ Status: accepted (base design §10 items 3, 5, 6, 2026-12-12; schema v2 in phase
 - Schema v3 (health questions) creates `questions/.gitkeep` per person on upgrade. A question is an event note (`type: question`, `generated_by`); an action with `origin=ai` may cite `questions/…` as its `source` only at v3 or later. Follow-ups reach `actions.csv` / `problems.csv` only after the user approves them in the conversation.
 - Schema v4 (health summary) is a version-only migration. `people/<id>/health-summary.md` is optional, written whole by the agent from `templates/health-summary.md` (`type: health-summary`, `title`, `date` not in the future, UTC with one day of slack); new emergency rows in `01-personal-data.md` are written only after the user approves them. The app shows the file read-only and flags it as out of date when a timeline item or measurement row is newer than its `date`.
 
-## D5 — Agent rules and prompts
+## D5 — Agent rules, skills and requests
 
-Status: accepted (base design R3; phase 1–3 specs, approved 2026-12-13; evidence rules committed in `6db3a0c`, release 0.4.0).
+Status: accepted (base design R3; phase 1–3 specs, approved 2026-12-13; evidence rules committed in `6db3a0c`, release 0.4.0; skills and short requests in the simpler navigation spec, approved 2026-12-25).
 
-- The generated `AGENTS.md` (English) holds the complete rules; `CLAUDE.md` contains only `@AGENTS.md`. Prompts point to `AGENTS.md` sections instead of repeating rules.
+- The generated `AGENTS.md` (English) holds the always-loaded rules and the task index; `CLAUDE.md` contains only `@AGENTS.md`. The procedure of each task lives once in `.agents/skills/<name>/SKILL.md`. The index gives the path of every skill, so any agent that reads `AGENTS.md` finds them; there are no copies for a specific agent.
+- Skills are written in English, from one source, for every record; the agent talks and writes in the record language. The app shows short requests in the record language, and the user may use their own words. No instruction the agent needs may exist only in a request.
 - Urgent findings apply to all profiles: warn in conversation and record an urgent action. Evidence: established guidelines first, then systematic reviews, with grade, date, disagreements and a citation (DOI or link) next to each item. Only the profile (age, sex, conditions) goes into web searches.
-- Prompt catalog changes are detected by hash in `AppState`; no per-prompt version field.
+- The method version is the `hr-core` crate version and equals the app version, so every release offers existing records the upgrade preview.
 
 ## D6 — Languages
 
@@ -59,6 +60,7 @@ Status: accepted (base design §10 items 8–11, 15, 17–19, 2026-12-12; produc
 
 ## D8 — Visual design
 
-Status: accepted (visual redesign spec, approved 2026-12-14).
+Status: accepted (visual redesign spec, approved 2026-12-14; navigation and Início in the simpler navigation spec, approved 2026-12-25).
 
+- Seven navigation entries: Início, Exames, Dúvidas, Recomendações, Inbox, Primeiros passos, Configurações. New content goes into one of them instead of a new tab. Início answers "what do I do now?": one next-step card, at most 3 open actions and the 3 newest records; everything else lives on the other screens.
 - Sidebar navigation; teal clinical palette from the icon via design tokens (no color literals in components outside print rules); Lucide icons; Inter Variable bundled; dark mode following the OS with a theme option in Settings.

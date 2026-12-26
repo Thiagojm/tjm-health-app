@@ -1,5 +1,5 @@
 // One icon per navigation key and alert level (visual redesign spec §4.2),
-// so the sidebar, page headers, tiles and alerts stay consistent.
+// so the sidebar, page headers and alerts stay consistent.
 import {
   Activity,
   ArrowLeftRight,
@@ -12,11 +12,10 @@ import {
   FolderOpen,
   FolderSearch,
   HeartPulse,
+  House,
   History,
   Inbox,
   Info,
-  Lightbulb,
-  LayoutDashboard,
   ListChecks,
   MessageCircleQuestionMark,
   ScanLine,
@@ -36,9 +35,10 @@ import {
 
 export type { Icon };
 
-/** Icon of each record view (the Shell tab keys). */
+/** Icon of each navigation entry (the Shell tab keys) and exam view. */
 export const NAV_ICON: Record<string, Icon> = {
-  overview: LayoutDashboard,
+  overview: House,
+  exams: FlaskConical,
   recommendations: HeartPulse,
   questions: MessageCircleQuestionMark,
   labs: FlaskConical,
@@ -48,7 +48,6 @@ export const NAV_ICON: Record<string, Icon> = {
   inbox: Inbox,
   start: ListChecks,
   settings: Settings,
-  about: Info,
 };
 
 /** Icon of each alert level (`Alert.level`). */
@@ -81,11 +80,10 @@ export const KIND_ICON: Record<string, Icon> = {
   other: FileText,
 };
 
-/** Icons of the Overview tiles, empty states and wizard steps. */
+/** Icons of empty states and wizard steps. */
 export const UI_ICON = {
   actions: ClipboardList,
   problems: Stethoscope,
-  newLabs: Lightbulb,
   noResults: SearchX,
   upload: Upload,
   done: Check,

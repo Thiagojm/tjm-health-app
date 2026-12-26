@@ -232,7 +232,15 @@ fn inbox_copy() {
         fs::read(root.join("inbox/laudo (2).pdf")).unwrap(),
         b"%PDF-1.4 conteudo"
     );
-    assert_eq!(ops::record_info(&root).unwrap().inbox_count, 4);
+    // Hidden files and folders do not count as waiting files.
+    fs::write(root.join("inbox/.oculto"), "x").unwrap();
+    fs::create_dir_all(root.join("inbox/pasta")).unwrap();
+    let info = ops::record_info(&root).unwrap();
+    assert_eq!(
+        info.inbox_files,
+        ["LEIAME", "LEIAME (2)", "laudo (2).pdf", "laudo.pdf"]
+    );
+    assert_eq!(info.inbox_count, 4);
 }
 
 #[test]
@@ -304,8 +312,9 @@ fn add_person_and_settings() {
     let info = ops::record_info(&root).unwrap();
     let names: Vec<&str> = info.people.iter().map(|p| p.name.as_str()).collect();
     assert_eq!(names, ["Ana", "Bia"]);
-    let prompts = ops::prompts(info.config.as_ref().unwrap(), "bia").unwrap();
-    assert!(prompts[0].text.contains("Bia (people/bia/)"));
+    // Two people: the request says whose it is.
+    let prompts = ops::prompts(&root, info.config.as_ref().unwrap(), "bia").unwrap();
+    assert_eq!(prompts[2].text, "importe meus exames (Bia)");
 
     let p = ops::plan_settings(&root, Profile::HealthProfessional, false, "pt-BR", "BR").unwrap();
     let v = ops::view(&p);
@@ -341,8 +350,11 @@ fn install_english_record() {
     );
     let toml = read(".health/config.toml");
     assert!(toml.contains("language = \"en\"") && toml.contains("point-decimal"));
-    let prompts = ops::prompts(&config, "ana").unwrap();
-    assert!(prompts[0].text.starts_with("Let's fill in"));
+    let text = |config: &Config| ops::prompts(&root, config, "ana").unwrap()[2].text.clone();
+    assert_eq!(text(&config), "import my exams");
+    // A second person folder made by hand counts, though the config lacks it.
+    fs::create_dir_all(root.join("people/bia")).unwrap();
+    assert_eq!(text(&config), "import my exams (Ana)");
     assert_eq!(
         ops::check_locale("fr", "BR").unwrap_err().code,
         "app.bad_language"
@@ -373,6 +385,16 @@ fn settings_change_record_language() {
     assert!(v.items.iter().all(|i| !i.path.starts_with("people/")));
     assert!(v.items.iter().any(|i| i.path == "AGENTS.md"));
     assert!(v.items.iter().any(|i| i.path == "templates/imaging.md"));
+    let skills = |root: &Path| -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(root.join(".agents/skills"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    };
+    let before = skills(&root);
+    assert_eq!(before.len(), 9);
     let report = ops::apply_plan(&root, &p, None, None).unwrap();
     assert!(report.violations.is_empty(), "{:?}", report.violations);
     let config = plan::read_config(&root).unwrap();
@@ -391,6 +413,10 @@ fn settings_change_record_language() {
         fs::read(root.join("people/ana/01-personal-data.md")).unwrap(),
         person_before
     );
+    // The skills change in place: same folders, English requests.
+    assert_eq!(skills(&root), before);
+    let skill = fs::read_to_string(root.join(".agents/skills/import-exams/SKILL.md")).unwrap();
+    assert!(skill.contains("import my exams") && !skill.contains("importe meus exames"));
     assert!(ops::plan_settings(&root, Profile::Lay, false, "xx", "US").is_err());
 }
 
@@ -481,4 +507,60 @@ fn upgrade_with_git_commits_only_changed_paths() {
     );
     // Only the user's own edit is left uncommitted.
     assert_eq!(git_status(&root).trim(), "M people/ana/timeline.md");
+}
+
+/// Simpler navigation spec R10: the method version is the app version, so a
+/// release that forgets `hr-core` fails here.
+#[test]
+fn method_version_is_the_app_version() {
+    let json = |text: &str| -> String {
+        serde_json::from_str::<serde_json::Value>(text).unwrap()["version"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    let v = hr_core::method::METHOD_VERSION;
+    assert_eq!(json(include_str!("../tauri.conf.json")), v);
+    assert_eq!(json(include_str!("../../package.json")), v);
+    assert_eq!(env!("CARGO_PKG_VERSION"), v);
+}
+
+/// With git on, upgrading a record without skills commits exactly the
+/// planned paths, the nine skills included.
+#[test]
+fn upgrade_with_git_commits_the_skills() {
+    if !ops::git_available() {
+        eprintln!("git not installed; skipped");
+        return;
+    }
+    let t = Temp::new("upgrade-skills");
+    let root = older_record(&t, true);
+    fs::remove_dir_all(root.join(".agents")).unwrap();
+    fs::remove_dir_all(root.join(".health/base/.agents")).unwrap();
+    let git = |args: &[&str]| {
+        let out = std::process::Command::new("git")
+            .args(args)
+            .current_dir(&root)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{args:?}");
+        String::from_utf8(out.stdout).unwrap()
+    };
+    git(&["add", "-A", ".agents", ".health"]);
+    git(&["commit", "-qm", "no skills"]);
+    let p = ops::plan_upgrade(&root).unwrap();
+    let report = ops::apply_plan(&root, &p, None, Some(&identity())).unwrap();
+    assert!(report.warnings.is_empty(), "{report:?}");
+    let changed = git(&["show", "--name-only", "--format=", "HEAD"]);
+    let skills = changed
+        .lines()
+        .filter(|l| l.starts_with(".agents/skills/"))
+        .count();
+    assert_eq!(skills, 9, "{changed}");
+    assert!(
+        changed
+            .lines()
+            .all(|l| l.starts_with(".agents/") || l.starts_with(".health/") || l == "README.md"),
+        "{changed}"
+    );
 }

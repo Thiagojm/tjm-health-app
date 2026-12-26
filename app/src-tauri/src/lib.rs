@@ -72,7 +72,6 @@ pub fn run() {
             commands::close_record,
             commands::copy_to_inbox,
             commands::prompts,
-            commands::mark_prompt_seen,
             commands::set_onboarding,
             commands::open_folder,
             commands::open_log_dir,

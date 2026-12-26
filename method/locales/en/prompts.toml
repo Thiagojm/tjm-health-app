@@ -1,165 +1,70 @@
-# Requests the app shows in "First steps" and copies to the clipboard.
-# File order is screen order. {{name}} and {{person}} are replaced by the selected
-# person's name and id. `sections` lists the AGENTS.md sections the text uses; a test
-# checks that they exist in every AGENTS.md variant.
-# group: start | routine | maintenance | interview (the interview blocks: shown only
-# in the first-steps checklist, outside the catalog).
+# Short requests the user says to the agent. The app shows and copies them, and
+# the skills and the Tasks index of AGENTS.md quote them as examples.
+# File order is screen order. `skill` is a file in method/skills/.
+# Same keys and skills in every locale; at most 60 characters in `text`.
+
+[[prompt]]
+key = "next_step"
+skill = "next-step"
+text = "what should I do now?"
+hint = "The agent looks at the record and suggests one next step, with the reason. It writes nothing."
 
 [[prompt]]
 key = "interview"
-group = "start"
-label = "Interview"
-when = "To fill in the health record for the first time: personal data, history, family, medications, allergies, and habits."
-expect = "The agent asks a few questions at a time, writes each block to the files, and shows a summary before saving."
-sections = ["Interview"]
-text = "Let's fill in the health record of {{name}} (people/{{person}}/). Follow the Interview section of AGENTS.md: first check what is already filled in, then short blocks, a few questions at a time, and show the summary before saving."
+skill = "interview"
+text = "let's do the interview"
+hint = "Questions in short blocks, continuing from where you stopped. You check the summary of each block."
 
 [[prompt]]
 key = "import_inbox"
-group = "start"
-label = "Import tests from the inbox"
-when = "When there are new reports to record."
-before = "Drag the files onto the app window or copy them to the inbox/ folder."
-expect = "A review summary with the values read and the open questions. Nothing is saved before your OK."
-sections = ["Ingesting a report"]
-text = "Import the files in the inbox/ folder into the health record of {{name}} (people/{{person}}/), following the Ingesting a report section of AGENTS.md. Show the review summary and wait for my OK before saving."
+skill = "import-exams"
+text = "import my exams"
+hint = "First put the reports in the Inbox. The agent transcribes the values and shows a summary for you to check."
 
 [[prompt]]
 key = "analysis"
-group = "start"
-label = "Analysis"
-when = "After importing new tests, or when you want to understand the results and trends in the record."
-expect = "A file in analyses/ that keeps facts apart from interpretation, with the source and level of evidence of each suggestion. Screenings, vaccines, and follow-up by specialty are left to the recommendations."
-sections = ["Analysis", "Evidence"]
-text = "Analyze the health record of {{name}} (people/{{person}}/) following the Analysis and Evidence sections of AGENTS.md: interpret the results and trends, keep facts apart from interpretation, cite dates, values, and files, and support each suggestion with a current guideline or systematic review, with its citation next to it (organization or authors, title, year, level of evidence, and DOI or link). Do not repeat to-dos that already exist in actions.csv. If screenings or follow-up by specialty are missing, say which recommendation to run instead of listing them here."
+skill = "analyze"
+text = "analyze my exams"
+hint = "A text that keeps facts apart from interpretation, with the source of each suggestion."
 
 [[prompt]]
 key = "question"
-group = "routine"
-label = "Ask a health question"
-when = "To ask about a sign, symptom, medication, or any health subject, with an answer that takes your record into account."
-expect = "A conversation in the agent. At the end, a summary in questions/ and, if you approve, pending items in actions.csv."
-sections = ["Questions", "Evidence", "Privacy"]
-text = "I want to ask a health question about {{name}} (people/{{person}}/). Follow the Questions, Evidence, and Privacy sections of AGENTS.md: check for warning signs first, use the record, back recommendations with current sources, send only age range, sex, and conditions in web searches, and at the end show me the summary and wait for my OK before saving. My question: "
-
-[[prompt]]
-key = "interview_resume"
-group = "routine"
-label = "Continue the interview"
-when = "When the interview stopped halfway, or to complete what is missing."
-expect = "The agent lists what is already filled in and continues from the first incomplete block, without repeating questions."
-sections = ["Interview"]
-text = "Let's continue the interview for the health record of {{name}} (people/{{person}}/). Follow the Interview section of AGENTS.md: first read what is already filled in, tell me what is missing, and continue from the first incomplete block."
+skill = "health-question"
+text = "I have a health question"
+hint = "A conversation about a symptom, medication, or other subject, taking your record into account."
 
 [[prompt]]
 key = "record_visit"
-group = "routine"
-label = "Record a visit"
-when = "After a doctor's visit, with the notes, prescriptions, or test orders."
-before = "Have at hand what the doctor said or wrote. Prescriptions and orders in files can go to inbox/."
-expect = "A file in visits/, the medications, problems, and to-dos updated, and a summary before saving."
-sections = ["Recording a visit"]
-text = "I want to record a visit for {{name}} (people/{{person}}/). Follow the Recording a visit section of AGENTS.md. I will give you the date, the specialty, and what was said; if there are files, they are in inbox/."
+skill = "record-visit-or-measurements"
+text = "record my visit"
+hint = "Tell how it went, or put prescriptions and orders in the Inbox. The agent records the visit and what changed."
 
 [[prompt]]
 key = "record_measurements"
-group = "routine"
-label = "Record measurements"
-when = "To note weight, blood pressure, blood glucose, or other measurements taken at home."
-expect = "New rows in measurements.csv and a summary before saving."
-sections = ["Recording measurements"]
-text = "I want to record measurements for {{name}} (people/{{person}}/). Follow the Recording measurements section of AGENTS.md. I will give you the date, the measurements, and the values."
+skill = "record-visit-or-measurements"
+text = "record my measurements"
+hint = "Give weight, blood pressure, glucose, or other measurements, with the date."
+
+[[prompt]]
+key = "recommendations"
+skill = "recommendations"
+text = "update my recommendations"
+hint = "Prevention and follow-up by specialty, with the sources. Keep the agent's web search on."
 
 [[prompt]]
 key = "prepare_visit"
-group = "routine"
-label = "Prepare for a visit"
-when = "Before a doctor's visit, to bring a summary and questions."
-expect = "A short list in the conversation: medications, active problems, recent abnormal results, to-dos, and questions. Nothing is written."
-sections = ["Preparing for a visit"]
-text = "I am going to a doctor's visit with {{name}} (people/{{person}}/). Follow the Preparing for a visit section of AGENTS.md and give me the summary in the conversation, without writing anything."
-
+skill = "prepare-visit"
+text = "prepare my visit"
+hint = "A short list to take to the doctor, with questions. It appears only in the chat."
 
 [[prompt]]
 key = "health_summary"
-group = "routine"
-label = "Create or update the health summary"
-when = "To keep a summary to print for a new doctor, or to leave with a trusted person for an emergency. Use it again after changes in the record."
-expect = "The agent may first ask for missing emergency data (blood type, contacts, implanted devices, health insurance, directives, organ donation) and saves it only after your OK. Then it writes health-summary.md, which the app shows under \"Health summary\"."
-sections = ["Health summary"]
-text = "Create or update the health summary of {{name}} (people/{{person}}/). Follow the Health summary section of AGENTS.md: first ask me for the missing emergency data, then rewrite health-summary.md from the current record."
-
-[[prompt]]
-key = "recommend_prevention"
-group = "routine"
-label = "Prevention and checkup recommendations"
-when = "To find out which screenings, vaccines, and routine tests fit the age, sex, and risk factors, or to update that list."
-before = "If your agent can search the web, leave search on: without it, the sources are marked as not verified."
-expect = "A file analyses/YYYY-MM-DD_prevention.md with the citation next to each recommendation (organization, title, year, strength of recommendation, DOI or link) and each recommendation recorded as a to-do, with the reason and the source. Nothing is saved before your OK."
-sections = ["Recommendations", "Evidence", "Privacy"]
-text = "Write the prevention and checkup recommendations for {{name}} (people/{{person}}/), following the Recommendations (kind prevention) and Evidence sections of AGENTS.md: screenings, vaccines, and checkup by age and sex, adjusted for the risk factors in the record. Search for the current guidelines of the country and the leading international ones and, where there is no guideline, systematic reviews; check that each is the latest version and report the grade of recommendation and the certainty of evidence. Put each recommendation's citation next to it (organization or authors, title, year, grade, and DOI or link), in the file and in the to-do's notes. When searching, send only age range, sex, and conditions (Privacy section). Do not repeat what is already in the specific recommendations or in the open to-dos, and say what to keep, update, or dismiss from earlier recommendations. Show the summary and wait for my OK before saving."
-
-[[prompt]]
-key = "recommend_specific"
-group = "routine"
-label = "Specific recommendations"
-when = "To find out which follow-up the problems, abnormal tests, and medications call for, by specialty, or to update that list."
-before = "If your agent can search the web, leave search on: without it, the sources are marked as not verified."
-expect = "A file analyses/YYYY-MM-DD_specific.md with the citation next to each recommendation (organization, title, year, strength of recommendation, DOI or link) and each recommendation recorded as a to-do, with the reason and the source. Nothing is saved before your OK."
-sections = ["Recommendations", "Evidence", "Privacy"]
-text = "Write the specific recommendations for {{name}} (people/{{person}}/), following the Recommendations (kind specific) and Evidence sections of AGENTS.md: follow-up, by specialty, of what the person already has — problems, sequelae of past history, abnormal or borderline tests, and the monitoring the medications call for. Search for the current guidelines of the country's medical societies and the leading international ones and, where there is no guideline, systematic reviews; check that each is the latest version and report the grade of recommendation and the certainty of evidence. Put each recommendation's citation next to it (organization or authors, title, year, grade, and DOI or link), in the file and in the to-do's notes. When searching, send only age range, sex, and conditions (Privacy section). Do not repeat what is already in the prevention recommendations or in the open to-dos, and say what to keep, update, or dismiss from earlier recommendations. Show the summary and wait for my OK before saving."
+skill = "prepare-visit"
+text = "update my health summary"
+hint = "The summary to print and take to a visit, or to keep for an emergency."
 
 [[prompt]]
 key = "fix_validation"
-group = "maintenance"
-label = "Fix problems in the files"
-when = "When the Overview shows validation problems."
-expect = "The agent fixes each problem, asks when information is missing, and runs the validator until there are no errors."
-sections = ["Validator"]
-text = "The health record validation found problems. Follow the Validator section of AGENTS.md to fix them, starting with the files of {{name}} (people/{{person}}/). Do not make up data: if information is missing, ask me."
-
-[[prompt]]
-key = "interview_personal"
-group = "interview"
-label = "Personal data"
-when = "Name, birth date, blood type, emergency contact, and the doctors who follow up."
-expect = "The agent asks a few questions at a time, fills in 01-personal-data.md, and shows a summary before saving."
-sections = ["Interview"]
-text = "Let's fill in only the personal data and doctors block of the health record of {{name}} (people/{{person}}/), in 01-personal-data.md. Follow the Interview section of AGENTS.md: a few questions at a time, and show the summary before saving."
-
-[[prompt]]
-key = "interview_history"
-group = "interview"
-label = "Past medical history"
-when = "Conditions, surgeries, hospital stays, and injuries, with approximate dates."
-expect = "The agent asks a few questions at a time, fills in 02-past-history.md, and shows a summary before saving."
-sections = ["Interview"]
-text = "Let's fill in only the conditions, surgeries, hospital stays, and injuries block of the health record of {{name}} (people/{{person}}/), in 02-past-history.md. Follow the Interview section of AGENTS.md: a few questions at a time, and show the summary before saving."
-
-[[prompt]]
-key = "interview_family"
-group = "interview"
-label = "Family history"
-when = "Conditions of parents, siblings, and grandparents, and the age they started."
-expect = "The agent asks a few questions at a time, fills in 03-family-history.md, and shows a summary before saving."
-sections = ["Interview"]
-text = "Let's fill in only the family conditions block of the health record of {{name}} (people/{{person}}/), in 03-family-history.md. Follow the Interview section of AGENTS.md: a few questions at a time, and show the summary before saving."
-
-[[prompt]]
-key = "interview_medications"
-group = "interview"
-label = "Medications, allergies, and vaccines"
-when = "Current and past medicines and supplements, allergies, reactions, and the vaccination record."
-before = "Have the medicine boxes or prescriptions and the vaccination card at hand, if any."
-expect = "The agent asks a few questions at a time, fills in 04-medications.md and 05-allergies-vaccines.md, and shows a summary before saving."
-sections = ["Interview"]
-text = "Let's fill in only the medications, supplements, allergies, and vaccines block of the health record of {{name}} (people/{{person}}/), in 04-medications.md and 05-allergies-vaccines.md. Follow the Interview section of AGENTS.md: a few questions at a time, and show the summary before saving."
-
-[[prompt]]
-key = "interview_habits"
-group = "interview"
-label = "Habits and measurements"
-when = "Sleep, physical activity, diet, alcohol, tobacco, and measurements such as weight, height, and blood pressure."
-expect = "The agent asks a few questions at a time, fills in 06-habits.md and 07-measurements.md, and shows a summary before saving."
-sections = ["Interview"]
-text = "Let's fill in only the current habits and measurements block of the health record of {{name}} (people/{{person}}/), in 06-habits.md and 07-measurements.md. Follow the Interview section of AGENTS.md: a few questions at a time, and show the summary before saving."
+skill = "fix-files"
+text = "fix the files"
+hint = "When the app shows problems in the files. The agent fixes them and asks for what is missing."

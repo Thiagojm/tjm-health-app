@@ -136,7 +136,8 @@ pub struct Record {
     pub schema_version: u32,
     pub reference: Reference,
     pub people: Vec<Person>,
-    /// Files directly under `inbox/` (dot files excluded).
+    /// Names of the files directly under `inbox/`, sorted (dot files excluded).
+    pub inbox_files: Vec<String>,
     pub inbox_count: usize,
     /// All violations, sorted as the CLI prints them.
     pub violations: Vec<Violation>,

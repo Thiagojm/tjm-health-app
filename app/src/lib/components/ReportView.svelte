@@ -13,6 +13,7 @@
     {t("report.new_files")}
     {#each report.new_files as f}<code> {f}</code>{/each}.
     {t("report.new_files_ask")}
+    {#if report.new_files.includes("AGENTS.md.new")}{t("report.agents_md_new")}{/if}
   </div>
 {/if}
 {#if report.violations.length}

@@ -57,7 +57,7 @@
 <style>
   .head { justify-content: space-between; align-items: center; }
   .hits { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; }
-  .hit { display: grid; gap: 0.2rem; width: 100%; text-align: left; padding: 0.5rem 0.75rem; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+  .hit { display: grid; justify-content: stretch; gap: 0.2rem; width: 100%; text-align: left; padding: 0.5rem 0.75rem; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
   .hit:disabled { cursor: default; opacity: 1; }
   .meta { display: flex; gap: 0.75rem; color: var(--muted); font-size: 0.85rem; }
   .snippet { overflow-wrap: anywhere; }

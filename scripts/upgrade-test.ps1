@@ -2,7 +2,7 @@
 #
 # Builds the app twice into an output folder:
 #   N   = the current code, as is;
-#   N+1 = the same code with method version 0.1.1, one rule fragment
+#   N+1 = the same code with the next patch method version, one rule fragment
 #         changed (method/rules/core.md), one template changed
 #         (templates/visit.md), and one reference row changed plus one added
 #         (reference/analytes.csv).
@@ -59,12 +59,16 @@ function Get-Utf8([string]$path) {
 
 Build-Into (Join-Path $Out "N")
 
+if ((Get-Utf8 "crates/hr-core/Cargo.toml") -notmatch '(?m)^version = "(\d+)\.(\d+)\.(\d+)"') { throw "hr-core version not found" }
+$current = "$($Matches[1]).$($Matches[2]).$($Matches[3])"
+$next = "$($Matches[1]).$($Matches[2]).$([int]$Matches[3] + 1)"
+
 $saved = @{}
 foreach ($f in $edited) { $saved[$f] = [System.IO.File]::ReadAllBytes((Join-Path $repo $f)) }
 try {
     $toml = Get-Utf8 "crates/hr-core/Cargo.toml"
-    Set-Utf8 "crates/hr-core/Cargo.toml" ($toml -replace '(?m)^version = "0\.1\.0"', 'version = "0.1.1"')
-    Set-Utf8 "method/rules/core.md" ((Get-Utf8 "method/rules/core.md") + "`n- (Upgrade test) Rule added in method 0.1.1.`n")
+    Set-Utf8 "crates/hr-core/Cargo.toml" ($toml -replace '(?m)^version = "[\d.]+"', "version = `"$next`"")
+    Set-Utf8 "method/rules/core.md" ((Get-Utf8 "method/rules/core.md") + "`n- (Upgrade test) Rule added in method $next.`n")
     Set-Utf8 "method/locales/pt-BR/templates/visit.md" ((Get-Utf8 "method/locales/pt-BR/templates/visit.md") + "`n## Novo campo (teste de atualização)`n")
     $csv = (Get-Utf8 "method/reference/analytes.csv") -replace "(?m)^hemoglobin,Hemoglobina,Hb\|Hgb,", "hemoglobin,Hemoglobina,Hb|Hgb|HGB,"
     Set-Utf8 "method/reference/analytes.csv" ($csv + "upgrade_test,Analito de teste,,mg/dL,other,`n")
@@ -75,5 +79,5 @@ try {
 
 Write-Host ""
 Write-Host "Builds ready:"
-Write-Host "  N   (method 0.1.0): $(Join-Path $Out 'N\tjm-health-app.exe')"
-Write-Host "  N+1 (method 0.1.1): $(Join-Path $Out 'N1\tjm-health-app.exe')"
+Write-Host "  N   (method $current): $(Join-Path $Out 'N\tjm-health-app.exe')"
+Write-Host "  N+1 (method $next): $(Join-Path $Out 'N1\tjm-health-app.exe')"
