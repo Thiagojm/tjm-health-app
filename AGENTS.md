@@ -12,14 +12,15 @@ Anamnesis: a Tauri desktop app (Rust + Svelte 5) that scaffolds a personal healt
 
 ## Verified commands
 
-Checked 2026-12-16 on Windows 11 (Node 22, Rust stable); CI runs the same set on Windows and Ubuntu (`.github/workflows/ci.yml`).
+Checked 2026-12-26 on Windows 11 (Node 24, Rust stable; `npm ci` not rerun); CI runs the same checks with Node 22 on Windows and Ubuntu (`.github/workflows/ci.yml`).
 
 - `cd app && npm ci` — install frontend dependencies.
 - `cd app && npm run check` — svelte-check (0 errors, 0 warnings).
 - `cargo test --workspace` — all Rust tests pass (one test ignored in `app/src-tauri/tests/dashboard.rs`). Needs the built frontend in `app/build` (`cd app && npm run build`), since the app embeds it.
-- CI also runs `cargo fmt --all --check` and `cargo clippy --workspace --all-targets -- -D warnings` (not run in this check).
+- `cargo fmt --all --check` and `cargo clippy --workspace --all-targets -- -D warnings`.
+- `cd app && npm run tauri dev` — development window. Before testing validation in it, run `node app/scripts/sidecar.mjs` from the root and, if `target/debug/hr-validate-sidecar.exe` is still older, copy the new binary from `app/src-tauri/binaries/` over it.
 
-Unverified here: `cd app && npm run tauri dev` (dev window), `npx tauri build` (installers; runs `app/scripts/sidecar.mjs` to bundle `hr-validate`), `scripts/upgrade-test.ps1` (manual method-upgrade test).
+Unverified here: `npx tauri build` (installers; runs `app/scripts/sidecar.mjs` to bundle `hr-validate`), `scripts/upgrade-test.ps1` (manual method-upgrade test).
 
 ## Repository conventions
 
