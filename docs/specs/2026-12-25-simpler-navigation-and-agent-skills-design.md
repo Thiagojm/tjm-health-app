@@ -47,13 +47,13 @@ Non-goals:
 | R1 | `generate` writes nine managed files `.agents/skills/<name>/SKILL.md` (§4.1) for both record languages. | Test: the exact nine paths exist in every variant; each frontmatter has only `name` (equal to its folder) and a non-empty `description` of at most 1024 characters; no unresolved placeholder. |
 | R2 | `AGENTS.md` has a **Tasks** section with an index of the nine skills and the rule to read the file first (§4.2). | Test: the paths in the index and the generated skill files are the same set. Golden files updated. |
 | R3 | The nine procedure sections move out of `AGENTS.md`; safety rules stay (§4.2). | `AGENTS.md` is at most 14,000 bytes in every variant; a test checks that every always-loaded section in §4.2 is present and that no moved heading remains. |
-| R4 | No clinical rule is lost by the move, and none is duplicated except the red-flag check (§4.2). | The plan contains a table mapping each paragraph of the nine sections to its destination; diff review against it. |
-| R5 | Every bold section reference in a skill resolves to an `AGENTS.md` heading or a heading of the same file. | Test over every variant. |
-| R6 | Skill and index text names no agent product or agent-specific tool. | Test searches the generated text for Claude, Codex, Grok, Gemini, OpenCode, Cursor and DeepSeek. The generated `CLAUDE.md` is exempt. |
+| R4 | No clinical rule is lost by the move, and none is duplicated except the red-flag check and the fixing paragraph of Validator (§4.2). | The plan contains a table mapping each paragraph of the nine sections to its destination; diff review against it. |
+| R5 | Every bold section reference in a skill resolves to an `AGENTS.md` heading or a heading of the same file. | Test over every variant, against an explicit list of section names matched by heading prefix ("Saving changes" matches "Saving changes (git)"). Bold text that is only emphasis is not on the list. **One item, one row** is checked as text in **Problems and actions**. |
+| R6 | Skill and index text names no agent product or agent-specific tool. | Test searches the generated text for Claude, Codex, Grok, Gemini, OpenCode, Cursor and DeepSeek. The search is case-sensitive, so the file name `CLAUDE.md` does not match; the generated `CLAUDE.md` is exempt. |
 | R7 | The prompt catalog becomes 11 short requests (§4.3), used both by the app and by the skill index. | Test: both locales have the same keys and skills; every skill has at least one request; every request is at most 60 characters. |
-| R8 | With one person in the record the app copies the plain request. With more than one it adds the selected person's name. | Test: `importe meus exames` and `importe meus exames (Ana)`. |
+| R8 | With one person in the record the app copies the plain request. With more than one it adds the selected person's name. The count is the list of people the app shows (`people/` folders), not `config.people`. | Test: `importe meus exames` and `importe meus exames (Ana)`, including a second folder created by hand and absent from the config. |
 | R8a | Skills work in pt-BR and en records (§4.1.1). | Tests: both languages produce the same nine paths; the index and descriptions quote that language's requests and none of the other's; the "Converse with the user in …" line names the right language; changing a record's language yields a plan that updates the skills in place and leaves no extra skill file. |
-| R9 | Existing records receive the change through the normal upgrade preview, with user edits and user-owned skills preserved. | Tests on a v0.6.0-shaped fixture: skills are `Create`; an unedited `AGENTS.md` is `Replace`; an existing different file at a skill path is `Conflict` and is kept by default; an unrelated skill folder is untouched; the validator exits 0 after apply. |
+| R9 | Existing records receive the change through the normal upgrade preview, with user edits and user-owned skills preserved. | Tests on a v0.6.0-shaped fixture: skills are `Create`; an unedited `AGENTS.md` is `Replace`; an existing different file at a skill path is `Conflict` and is kept by default; an unrelated skill folder is untouched; text the user appended to the end of `AGENTS.md` merges cleanly; an edit inside a moved section is a `Conflict`; the validator exits 0 after apply. |
 | R10 | The method version equals the app version, so the banner shows "new version" with both numbers. | Test: `METHOD_VERSION` equals the versions in `tauri.conf.json`, `app/src-tauri/Cargo.toml` and `app/package.json`. Test: a folder stamped `0.1.0` is offered an upgrade with `from != to`. |
 | R11 | The current screens keep working with the short requests. "New"/"updated" badges and the First steps dot are removed. | `npm run check` passes; manual pass over every screen that has a copy button. |
 | R12 | Real agents follow the skills. | §7 protocol passes in Claude Code and Grok, installed on this machine, and in Codex, which the user runs. An agent that was not tested is reported as not tested. |
@@ -65,7 +65,7 @@ Non-goals:
 | R13 | Navigation has 7 entries: Início, Exames, Dúvidas, Recomendações (health); Inbox, Primeiros passos (record); Configurações (footer). | Manual check in both UI languages, and below 900 px. |
 | R14 | Início shows one next-step card, at most 3 open actions, and the 3 newest records (§4.4). | Unit-checkable selection function plus manual check of every state in §4.4. |
 | R15 | Exames joins labs, imaging and measurements under a selector, followed by the AI analyses (§4.5). | Manual check; imaging comparison and charts behave as in v0.6.0. |
-| R16 | Recomendações also lists all other open actions and the problems under follow-up (§4.5). | Every open action appears exactly once on the screen. |
+| R16 | Recomendações also lists all other open actions and all problems, active and monitoring (§4.5). | Every open action appears exactly once on the screen, and so does every item of `data.problems`. |
 | R17 | The full timeline opens from Início, with a back button. | Manual check. |
 | R18 | Everything shown in v0.6.0 stays reachable, except the four tiles. | Walk through the table in §4.6. |
 | R19 | Inbox lists the names of the waiting files. | Rust test for the listing; manual check. |
@@ -94,7 +94,7 @@ Each file has `name` and `description` frontmatter, following the Agent Skills l
 
 Behavior that is new or changes:
 
-- **`next-step`** reads problems, actions, the latest analyses, `inbox/` and which person files are still unfilled. It suggests a single step in this order: urgent finding, incomplete interview, files in the inbox, overdue action, exams newer than the latest analysis, nothing pending. It explains why in one or two sentences and asks whether to start. It writes nothing by itself; when the user agrees, it reads and follows the skill for that step.
+- **`next-step`** reads problems, actions, the latest analyses, `inbox/` and which person files are still unfilled. It suggests a single step in this order: urgent finding; interview, when the record is still essentially empty; files in the inbox; overdue action; exams newer than the latest analysis; the rest of an incomplete interview; nothing pending. An unfinished interview comes late because the user may have dismissed setup in the app, which the agent cannot see; this keeps its answer consistent with the Início card. It explains why in one or two sentences and asks whether to start. It writes nothing by itself; when the user agrees, it reads and follows the skill for that step.
 - **`recommendations`**: when the user does not say which kind, do prevention and then specific, as two analyses with one review summary each.
 - **`interview`**: without a named block, resume from the first incomplete one. This also replaces the "resume" and single-block prompts; a user may still ask for one block by name.
 - **`record-visit-or-measurements`** and **`prepare-visit`** choose the procedure from the request, and ask only when it is unclear.
@@ -129,7 +129,10 @@ Always loaded, and kept in `AGENTS.md`: Context, Privacy, Layout, **Tasks** (new
 - If the file is missing, do not improvise the procedure: tell the user to review the update in the app.
 - Each index row has the situation, the example requests in the record language, and the path from the record root.
 
-One safety rule is copied on purpose. The red-flag check that opens Questions is also added to **Urgent findings**, so that it applies when the user describes a symptom before any skill is read: warning signs that need immediate care come before any other content.
+Two texts are copied on purpose:
+
+- **Red flags.** The check that opens Questions must apply before any skill is read. **Urgent findings** gains this opening paragraph: "When the user describes a warning sign that needs immediate care (for example chest pain, shortness of breath, a neurological deficit, severe bleeding, suicidal thoughts), tell them to seek emergency care now, with the emergency number of the record's country ({{country}}) when you know it, before any other content and before reading any other file. This alone adds no row to `actions.csv`; then follow the matching skill." The existing steps 1–2 keep applying to findings in reports and analyses. Without this distinction an agent would add an urgent action with no valid `source`, which the validator rejects.
+- **Fixing violations.** The last paragraph of **Validator** stays in `AGENTS.md`, word for word and still last, and `fix-files` expands it. Importing, interviewing and other tasks also fix violations, and need "Never invent data to silence a violation" without loading `fix-files`. Keeping the last paragraph unchanged also lets rules that a user appended to the file merge without a conflict.
 
 `CLAUDE.md` keeps importing `AGENTS.md`. The record's `README.md` (both languages) replaces its instructions about copied prompts with the short requests, and lists `.agents/skills/`. `format.md` changes only if it refers to a moved section.
 
@@ -159,7 +162,7 @@ A shared component shows *Diga ao seu agente: "…"* with a copy button, in plac
 
 | # | State | Condition | Request | Button |
 |---|-------|-----------|---------|--------|
-| 1 | Urgent | An open action has priority `urgent`. Shows the first by the existing order, and how many more there are. | `prepare_visit` | Open its source |
+| 1 | Urgent | An open action has priority `urgent`. Shows the first by the existing order, and how many more there are. | `prepare_visit` | Open its source; "See recommendations" when it has none |
 | 2 | Setup | Setup is neither complete nor dismissed. Shows the first incomplete step. | That step's request; none for "open the folder" | See the 4 steps |
 | 3 | Inbox | `inbox/` has files. | `import_inbox` | See the files |
 | 4 | Overdue | A non-urgent open action is overdue. | `next_step` | See recommendations |
@@ -174,12 +177,12 @@ The urgent card tells the user to seek medical care first; the request is second
 
 The page header keeps the "Resumo de saúde" button. A line about validation appears only when there are violations, with the list and the `fix_validation` request. While setup is incomplete and the record is empty, the last two blocks are replaced by one sentence saying what will appear there.
 
-**Alerts.** The urgent and overdue banners are hidden on Início, where the card and the list already show them, and stay on the other screens. Other banners do not change. The app still opens Primeiros passos by itself while setup is incomplete.
+**Alerts.** On Início, the urgent banner is hidden, because the card shows it, and the overdue banner is hidden only when an overdue action is visible in the card or the list. Both stay on the other screens. Other banners do not change. The app still opens Primeiros passos by itself while setup is incomplete.
 
 ### 4.5 Other screens
 
 - **Exames:** selector Laboratório / Imagem / Medidas, remembered while the record is open. Below it, "Análises da IA" lists analyses that are not recommendations, newest first, with the `analysis` request. "Adicionar exames" opens Inbox.
-- **Recomendações:** urgent block, prevention, specific, other open actions, problems under follow-up, then one `recommendations` request. Stale marks, sources, dates and the disclaimer stay as they are.
+- **Recomendações:** urgent block, prevention, specific, other open actions, all problems in `data.problems` (active and monitoring, with status, since-date and source, as on today's Overview), then one `recommendations` request. Stale marks, sources, dates and the disclaimer stay as they are.
 - **Dúvidas:** unchanged except for the request.
 - **Inbox:** drop area, names of the waiting files, request. The backend returns file names only, using the same filter as `inbox_count`.
 - **Primeiros passos:** the 4 setup steps with their state (the interview shows how many of its 5 blocks are done), how to open the folder in an agent, and "O que você pode pedir" with the 11 requests and their hints.
@@ -206,6 +209,8 @@ Search results open where their data now lives: labs and measurements in the mat
 
 `hr-core` takes the app version. During this work that is `0.6.0`; the bump to the next release happens only when the user asks. The equality test (R10) makes a forgotten bump fail in CI. The release steps in `README.md` and `AGENTS.md` list `crates/hr-core/Cargo.toml` and the `hr-core` dependency in `app/src-tauri/Cargo.toml`.
 
+Accepted consequence: from now on every app release changes the method version, so every record is offered the update after each release, even when no rule changed. The preview then shows no file changes.
+
 ## 5. Alternatives rejected
 
 - **Copies in each agent's own folder.** This gives slash menus in more agents, but ties the method to a list of products and multiplies managed files and upgrade conflicts. The user asked for an agent-independent solution.
@@ -216,17 +221,17 @@ Search results open where their data now lives: labs and measurements in the mat
 ## 6. Failure and edge cases
 
 - **The agent ignores the index.** Safety rules are still loaded. The request can name the file explicitly as a workaround; repeated failure in §7 blocks the phase.
-- **The user keeps an old `AGENTS.md` in the preview.** It still contains the complete old procedures, so the agent can follow those for every request except `next_step`, which has no old counterpart.
+- **The user keeps an old `AGENTS.md` in the preview.** It still contains the complete old procedures, so the agent can follow those for every request except `next_step`, which has no old counterpart. The app saves the new version as `AGENTS.md.new` and does not offer it again for that version; the report already asks the user to have the agent merge it. The report text also says that short requests work fully only after that merge.
 - **The folder has not been upgraded.** The existing upgrade banner covers this. Primeiros passos keeps its notice that the folder's rules are older than the app.
 - **The user deleted a skill and kept it deleted.** The index rule for a missing file applies.
-- **An older app opens an upgraded folder.** The folder's method version is newer, so the existing "newer" banner appears and nothing is overwritten.
+- **An older app opens an upgraded folder.** The folder's method version is newer, so the existing "newer" banner appears and no method file is changed. As today, opening the folder may refresh the validator binary.
 - **Several people.** The name in the copied request identifies the person; the agent still confirms before writing, as today.
 - **A user edited a section that moved.** The three-way plan reports a merge or a conflict, resolved in the current preview with a backup.
 
 ## 7. Validation strategy
 
 - Rust tests for R1–R3, R5–R10 and R19, golden files regenerated and reviewed. `cargo fmt`, `cargo clippy -D warnings`, `cargo test --workspace`, `npm run check` and `npm run build`.
-- **Agent protocol (R12).** Create a record with the fictitious demo person in a temporary folder outside the repository. In a new session per request, type only the short request for each of the nine skills. It passes when the agent reads the right `SKILL.md`, applies that procedure, stops for the user's OK before saving, and leaves the validator at exit 0. Run it on a pt-BR record; on an en record, run `import_inbox`, `question` and `next_step`. Also: a request in the language other than the record's, a rephrased request, a symptom with a red flag, and a two-person record. Record agent, version and result in the plan.
+- **Agent protocol (R12).** Create a record with the fictitious demo person in a temporary folder outside the repository. In a new session per request, type only each of the 11 short requests. It passes when the agent reads the right `SKILL.md`, applies that procedure, respects the OK as the rules define it, and leaves the validator at exit 0. The OK means: with git, no commit before it; without git, no change to existing files before it, while new files are allowed and listed; `next-step` writes nothing; `health-question` saves nothing before it. Import and interview write files before their summary by design. Run it on a pt-BR record; on an en record, run `import_inbox`, `question` and `next_step`. Also: a request in the language other than the record's, a rephrased request, a symptom with a red flag, a two-person record, and `next_step` with an overdue action and one unfilled interview block (it must name the overdue action). Record agent, version and result in the plan.
 - **App.** Manual pass in the dev build with the demo, a new record, and a copy of a v0.6.0 record, in both languages and themes. Upgrade the v0.6.0 copy and check the preview.
 - The user validates each phase before the next one starts, unless they choose continuous execution.
 

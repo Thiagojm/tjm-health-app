@@ -8,12 +8,12 @@
 
 | Field | Value |
 |-------|-------|
-| Approval | Mockup approved ("Aprovado, mas vamos fazer em uma branch"); spec approved ("o resto aprovado", "Confirmo"), both 2026-12-25. Implementation is not authorized yet. |
-| Authorized phase | None. |
+| Approval | Mockup approved ("Aprovado, mas vamos fazer em uma branch"); spec approved ("o resto aprovado", "Confirmo"), both 2026-12-25. Review corrections approved and implementation authorized the same day ("aprovo, comece e testo tudo no final"). |
+| Authorized phase | Phases 1 and 2, continuous mode: one commit and push per phase, user testing at the end. |
 | Completed phases | None. |
-| Verification status | Nothing run; no code changed. |
+| Verification status | Nothing run; no code changed. Independent review of spec and plan by a subagent on 2026-12-25: nothing blocking; its 7 important and 11 minor findings were checked and applied to both documents. |
 | Blockers | None. |
-| Next action | The user chooses the execution mode. |
+| Next action | Implement Phase 1. |
 
 ## Goal
 
@@ -53,18 +53,18 @@ Goal: everything about the agent flow works; the app keeps its current screens.
 
 - Files: `method/locales/{pt-BR,en}/prompts.toml`, `crates/hr-core/src/method.rs`, `app/src-tauri/src/{ops,commands,lib,appstate}.rs`, `app/src/lib/api.ts`.
 - Entries become `key`, `skill`, `text`, `hint` (spec §4.3 table). `Prompt` has the same four fields. Remove `prompt_hash`, `PromptView`, `mark_prompt_seen` and `AppState.seen_prompts`.
-- `method::prompts(language, person_name: Option<&str>)`: `None` gives the plain text, `Some` appends ` (<name>)`. `ops::prompts` passes the name only when the record has more than one person.
-- Tests: replace `prompts_are_filled_in`, `prompt_hash_ignores_person_and_tracks_wording` and `prompt_sections_exist_in_agents_md` with: same keys and skills in both locales; at most 60 characters; one-person and two-person text. Adjust `ops.rs:307,344`. In `appstate.rs`, a state file that contains `seen_prompts` still loads with its other values.
+- `method::prompts(language, person_name: Option<&str>)`: `None` gives the plain text, `Some` appends ` (<name>)`. `ops::prompts` passes the name only when `plan::person_dirs` (the list behind `RecordInfo.people`) has more than one entry, so it takes the record root.
+- Tests: replace `prompts_are_filled_in`, `prompt_hash_ignores_person_and_tracks_wording` and `prompt_sections_exist_in_agents_md` with: same keys and skills in both locales; at most 60 characters; one-person and two-person text, the second person also as a hand-made folder absent from the config. Adjust `ops.rs:307,344`. In `appstate.rs`, a state file that contains `seen_prompts` still loads with its other values.
 - Acceptance: R7 (skill coverage completes in 1.3), R8.
 
 ### 1.3 Skill files and index (R1–R6, R8a)
 
 - Files: new `method/skills/<name>.md` (nine), `method/rules/core.md`, `method/rules/validator.md`, `crates/hr-core/src/method.rs`, `crates/hr-core/tests/method.rs`, golden folders.
 - Extract the placeholder list from `agents_md` into one helper used by the rules and the skills. Two additions come from the catalog: `{{requests}}` in a skill description, and `{{requests_<skill with underscores>}}` in each index row.
-- A `description` is a double-quoted YAML scalar on one line, with inner quotes escaped. A single-quoted scalar would break on "let's".
+- A `description` is a double-quoted YAML scalar on one line, with inner quotes escaped. A single-quoted scalar would break on "let's". Only `{{requests}}` is escaped; the index rows are plain Markdown.
 - Insert `.agents/skills/<name>/SKILL.md` in `generate`. Skills are assets under `method/skills/`, so `english_locale` (same files per locale) is unaffected.
 - Move the text by the table below. A reference to another skill is written as its path (`.agents/skills/analyze/SKILL.md`), not in bold.
-- Tests, over every variant and both languages: R1 paths, frontmatter and placeholders; R2 index equals files; R3 size, kept headings and absent moved headings; R5 bold references that name a section, and every skill path mentioned, resolve; R6 product names; R8a request language and the language line. Golden comparison covers the new files; regenerate with `UPDATE_GOLDEN=1` and read the diff.
+- Tests, over every variant and both languages: R1 paths, frontmatter and placeholders; R2 index equals files; R3 size, kept headings and absent moved headings; R5 as specified (explicit section list, heading prefix), and every skill path mentioned resolves; R6 product names, case-sensitive; R8a request language and the language line. Golden comparison covers the new files; regenerate with `UPDATE_GOLDEN=1` and read the diff.
 - Acceptance: R1–R6, R7, R8a (language change in 1.4).
 
 **Where each paragraph goes (R4).** Line numbers are those of `method/rules/core.md` at `cfdc04f`.
@@ -82,15 +82,16 @@ Goal: everything about the agent flow works; the app keeps its current screens.
 | Analysis: scope paragraph | 124–126 | `analyze`; "**Recommendations**" becomes the path of `recommendations` |
 | Analysis: list | 128–134 | `analyze`, unchanged |
 | Questions: intro and steps 1–8 | 136–147 | `health-question`, unchanged |
-| Questions: step 1, the check itself | 140 | Also **Urgent findings** in `AGENTS.md` (the only copy) |
+| Questions: step 1, the check itself | 140 | Also **Urgent findings** in `AGENTS.md`, with the exact text of spec §4.2 (it creates no action row) |
 | Recommendations: kinds, one-kind rule, steps 1–5 | 161–174 | `recommendations`; "follow **Analysis**" becomes the path of `analyze`; adds "both kinds when none is named" |
-| Validator: fixing paragraph | `validator.md` 11 | `fix-files`; "the section that covers that file" becomes "`.health/docs/format.md` and the skill that covers that file" |
+| Validator: fixing paragraph | `validator.md` 11 | Stays unchanged as the last paragraph of `AGENTS.md`; `fix-files` repeats and expands it, pointing to `.health/docs/format.md` and the skill that covers each file |
 | New | — | `next-step` (spec §4.1); **Tasks** in `AGENTS.md` (spec §4.2); `.agents/skills/` in **Layout** and in the managed paths of line 41 |
 
 ### 1.4 Upgrade of existing records (R8a, R9)
 
-- Files: `crates/hr-core/tests/upgrade.rs`, `crates/hr-core/tests/fixtures/` (a v0.6.0 `AGENTS.md` and `README.md` taken from `main`), `app/src-tauri/tests/ops.rs`. No change is expected in `plan.rs` or `upgrade.rs`; if a test shows one is needed, keep it minimal and record why.
-- Tests: the R9 cases (skills `Create`; unedited `AGENTS.md` `Replace`; a different file at a skill path is `Conflict`, kept by default; an unrelated `.agents/skills/mine/` is untouched; validator exit 0 after apply); with git on, the commit contains only planned paths, skills included; changing the record language updates the nine files in place and leaves no other skill file.
+- Files: `crates/hr-core/tests/upgrade.rs`, `crates/hr-core/tests/fixtures/` (a v0.6.0 `AGENTS.md` and `README.md` taken from `main`), `app/src-tauri/tests/ops.rs`. The fixture uses the config of the golden variant it copies, is stamped `0.1.0`, and has no `.agents` on disk or in `.health/base`. No change is expected in `plan.rs` or `upgrade.rs`; if a test shows one is needed, keep it minimal and record why.
+- Tests: the R9 cases (skills `Create`; unedited `AGENTS.md` `Replace`; a different file at a skill path is `Conflict`, kept by default; an unrelated `.agents/skills/mine/` is untouched; an append at the end of `AGENTS.md` is `Merge`; an edit inside a moved section is `Conflict`; validator exit 0 after apply); with git on, the commit contains only planned paths, skills included; changing the record language updates the nine files in place and leaves no other skill file.
+- Both i18n catalogs: when `AGENTS.md.new` is among the new files, the report adds that short requests work fully only after the agent merges it (`ReportView.svelte`).
 - Acceptance: R8a, R9.
 
 ### 1.5 Record guide (R7)
@@ -105,19 +106,19 @@ Goal: everything about the agent flow works; the app keeps its current screens.
 - `AgentRequest` shows *Diga ao seu agente: "…"* and a copy button, plus the hint when asked. Remove every `onseen`.
 - Onboarding: the interview step shows one request and "N de 5 blocos" from `progress.blocks`; the five block buttons go away. `INTERVIEW_BLOCKS` in `dashboard.rs` stays, since its keys now only identify progress; correct its comment.
 - FirstSteps: one list of the 11 requests with hints, without groups. Recommendations: one request for both kinds.
-- Remove i18n keys that no longer have a use; `overview.no_analysis` stops pointing to "Primeiros passos".
+- Remove i18n keys that no longer have a use; `overview.no_analysis` stops pointing to "Primeiros passos", and `start.prompts_intro` stops saying that each request names an `AGENTS.md` section.
 - Acceptance: R11.
 
 ### 1.7 Agent protocol (R12)
 
 - In the scratchpad, never in the repository: create a pt-BR and an en record with the demo person, a two-person record, and a fictitious lab report for `inbox/`.
 - Run the spec §7 cases in Claude Code and Grok, one new session per request. The user runs Codex. Only fictitious data is used.
-- Pass: the right `SKILL.md` was read, its procedure was followed, nothing was saved before the OK, and the validator exits 0. On failure, fix the index or the skill wording and repeat that case in every agent already tested.
+- Pass: the right `SKILL.md` was read, its procedure was followed, the OK was respected as spec §7 defines it (not "nothing written": import and interview write before the summary), and the validator exits 0. On failure, fix the index or the skill wording and repeat that case in every agent already tested.
 - Record results in the table at the end of this plan.
 
 ### 1.8 Documentation
 
-- `docs/DECISIONS.md` (D5), `docs/PROJECT_CONTEXT.md` (agent flow, layout, prompt catalog), `docs/TODO.md` (close the method-version item), `AGENTS.md` (conventions on skills and prompts; the `sections` rule goes away).
+- `docs/DECISIONS.md` (D5), `docs/PROJECT_CONTEXT.md` (agent flow, layout, prompt catalog), `docs/TODO.md` (close the method-version item), `AGENTS.md` (conventions on skills and prompts; the `sections` rule goes away), and the root `README.md` step 2, which says to paste prompts.
 
 **Phase 1 verification:** check set; golden diff read against the R4 table; protocol results; manual pass over each screen with a request.
 
@@ -139,7 +140,7 @@ Goal: the approved mockup, over the unchanged data. Depends on Phase 1 (`AgentRe
 
 - Files: new `app/src/lib/nextStep.ts`; `app/src/lib/recommendations.ts`.
 - `nextStep(data, info, onboarding)` returns the first state of spec §4.4 with its request key; `newLabs` moves here from `Overview`. `otherActions(data)` returns open, non-urgent actions that belong to neither recommendation block.
-- Pure functions without component state. As there is no frontend test runner, check them with a throwaway script over fictitious data: each state, each precedence pair, read-only and demo, and that urgent + blocks + other covers every action exactly once. Record the result; do not commit the script.
+- Pure functions without component state. As there is no frontend test runner, check them with a throwaway script over fictitious data: each state, each precedence pair, read-only and demo, and that urgent + blocks + other covers every action exactly once, plus an urgent action without a source and setup dismissed with an unfilled block. Record the result; do not commit the script.
 
 ### 2.3 Início and history (R14, R17)
 
@@ -156,14 +157,14 @@ Goal: the approved mockup, over the unchanged data. Depends on Phase 1 (`AgentRe
 
 - Files: `Shell.svelte`, `Sidebar.svelte`, `icons.ts`, `alerts.svelte.ts`, `SearchResults.svelte`, both i18n catalogs.
 - Seven entries. Every `go(...)`, `ontab(...)` and `onstart` target that names a removed tab changes to its new place. Search hits open the matching Exames view, or Recomendações for problems and actions.
-- Urgent and overdue alerts are not pushed while Início itself is shown; they return when a document, search, sub-view or other tab covers it. "Ver" opens Recomendações.
+- While Início itself is shown, the urgent alert is not pushed, and the overdue alert is not pushed when an overdue action is visible in the card or the list; they return when a document, search, sub-view or other tab covers it. "Ver" opens Recomendações.
 - Remove unused i18n keys and icons.
 
 ### 2.6 Documentation
 
-- `docs/DECISIONS.md` (D8), `docs/PROJECT_CONTEXT.md`, `docs/TODO.md`, and `README.md` where it describes the screens.
+- `docs/DECISIONS.md` (D8), `docs/PROJECT_CONTEXT.md`, `docs/TODO.md`, and the root `README.md`: the screens, and the update check now under Settings instead of About.
 
-**Phase 2 verification:** check set; `rg` finds no reference to a removed tab key, component or i18n key; screenshots of each screen and each Início state, in both languages and themes and at a width below 900 px, from the dev build with the demo and fictitious records; a walk through the spec §4.6 table.
+**Phase 2 verification:** check set; `rg` finds no reference to a removed tab key, component or i18n key; screenshots of each screen and each Início state, in both languages and themes and at a width below 900 px, from the dev build with the demo (it always shows the urgent state) and one fictitious record for each of states 2–6; a walk through the spec §4.6 table.
 
 **User testing:** (1) open the demo and your record, and say whether Início makes the next step clear; (2) go through the seven tabs in light and dark mode; (3) find an old lab chart, an imaging comparison, an old analysis and the full history; (4) search for an exam and open the hit; (5) switch the app language to English.
 
@@ -186,17 +187,18 @@ Goal: the approved mockup, over the unchanged data. Depends on Phase 1 (`AgentRe
 |------|----------|
 | An agent ignores the index and improvises | Safety rules stay loaded; the protocol runs before Phase 2; index wording is adjusted and retested |
 | A rule is lost or changed in the move | R4 table, golden diff, bold-reference test |
-| A user edited a moved section | The existing preview reports it and keeps a backup; covered by the existing conflict tests |
-| Aligning the version affects a real folder | Only the banner text and the stamp change; tested from `0.1.0` |
+| A user edited a moved section and keeps the old `AGENTS.md` | The preview reports the conflict; `AGENTS.md.new` stays for the agent to merge and the report says why it matters; the old file still has the old procedures |
+| Aligning the version affects a real folder | Tested from `0.1.0`. Accepted: every later release offers the update, even with no rule changes (spec §4.7) |
 | Content becomes hard to find after tabs merge | Spec §4.6 walk and the user's Phase 2 test |
 
 ## Agent protocol results
 
 | Case | Record | Claude Code | Grok | Codex (user) |
 |------|--------|-------------|------|--------------|
-| Each of the nine skills | pt-BR | not run | not run | not run |
+| Each of the 11 requests | pt-BR | not run | not run | not run |
 | `import_inbox`, `question`, `next_step` | en | not run | not run | not run |
 | Request in the other language | pt-BR | not run | not run | not run |
 | Rephrased request | pt-BR | not run | not run | not run |
 | Symptom with a red flag | pt-BR | not run | not run | not run |
 | Two-person record | pt-BR | not run | not run | not run |
+| `next_step` with an overdue action and an unfilled block | pt-BR | not run | not run | not run |
