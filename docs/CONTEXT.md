@@ -51,14 +51,14 @@ The specs cite these groups as D1–D8. Base design: [desktop app](specs/2026-12
 **D8 — Design**
 - Seven navigation entries; new content goes into one of them, not into a new tab. Início answers "what do I do now?": one next step, at most 3 open actions, the 3 newest records.
 - Colors only from design tokens (except print rules); Lucide icons; bundled Inter; dark mode.
+- Labs (Exames) is a compact list, one row per analyte, with chart and table on demand; "Só alterados" follows the latest result's flag and no trend is shown as good or bad ([spec](specs/2026-12-21-labs-tab-design.md)).
 
 ## Where we are
 
-v0.7.0 is published ([plan](plans/2026-12-25-simpler-navigation-and-agent-skills-plan.md)). Nothing is being implemented.
+v0.7.0 is published ([plan](plans/2026-12-25-simpler-navigation-and-agent-skills-plan.md)). The compact Labs list is implemented on branch `feat/labs-list`, approved by the user on 2026-12-26, not merged or released ([plan](plans/2026-12-21-labs-tab-plan.md)).
 
 ## Next
 
-1. Labs tab as a compact list: spec approved, implementation not authorized. Spec and plan are on branch `feat/labs-list` and need adapting to the new Exames screen and to this file.
-2. User tests not recorded yet: upgrading a copy of a 0.6.0 record with the installed 0.7.0; AppImage update on Linux; traffic capture during an update check, showing only GitHub hosts; [roadmap phase 1](plans/2026-12-13-roadmap-phase1-plan.md) validation.
-3. Before any wider distribution: legal review of the notices (base design §4.9).
-4. Ideas, not approved: restore a record from a backup `.zip` into a new folder; `modality` and `region` fields on imaging reports for reliable filters (needs a validator rule and an import change).
+1. User tests not recorded yet: upgrading a copy of a 0.6.0 record with the installed 0.7.0; AppImage update on Linux; traffic capture during an update check, showing only GitHub hosts; [roadmap phase 1](plans/2026-12-13-roadmap-phase1-plan.md) validation.
+2. Before any wider distribution: legal review of the notices (base design §4.9).
+3. Ideas, not approved: restore a record from a backup `.zip` into a new folder; `modality` and `region` fields on imaging reports for reliable filters (needs a validator rule and an import change).

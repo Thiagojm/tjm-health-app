@@ -4,6 +4,7 @@ import {
   Activity,
   ArrowLeftRight,
   Check,
+  ChevronRight,
   CirclePlay,
   ClipboardList,
   FilePlus,
@@ -87,4 +88,5 @@ export const UI_ICON = {
   noResults: SearchX,
   upload: Upload,
   done: Check,
+  expand: ChevronRight,
 } satisfies Record<string, Icon>;

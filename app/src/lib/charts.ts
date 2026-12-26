@@ -150,7 +150,9 @@ export function labOption(s: AnalyteSeries): Option {
     xAxis: {
       type: "time",
       min: ms(pts[0].date) - 10 * DAY,
-      max: ms(ends[ends.length - 1]),
+      // As a string, so ECharts reads it in local time like the marks: in UTC
+      // the last reference line would end past the axis and not be drawn.
+      max: ends[ends.length - 1],
       ...axisStyle(th),
       axisLabel: { color: th.axis, hideOverlap: true, formatter: (v: number) => fmtDate(iso(v)) },
     },

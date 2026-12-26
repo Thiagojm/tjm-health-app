@@ -47,7 +47,7 @@ npx tauri build        # installers in target/release/bundle/
 Tests (the Rust tests need the built frontend in `app/build`):
 
 ```sh
-cd app && npm run check && npm run build && cd ..
+cd app && npm run check && npm test && npm run build && cd ..
 cargo test --workspace
 ```
 

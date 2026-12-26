@@ -12,6 +12,7 @@ Checked 2026-12-26 on Windows 11 (Node 24, Rust stable; `npm ci` not rerun); CI 
 
 - `cd app && npm ci` — install frontend dependencies.
 - `cd app && npm run check` — svelte-check (0 errors, 0 warnings).
+- `cd app && npm test` — unit tests of the pure frontend logic (`app/unit/`, Node's built-in runner).
 - `cargo test --workspace` — all Rust tests pass (one test ignored in `app/src-tauri/tests/dashboard.rs`). Needs the built frontend in `app/build` (`cd app && npm run build`), since the app embeds it.
 - `cargo fmt --all --check` and `cargo clippy --workspace --all-targets -- -D warnings`.
 - `cd app && npm run tauri dev` — development window. Before testing validation in it, run `node app/scripts/sidecar.mjs` from the root and, if `target/debug/hr-validate-sidecar.exe` is still older, copy the new binary from `app/src-tauri/binaries/` over it.

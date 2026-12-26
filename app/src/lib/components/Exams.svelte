@@ -8,6 +8,7 @@
   import type { PersonData, Prompt } from "$lib/api";
   import { fmtDate, t } from "$lib/i18n";
   import { KIND_ICON } from "$lib/icons";
+  import type { LabsState } from "$lib/labs";
   import AgentRequest from "./AgentRequest.svelte";
   import EmptyState from "./EmptyState.svelte";
   import Imaging from "./Imaging.svelte";
@@ -17,6 +18,7 @@
   let {
     data,
     view = $bindable(),
+    labs = $bindable(),
     request,
     onopen,
     oncompare,
@@ -25,9 +27,11 @@
     data: PersonData;
     /** Kept by the Shell while the record is open. */
     view: ExamView;
+    /** Filters and open rows of Labs, kept by the Shell per person. */
+    labs: LabsState;
     /** The `analysis` request, when loaded. */
     request: Prompt | undefined;
-    onopen: (path: string) => void;
+    onopen: (path: string, analyte?: string) => void;
     oncompare: (newer: string, older: string) => void;
     onstart: () => void;
   } = $props();
@@ -43,7 +47,7 @@
 </div>
 
 {#if view === "labs"}
-  <Labs panels={data.labs} {onopen} {onstart} />
+  <Labs panels={data.labs} bind:view={labs} {onopen} {onstart} />
 {:else if view === "imaging"}
   <Imaging items={data.imaging} {onopen} {oncompare} {onstart} />
 {:else}
